@@ -6,9 +6,7 @@ from sqlalchemy import (
     Table,
     text,
 )
-from sqlalchemy.orm import composite
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.session import Session
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
 
@@ -47,6 +45,6 @@ mapper_registry.map_imperatively(
     Session,
     sessions_table,
     properties={
-        "user_identity": composite(Identity, sessions_table.c.user_id),
+        "user_id": sessions_table.c.user_id,
     },
 )

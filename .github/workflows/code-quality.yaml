@@ -3,8 +3,7 @@ name: CI
 on:
   push:
     branches: ["main", "develop"]
-  pull_request:
-    branches: ["main", "develop"]
+  pull_request:  # any base branch: stacked task PRs target each other, not main
   workflow_dispatch:
   workflow_call:
 
@@ -44,6 +43,9 @@ jobs:
       - name: Ruff lint
         run: uv run ruff check . --output-format=github
 
+      - name: Architecture rules (AST)
+        run: uv run pytest -q tests/architecture
+
   typecheck:
     name: Mypy
     needs: lint
@@ -65,7 +67,7 @@ jobs:
           restore-keys: mypy-${{ runner.os }}-
 
       - name: Mypy
-        run: uv run mypy src
+        run: uv run mypy src tests
 
   tests:
     name: Pytest

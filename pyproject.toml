@@ -16,7 +16,6 @@ dependencies = [
     "fastapi>=0.124.4",
     "orjson>=3.11.5",
     "psycopg[binary]>=3.3.2",
-    "pydantic[email]>=2.12.5",
     "sqlalchemy>=2.0.45",
     "uvicorn>=0.38.0",
     "greenlet>=3.0.0",
@@ -32,26 +31,10 @@ build-backend = "uv_build"
 
 
 [tool.ruff]
-line-length = 79
+line-length = 120
 indent-width = 4
 target-version = "py312"
-[tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "E501", "I"]
-ignore = []
-fixable = ["ALL"]
-
-
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
-skip-magic-trailing-comma = false
-line-ending = "auto"
-docstring-code-format = true
-docstring-code-line-length = "dynamic"
-
-
 exclude = [
-    "tests/",
     ".bzr",
     ".direnv",
     ".eggs",
@@ -79,23 +62,41 @@ exclude = [
     "site-packages",
     "venv",
 ]
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "E501", "I"]
+ignore = []
+fixable = ["ALL"]
+
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = true
+docstring-code-line-length = "dynamic"
+
 
 
 [tool.mypy]
-disallow_subclassing_any = false
-ignore_missing_imports = true
-disable_error_code = "import-untyped,misc,no-any-return"
 strict = true
+enable_error_code = ["ignore-without-code"]
+# no Any by hand: every value has a concrete type (queries return TypedDicts, not dict[str, Any])
+disallow_any_explicit = true
+disallow_any_decorated = true
+disallow_any_unimported = true
+# hand-written stubs for libraries without type hints (testcontainers)
+mypy_path = "stubs"
 exclude = [
     "\\.git",
     "\\.venv",
     "\\.idea",
-    "tests/",
     "\\.cache",
     "build",
     "dist",
     "scripts",
 ]
+
 
 [dependency-groups]
 dev = [
@@ -105,4 +106,5 @@ dev = [
     "testcontainers[postgres]>=4.9.0",
     "httpx>=0.27.0",
     "ruff>=0.14.9",
+    "lefthook>=2.2.4",
 ]
