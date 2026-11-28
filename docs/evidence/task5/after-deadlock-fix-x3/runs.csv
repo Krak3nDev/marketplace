@@ -1,0 +1,10 @@
+label,run,commit,scenario,rps,p50_ms,p95_ms,p99_ms,max_ms,error_rate,dropped_iterations
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,all,203.52,5050.4,9955.4,14883.6,21856.5,0.419,0.0
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,browse_catalog,65.88,4636.1,5189.2,5484.8,6035.1,0.3286,2348
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,categories,14.02,5040.6,5323.1,5686.4,6074.9,0.4364,59
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,checkout_pay,19.8,5052.9,9489.4,11078.9,15505.4,0.4242,94
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,login,5.12,5214.1,19564.3,20871.3,21856.5,0.6156,54
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,my_orders,21.4,5301.9,10482.6,15050.1,15630.3,0.7072,157
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,product_page,61.88,4759.7,5211.8,5501.4,6031.8,0.3453,1688
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,register,1.22,11025.4,16467.0,17343.5,18096.4,0.2603,18
+after-deadlock-fix-x3,1,a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3,seller_stats,14.2,5244.9,10422.0,14935.4,15327.5,0.6432,115
