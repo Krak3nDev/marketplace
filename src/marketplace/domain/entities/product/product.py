@@ -57,7 +57,7 @@ class Product:
         if quantity <= 0:
             raise DomainError("Quantity must be greater than zero.")
         if quantity > self.stock_quantity:
-            raise DomainError(f"Product {self.id}: only {self.stock_quantity} left in stock.")
+            raise DomainError(f"Only {self.stock_quantity} of {self.name!r} left in stock.")
         self.stock_quantity -= quantity
 
     def return_to_stock(self, quantity: int) -> None:
