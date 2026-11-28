@@ -32,7 +32,5 @@ class FulfillOrderCommand:
             raise EntityNotFound("order_id", data.order_id)
         if order.user_id != current_user_id:
             raise DomainError("Cannot fulfill another user's order")
-        if data.tracking_number:
-            order.delivery.tracking_number = data.tracking_number
-        order.mark_fulfilled()
+        order.mark_fulfilled(tracking_number=data.tracking_number)
         await self._tm.commit()
