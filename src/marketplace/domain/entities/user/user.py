@@ -1,13 +1,12 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.user.value_objects import Phone
 
 
 @dataclass
 class User:
-    identity: Identity
+    id: int = field(init=False)
     first_name: str
     last_name: str
     email: str

@@ -3,7 +3,6 @@ import pytest
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.user.factory import (
     CreateUserRequest,
     UserFactory,
@@ -36,18 +35,17 @@ class FakeUserRepository(UserRepository):
         self._by_id: dict[int, User] = {}
         self._seq = 1
 
-    async def by_identity(self, user_id: Identity) -> User | None:
-        return self._by_id.get(user_id.value or -1)
+    async def by_id(self, user_id: int) -> User | None:
+        return self._by_id.get(user_id)
 
     async def is_email_unique(self, email: str) -> bool:
         return email not in self._by_email
 
     def add(self, user: User) -> None:
-        if user.identity._value is None:
-            new_id = self._seq
-            self._seq += 1
-            object.__setattr__(user, "identity", Identity(_value=new_id))
-        self._by_id[user.identity.value] = user
+        # stands in for Postgres assigning the autoincrement id on flush
+        user.id = self._seq
+        self._seq += 1
+        self._by_id[user.id] = user
         self._by_email[user.email] = user
 
 
@@ -65,7 +63,7 @@ async def test_create_user_success() -> None:
 
     user = await factory.create(req)
 
-    assert user.identity.value == 1
+    assert user.id == 1
     assert user.email == "user@example.com"
     assert user.hashed_password == "hashed:supersecret"
     assert repo._by_email["user@example.com"] is user

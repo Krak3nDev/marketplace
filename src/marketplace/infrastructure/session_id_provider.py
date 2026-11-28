@@ -5,7 +5,6 @@ from typing import Protocol
 from starlette.requests import Request
 
 from marketplace.application.common.id_provider import IdProvider
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.session import Session
 from marketplace.domain.entities.user.repository import UserRepository
 from marketplace.domain.entities.user.user import User
@@ -48,7 +47,7 @@ class HTTPIdentityProvider(IdProvider):
         if not session_id:
             raise UnauthorizedError()
 
-        active_session = await self._session_repo.by_identity(session_id)
+        active_session = await self._session_repo.by_id(session_id)
 
         if not active_session:
             raise UnauthorizedError()
@@ -67,11 +66,11 @@ class HTTPIdentityProvider(IdProvider):
 
     async def get_current_user_id(self) -> int:
         session = await self._get_active_session()
-        return int(session.user_identity.value)
+        return int(session.user_id)
 
     async def get_user(self) -> User:
         user_id = await self.get_current_user_id()
-        user = await self._user_repo.by_identity(Identity(_value=user_id))
+        user = await self._user_repo.by_id(user_id)
 
         if not user:
             raise UnauthorizedError()

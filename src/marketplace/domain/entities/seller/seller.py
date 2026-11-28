@@ -1,12 +1,10 @@
-from dataclasses import dataclass
-
-from marketplace.domain.entities.identity import Identity
+from dataclasses import dataclass, field
 
 
 @dataclass
 class Seller:
-    identity: Identity
-    user_id: Identity
+    id: int = field(init=False)
+    user_id: int
     store_name: str
     contact_info: str
     return_policy: str

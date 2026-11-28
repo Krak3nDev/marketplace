@@ -3,7 +3,6 @@ from decimal import Decimal
 
 import pytest
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.order.enums import (
     DeliveryStatus,
     OrderStatus,
@@ -15,7 +14,7 @@ from marketplace.domain.exceptions import DomainError
 
 
 def make_order(user_id: int = 1) -> Order:
-    return Order(identity=Identity(_value=None), user_identity=Identity(_value=user_id))
+    return Order(user_id=user_id)
 
 
 def test_add_item_merges_same_product_and_updates_total() -> None:

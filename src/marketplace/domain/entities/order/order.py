@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import List
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.order.enums import (
     DeliveryStatus,
     OrderStatus,
@@ -64,8 +63,8 @@ class Delivery:
 
 @dataclass
 class Order:
-    identity: Identity
-    user_identity: Identity
+    id: int = field(init=False)
+    user_id: int
     items: List[OrderItem] = field(default_factory=list)
     status: OrderStatus = OrderStatus.DRAFT
     payment: Payment = field(default_factory=Payment)

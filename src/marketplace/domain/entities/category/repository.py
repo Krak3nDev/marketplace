@@ -2,12 +2,11 @@ from abc import abstractmethod
 from typing import Protocol
 
 from marketplace.domain.entities.category.category import Category
-from marketplace.domain.entities.identity import Identity
 
 
 class CategoryRepository(Protocol):
     @abstractmethod
-    async def by_identity(self, category_id: Identity) -> Category | None:
+    async def by_id(self, category_id: int) -> Category | None:
         raise NotImplementedError
 
     @abstractmethod

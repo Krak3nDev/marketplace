@@ -21,4 +21,4 @@ class RegisterUserCommand:
 
         await self._transaction_manager.commit()
 
-        return user.identity.value
+        return user.id

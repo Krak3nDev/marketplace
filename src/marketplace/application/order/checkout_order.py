@@ -6,7 +6,6 @@ from marketplace.application.common.id_provider import IdProvider
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.order.order import Order
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.domain.entities.order.repository import OrderRepository
@@ -44,8 +43,7 @@ class CheckoutOrderCommand:
 
         user_id = await self._id_provider.get_current_user_id()
         order = Order(
-            identity=Identity(_value=None),
-            user_identity=Identity(_value=user_id),
+            user_id=user_id,
         )
 
         for item in items:
@@ -62,4 +60,4 @@ class CheckoutOrderCommand:
 
         self._order_repo.add(order)
         await self._tm.commit()
-        return order.identity.value
+        return order.id

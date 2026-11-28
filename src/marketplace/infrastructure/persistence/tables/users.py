@@ -9,7 +9,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import composite
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.user.user import User
 from marketplace.domain.entities.user.value_objects import Phone
 from marketplace.domain.validators import EMAIL_LENGTH
@@ -47,7 +46,7 @@ mapper_registry.map_imperatively(
     User,
     users_table,
     properties={
-        "identity": composite(Identity, users_table.c.user_id),
+        "id": users_table.c.user_id,
         "first_name": users_table.c.first_name,
         "last_name": users_table.c.last_name,
         "email": users_table.c.email,

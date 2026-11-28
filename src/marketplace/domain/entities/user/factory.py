@@ -6,7 +6,6 @@ from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.user.hasher import PasswordHasher
 from marketplace.domain.entities.user.repository import UserRepository
 from marketplace.domain.entities.user.user import User
@@ -60,7 +59,6 @@ class UserFactory:
         hashed_password = self._hasher.hash(data.password)
 
         user = User(
-            identity=Identity(_value=None),
             first_name=data.first_name,
             last_name=data.last_name,
             email=str(data.email),

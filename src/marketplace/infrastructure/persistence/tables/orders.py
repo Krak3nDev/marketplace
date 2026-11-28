@@ -11,7 +11,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import composite, relationship
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.order.enums import (
     DeliveryStatus,
     OrderStatus,
@@ -91,8 +90,8 @@ mapper_registry.map_imperatively(
     Order,
     orders_table,
     properties={
-        "identity": composite(Identity, orders_table.c.order_id),
-        "user_identity": composite(Identity, orders_table.c.user_id),
+        "id": orders_table.c.order_id,
+        "user_id": orders_table.c.user_id,
         "payment": composite(
             Payment,
             orders_table.c.payment_status,

@@ -11,9 +11,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.orm import composite
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.seller.seller import Seller
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
 
@@ -48,8 +46,8 @@ mapper_registry.map_imperatively(
     Seller,
     seller_profiles_table,
     properties={
-        "identity": composite(Identity, seller_profiles_table.c.seller_id),
-        "user_id": composite(Identity, seller_profiles_table.c.user_id),
+        "id": seller_profiles_table.c.seller_id,
+        "user_id": seller_profiles_table.c.user_id,
         "store_name": seller_profiles_table.c.store_name,
         "store_logs": seller_profiles_table.c.store_logs,
         "contact_info": seller_profiles_table.c.contact_info,

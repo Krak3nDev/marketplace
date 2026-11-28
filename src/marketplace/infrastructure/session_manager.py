@@ -52,7 +52,7 @@ class HTTPSessionManager:
         )
 
     async def invalidate_session(self, session_id: str) -> None:
-        session = await self._session_repo.by_identity(session_id)
+        session = await self._session_repo.by_id(session_id)
 
         if not session:
             raise UnauthorizedError()

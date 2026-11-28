@@ -1,13 +1,12 @@
 from abc import abstractmethod
 from typing import Protocol
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.seller.seller import Seller
 
 
 class SellerRepository(Protocol):
     @abstractmethod
-    async def by_identity(self, seller_id: Identity) -> Seller | None:
+    async def by_id(self, seller_id: int) -> Seller | None:
         raise NotImplementedError
 
     @abstractmethod
@@ -19,7 +18,7 @@ class SellerRepository(Protocol):
         raise NotImplementedError
 
     @abstractmethod
-    async def is_user_identity_unique(self, user_id: Identity) -> bool:
+    async def is_user_id_unique(self, user_id: int) -> bool:
         raise NotImplementedError
 
     @abstractmethod

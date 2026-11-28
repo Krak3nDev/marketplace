@@ -2,13 +2,11 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from marketplace.domain.entities.identity import Identity
-
 
 @dataclass
 class Session:
     session_id: str
-    user_identity: Identity
+    user_id: int
     created_at: datetime
     expires_at: datetime
     revoked_at: datetime | None = None
@@ -28,7 +26,7 @@ class Session:
         now = now or datetime.now(timezone.utc)
         return cls(
             session_id=str(uuid.uuid4()),
-            user_identity=Identity(_value=user_id),
+            user_id=user_id,
             created_at=created_at or datetime.now(timezone.utc),
             expires_at=now + ttl,
             user_agent=user_agent,
