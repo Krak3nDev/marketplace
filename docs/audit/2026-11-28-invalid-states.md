@@ -1,6 +1,6 @@
 # Audit: "make invalid states unrepresentable" (2026-11-28)
 
-Five read-only AI reviewers (Claude Sonnet), one per logical module, on branch `task1/foundation` at `da1e237`.
+Five read-only AI reviewers (Claude Sonnet), one per logical module, on branch `task1/foundation` at `364aedd`.
 Items marked ✔ were re-checked by hand against the code; the rest are the reviewers' findings, not yet verified.
 
 ## Bugs (fix first)
