@@ -72,9 +72,12 @@ the tests added for the real gaps.
 | 9 outcome ids set to `None` called equivalent | `tests/application/test_catalog_commands.py` checks every outcome by equality |
 | 6 default exception messages called equivalent | defaults were dead code: removed; `tests/domain/test_exceptions.py` |
 | 4 `now=None` at checkout called equivalent ("server default") | `tests/application/test_checkout_command.py` kills 3; the 4th (the draft's `updated_at`, which `submit` replaces) really is equivalent, for that reason |
-| `log_out`: `if session_id or True` called equivalent | the fake records lookups; an empty id must not reach the repository |
 | "Before" score not reproducible from any commit | raw list committed, the report says how it was produced |
 | No top-3 audit with mutant, test and commit | `tasks/task3/audit.md` |
+
+Found by the AI while re-checking the remaining "equivalent" rows: `log_out` with `if session_id or True` was
+also called equivalent, but an empty id reached the repository. The fake now records lookups and the mutant is
+killed.
 
 The AI's own mistake: the e2e test first expected `204` from `POST /auth/logout`, but the API returns `200`.
 The assertion was corrected to match the API; the API was not changed.

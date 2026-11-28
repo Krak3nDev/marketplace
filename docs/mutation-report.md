@@ -1,6 +1,6 @@
 # Mutation testing report
 
-Tool: mutmut 3.9 (`adr/0011-mutation-testing-mutmut.md`) · run with `make mutation` (≈3–4 min on 10 cores).
+Tool: mutmut 3.9 (`adr/0011-mutation-testing-mutmut.md`) · run with `make mutation` (3–4 min here: 4:14 for run 4, 2:55 for run 5).
 **Final numbers measured on commit `7439e87`**, the last commit that changes `src/`, `tests/` or the mutmut
 config. Later commits only touch docs. Raw list of survivors:
 [`docs/evidence/mutation-survivors.txt`](evidence/mutation-survivors.txt). Merging the Task 2 logger changes the
@@ -33,7 +33,7 @@ Not mutated: `application/common/json_shape.py`, a byte-identical copy of a modu
 |---|---|---|---|---|---|---|---|
 | 1 — before the new tests | (none, see below) | 1285 | 896 | 339 | 50 | **69.7 %** | no: raw list kept as evidence |
 | 2 — tests for the gaps, in progress | (none) | 1285 | 1210 | 75 | 0 | 94.2 % | no: intermediate state, never committed |
-| 3 — first report | `c11173b` | 1285 | 1232 | 53 | 0 | 95.9 % | yes: `make mutation` on that commit |
+| 3 — first report | `c11173b` | 1285 | 1232 | 53 | 0 | 95.9 % | not re-run in this pass; run 4, on a descendant with the same tests, left the survivors file byte-identical |
 | 4 — after merging Task 1 | `224af52` | 1286 | 1233 | 53 | 0 | 95.9 % | yes |
 | 5 — **final** (this pass) | **`7439e87`** | **1279** | **1245** | **34** | 0 | **97.3 %** | yes |
 
@@ -48,7 +48,8 @@ config). Its full `mutmut results` output is committed unchanged as
 [`docs/evidence/mutation-survivors-run1.txt`](evidence/mutation-survivors-run1.txt): 339 `survived` +
 50 `no tests` = 389 lines. Killed = 1285 − 339 − 50 = 896, as the console summary of that run reported.
 
-Run 4 adds one mutant, in the session-expiry write that Task 1 added, and the tests kill it. Run 5 has 7 fewer
+Run 4 has one mutant more and the same 53 survivors, which is consistent with the one-line session-expiry write
+that Task 1 added to `session_id_provider.py` (not checked mutant by mutant). Run 5 has 7 fewer
 mutants because the unused default messages of `DomainError` and `BaseNotFound` were removed (`92dee29`).
 
 ## What the first run found (real gaps, closed in `c11173b`)
@@ -112,7 +113,7 @@ In this pass the *input* was fixed: each mutant got a killing test, or its dead 
 | 6 | `Password.__repr__` 1–3, `PasswordHash.__repr__` 1–3: case of the class name | cosmetic; the test checks what matters, that the secret never appears and `***` does |
 | 2 | `SQLOrderRepository.by_id` 1 (`for_update=True` by default), 12 (`with_for_update(of=None)`) | both take more locks than needed. That only shows under contention, and the tests use one session at a time |
 | 1 | `DailyRevenueQuery` 54: `paid_at >= since` → `>` | differs only for an order paid at the exact microsecond of the window edge, which the query computes from the clock |
-| 1 | `DailyRevenueQuery` 12: `datetime.now(None)` (naive local time) | shifts the window edge by the machine's UTC offset. The tests run in UTC |
+| 1 | `DailyRevenueQuery` 12: `datetime.now(None)` (naive local time) | shifts the window edge by the machine's UTC offset (+02:00 here). No test order is paid within hours of the 30-day edge, so nothing moves across it; a test would need a fake clock in the query |
 
 ## How it runs
 
