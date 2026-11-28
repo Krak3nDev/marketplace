@@ -12,6 +12,11 @@ from marketplace.domain.entities.product.value_objects import (
     ProductName,
     StockQuantity,
 )
+from marketplace.domain.entities.seller.value_objects import (
+    STORE_NAME_MAX_LENGTH,
+    ShopText,
+    StoreName,
+)
 from marketplace.domain.value_objects import DiscountPercent, Money, Quantity
 
 __all__ = [
@@ -21,7 +26,9 @@ __all__ = [
     "ProductDescriptionType",
     "ProductNameType",
     "QuantityType",
+    "ShopTextType",
     "StockQuantityType",
+    "StoreNameType",
 ]
 
 
@@ -100,3 +107,25 @@ class CategoryNameType(TypeDecorator[CategoryName]):
 
     def process_result_value(self, value: str | None, dialect: Dialect) -> CategoryName | None:
         return None if value is None else CategoryName(value)
+
+
+class StoreNameType(TypeDecorator[StoreName]):
+    impl = String(STORE_NAME_MAX_LENGTH)
+    cache_ok = True
+
+    def process_bind_param(self, value: StoreName | None, dialect: Dialect) -> str | None:
+        return None if value is None else value.value
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> StoreName | None:
+        return None if value is None else StoreName(value)
+
+
+class ShopTextType(TypeDecorator[ShopText]):
+    impl = Text
+    cache_ok = True
+
+    def process_bind_param(self, value: ShopText | None, dialect: Dialect) -> str | None:
+        return None if value is None else value.value
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> ShopText | None:
+        return None if value is None else ShopText(value)

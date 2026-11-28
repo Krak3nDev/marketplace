@@ -7,13 +7,13 @@ from sqlalchemy import (
     Integer,
     String,
     Table,
-    Text,
     UniqueConstraint,
     text,
 )
 
 from marketplace.domain.entities.seller.seller import Seller
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
+from marketplace.infrastructure.persistence.types import ShopTextType, StoreNameType
 
 seller_profiles_table = Table(
     "seller_profiles",
@@ -25,11 +25,11 @@ seller_profiles_table = Table(
         ForeignKey("users.user_id", ondelete="CASCADE"),
         nullable=False,
     ),
-    Column("store_name", String(255), nullable=False),
+    Column("store_name", StoreNameType(), nullable=False),
     Column("store_logs", String(255), nullable=True),
-    Column("contact_info", Text, nullable=True),
-    Column("return_policy", Text, nullable=True),
-    Column("delivery_terms", Text, nullable=True),
+    Column("contact_info", ShopTextType(), nullable=False),
+    Column("return_policy", ShopTextType(), nullable=False),
+    Column("delivery_terms", ShopTextType(), nullable=False),
     Column("is_active", Boolean, nullable=False, default=True),
     Column(
         "created_at",
@@ -48,11 +48,10 @@ mapper_registry.map_imperatively(
         "id": seller_profiles_table.c.seller_id,
         "user_id": seller_profiles_table.c.user_id,
         "store_name": seller_profiles_table.c.store_name,
-        "store_logs": seller_profiles_table.c.store_logs,
         "contact_info": seller_profiles_table.c.contact_info,
         "return_policy": seller_profiles_table.c.return_policy,
         "delivery_terms": seller_profiles_table.c.delivery_terms,
         "is_active": seller_profiles_table.c.is_active,
     },
-    exclude_properties=["created_at"],
+    exclude_properties=["created_at", "store_logs"],  # store_logs: never used (a typo of store_logo)
 )
