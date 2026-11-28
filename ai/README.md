@@ -18,3 +18,4 @@ filler words and repetitions removed; the meaning is unchanged. My review feedba
 | `08-task2-business-process-logging.md` | Task 2: business-process id logger, critic fixes, static-data prototype |
 | `09-task3-mutation-testing.md` | Task 3: mutation testing, E2E, coverage, an honest mutation report |
 | `10-task4-ci-cd.md` | Task 4: CI per gate, conventional commits, Render staging, migrations on start |
+| `11-task5-performance.md` | Task 5: load scenarios, baseline and profile, the password-hashing library |
