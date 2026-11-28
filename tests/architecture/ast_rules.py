@@ -262,13 +262,9 @@ def http_exception_violations(*, source: str, path: str) -> list[Violation]:
 # ---------- rule 7: use case shape (input DTO, output DTO, naming) ----------
 
 USE_CASE_SUFFIXES: Final = ("Command", "Query")
-# Modules rewritten on fix/order-security or due for the Phase B rewrite; emptied after that merge.
+# Catalog / seller use cases due for the Phase B rewrite; this list must end up empty.
 PENDING_USE_CASE_SHAPE: Final = frozenset(
     {
-        "application/order/cancel_order.py",
-        "application/order/checkout_order.py",
-        "application/order/fulfill_order.py",
-        "application/order/pay_order.py",
         *(
             f"application/{feature}/{name}.py"
             for feature in ("category", "product", "seller")

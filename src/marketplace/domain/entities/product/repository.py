@@ -1,4 +1,5 @@
 from abc import abstractmethod
+from collections.abc import Collection
 from decimal import Decimal
 from typing import Protocol
 
@@ -8,6 +9,11 @@ from marketplace.domain.entities.product.product import Product
 class ProductRepository(Protocol):
     @abstractmethod
     async def by_id(self, product_id: int) -> Product | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def lock_by_ids(self, product_ids: Collection[int]) -> list[Product]:
+        """Products with these ids, row-locked until commit (stock changes), in id order; missing ids are skipped."""
         raise NotImplementedError
 
     @abstractmethod

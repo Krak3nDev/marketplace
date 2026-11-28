@@ -15,6 +15,8 @@ class OrderItem:
     quantity: int = 0
     price_at_purchase: Decimal = Decimal("0")
     title: str = ""
+    # seller profile of the product; None only on lines created before checkout read the catalog
+    seller_id: int | None = None
 
     def __post_init__(self) -> None:
         if self.quantity <= 0:

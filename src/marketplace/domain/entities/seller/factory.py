@@ -25,7 +25,7 @@ class SellerFactory:
         self._user_repository = user_repository
 
     async def create(self, data: CreateSellerRequest) -> Seller:
-        user = self._user_repository.by_id(data.user_id)
+        user = await self._user_repository.by_id(data.user_id)
 
         if not user:
             raise EntityNotFound(
@@ -33,7 +33,7 @@ class SellerFactory:
                 value=data.user_id,
             )
 
-        is_user_id_unique = self._seller_repository.is_user_id_unique(data.user_id)
+        is_user_id_unique = await self._seller_repository.is_user_id_unique(data.user_id)
 
         if not is_user_id_unique:
             raise DomainError("This user already is seller")
