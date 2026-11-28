@@ -68,12 +68,12 @@ DURATION_SECONDS: Final = 60
 SPY_RATE: Final = 100
 
 
-def sh(*command: str, stdin: bytes | None = None, check: bool = True) -> str:
+def sh(*command: str, stdin: bytes | None = None, check: bool = True, both: bool = False) -> str:
     done = subprocess.run(command, input=stdin, capture_output=True, check=False)
     if check and done.returncode != 0:
         sys.stderr.write(done.stdout.decode() + done.stderr.decode())
         raise SystemExit(f"failed ({done.returncode}): {' '.join(command)}")
-    return done.stdout.decode()
+    return done.stdout.decode(errors="replace") + (done.stderr.decode(errors="replace") if both else "")
 
 
 def psql(sql: str, *, database: str = "marketplace") -> str:
@@ -288,6 +288,7 @@ class Sample:
     api_threads: int
     db_cpu_usec: int
     db_memory_bytes: int
+    db_connections: int
 
 
 def _cgroup(container: str, extra: str = "") -> dict[str, int]:
@@ -321,6 +322,7 @@ class Sampler(threading.Thread):
         while not self._stop_event.is_set():
             api = _cgroup(API, "; grep -E 'VmRSS|Threads' /proc/1/status")
             db = _cgroup(DB)
+            connections = _scalar("SELECT count(*) FROM pg_stat_activity WHERE datname = 'marketplace'", check=False)
             if api and db:
                 self.samples.append(
                     Sample(
@@ -331,6 +333,7 @@ class Sampler(threading.Thread):
                         api_threads=api.get("Threads", 0),
                         db_cpu_usec=db.get("usage_usec", 0),
                         db_memory_bytes=db.get("memory_current", 0),
+                        db_connections=int(connections) if connections.isdigit() else -1,
                     )
                 )
             self._stop_event.wait(1.0)
@@ -345,7 +348,16 @@ def write_samples(samples: list[Sample], path: Path) -> None:
     with path.open("w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(
-            ["t_s", "api_cpu_pct", "api_throttled_ms", "api_rss_mb", "api_threads", "db_cpu_pct", "db_memory_mb"]
+            [
+                "t_s",
+                "api_cpu_pct",
+                "api_throttled_ms",
+                "api_rss_mb",
+                "api_threads",
+                "db_cpu_pct",
+                "db_memory_mb",
+                "db_connections",
+            ]
         )
         for before, after in zip(samples, samples[1:]):
             wall = (after.t - before.t) * 1_000_000
@@ -358,6 +370,7 @@ def write_samples(samples: list[Sample], path: Path) -> None:
                     after.api_threads,
                     round(100 * (after.db_cpu_usec - before.db_cpu_usec) / wall, 1),
                     round(after.db_memory_bytes / 1024 / 1024, 1),
+                    after.db_connections,
                 ]
             )
 
@@ -378,6 +391,7 @@ def resources(samples: list[Sample], *, measured_from: float) -> dict[str, float
         "api_rss_mb_end": round(samples[-1].api_rss_kb / 1024, 1),
         "db_cpu_pct_of_1_core": round(100 * (last.db_cpu_usec - first.db_cpu_usec) / wall_usec, 1),
         "db_cpu_s": round((last.db_cpu_usec - first.db_cpu_usec) / 1_000_000, 2),
+        "db_connections_max": max(sample.db_connections for sample in samples),
     }
 
 
@@ -399,6 +413,7 @@ class RunResult:
     per_scenario: dict[str, dict[str, float]] = field(default_factory=dict)
     resources: dict[str, float] = field(default_factory=dict)
     db_exec_ms_per_request: float = 0.0
+    db_refused_connections: int = 0
 
 
 def image_dirty() -> bool:
@@ -442,6 +457,7 @@ def one_run(*, label: str, run: int, scenarios: str, rate_scale: float, profile:
     ]
     if scenarios:
         env.append(f"-e=SCENARIOS={scenarios}")
+    since = datetime.now(UTC).isoformat(timespec="seconds")
     sampler = Sampler()
     sampler.start()
     spies: list[str] = []
@@ -550,15 +566,19 @@ def one_run(*, label: str, run: int, scenarios: str, rate_scale: float, profile:
         resources=resources(samples, measured_from=WARMUP_SECONDS),
         # includes the warm-up's statements: an upper bound per measured request
         db_exec_ms_per_request=round(db_total_ms / overall["requests"], 2) if overall["requests"] else 0.0,
+        # PostgreSQL's own log: connections it refused (max_connections reached) during this run
+        db_refused_connections=sh("docker", "logs", "--since", since, DB, check=False, both=True).count(
+            "too many clients"
+        ),
     )
     (out / "result.json").write_text(json.dumps(asdict(result), indent=1))
     print(f"{label} run {run}: commit {commit[:12]} overall {overall} resources {result.resources}")
     return result
 
 
-def _scalar(sql: str) -> str:
+def _scalar(sql: str, *, check: bool = True) -> str:
     return sh(
-        "docker", "exec", "-i", DB, "psql", "-q", "-X", "-At", "-U", "load", "-d", "marketplace", "-c", sql
+        "docker", "exec", "-i", DB, "psql", "-q", "-X", "-At", "-U", "load", "-d", "marketplace", "-c", sql, check=check
     ).strip()
 
 
@@ -626,6 +646,9 @@ def report(label: str) -> None:
     for key in keys:
         lines.append(f"| {key} | " + " | ".join(str(r["resources"].get(key, "")) for r in results) + " |")
     lines.append("| db_exec_ms_per_request | " + " | ".join(str(r["db_exec_ms_per_request"]) for r in results) + " |")
+    lines.append(
+        "| db_refused_connections | " + " | ".join(str(r.get("db_refused_connections", "")) for r in results) + " |"
+    )
     lines.append("| k6 exit (99 = a target missed) | " + " | ".join(str(r["k6_exit"]) for r in results) + " |")
     (EVIDENCE / label / "summary.md").write_text("\n".join(lines) + "\n")
     with (EVIDENCE / label / "runs.csv").open("w", newline="") as file:
