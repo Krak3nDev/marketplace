@@ -1,7 +1,7 @@
 """`marketplace <command>`: the container's start and the separate database steps of a deploy.
 
     marketplace start           # the image's CMD: structural migrations, then the API (same on staging and prod)
-    marketplace serve           # the API only (uvicorn, logging from main/logging.json), on $PORT (default 8000)
+    marketplace [serve]         # the API only (uvicorn, logging from main/logging.json), on $HOST:$PORT
     marketplace migrate         # structural migrations only: alembic upgrade head
     marketplace update-data     # data backfills in small batches (non-blocking), after the deploy
     marketplace create-indexes  # CREATE INDEX CONCURRENTLY, after the deploy; may take long
@@ -38,7 +38,7 @@ def serve() -> None:
     uvicorn.run(
         "marketplace.main.web_entrypoint:main",
         factory=True,
-        host=os.environ.get("HOST", "0.0.0.0"),
+        host=os.environ.get("HOST", "127.0.0.1"),  # the image sets HOST=0.0.0.0
         port=int(os.environ.get("PORT", "8000")),
         log_config=parse_logging_config(),
         proxy_headers=True,  # behind the platform's load balancer
@@ -74,7 +74,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="marketplace", description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("command", choices=COMMANDS)
+    # no command = serve, so `uv run marketplace` starts the API locally as before (the image runs `start`)
+    parser.add_argument("command", choices=COMMANDS, nargs="?", default="serve")
     command: str = parser.parse_args(argv).command
     setup_logging()
     match command:

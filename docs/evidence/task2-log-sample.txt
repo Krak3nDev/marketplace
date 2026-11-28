@@ -1,0 +1,113 @@
+2026-11-28 21:14:11,591 DEBUG    [bp=-] asyncio:64 - Using selector: KqueueSelector
+2026-11-28 21:14:12,086 INFO     [bp=-] uvicorn.error:84 - Started server process [65767]
+2026-11-28 21:14:12,086 INFO     [bp=-] uvicorn.error:48 - Waiting for application startup.
+2026-11-28 21:14:12,107 DEBUG    [bp=6895ef8c62534394a36cbe851dadc516] marketplace.db:133 - db SELECT -> rows=1 in 1.0 ms
+2026-11-28 21:14:12,108 DEBUG    [bp=6895ef8c62534394a36cbe851dadc516] marketplace.db:143 - db ROLLBACK
+2026-11-28 21:14:12,109 INFO     [bp=6895ef8c62534394a36cbe851dadc516] marketplace.db:65 - database ready, server time 2026-11-28 19:14:12.106792+00:00
+2026-11-28 21:14:12,109 INFO     [bp=-] uvicorn.error:62 - Application startup complete.
+2026-11-28 21:14:12,110 INFO     [bp=-] uvicorn.error:216 - Uvicorn running on http://127.0.0.1:50130 (Press CTRL+C to quit)
+2026-11-28 21:14:12,539 INFO     [bp=a8afce2da09b40b39b74046b660f08d7] uvicorn.access:473 - 127.0.0.1:50146 - "GET /api/health HTTP/1.1" 200
+2026-11-28 21:14:12,562 DEBUG    [bp=f7f4d40d9eec43fbbacdad76790cac5a] marketplace.db:133 - db SELECT users -> rows=0 in 1.6 ms
+2026-11-28 21:14:12,761 DEBUG    [bp=f7f4d40d9eec43fbbacdad76790cac5a] marketplace.db:133 - db INSERT users -> rows=1 in 1.2 ms
+2026-11-28 21:14:12,762 DEBUG    [bp=f7f4d40d9eec43fbbacdad76790cac5a] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:12,765 INFO     [bp=f7f4d40d9eec43fbbacdad76790cac5a] uvicorn.access:473 - 127.0.0.1:50147 - "POST /api/users/ HTTP/1.1" 201
+2026-11-28 21:14:12,768 DEBUG    [bp=99fd1a9ee29c48029bd4c3be05537aaf] marketplace.db:133 - db SELECT users -> rows=1 in 0.7 ms
+2026-11-28 21:14:12,972 DEBUG    [bp=99fd1a9ee29c48029bd4c3be05537aaf] marketplace.db:133 - db INSERT sessions -> rows=1 in 1.3 ms
+2026-11-28 21:14:12,973 DEBUG    [bp=99fd1a9ee29c48029bd4c3be05537aaf] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:12,978 INFO     [bp=99fd1a9ee29c48029bd4c3be05537aaf] uvicorn.access:473 - 127.0.0.1:50147 - "POST /api/auth/login HTTP/1.1" 200
+2026-11-28 21:14:12,981 DEBUG    [bp=b4d25b559f604f08a0a0f9ba8303781b] marketplace.db:133 - db SELECT users -> rows=0 in 0.8 ms
+2026-11-28 21:14:13,192 DEBUG    [bp=b4d25b559f604f08a0a0f9ba8303781b] marketplace.db:133 - db INSERT users -> rows=1 in 1.4 ms
+2026-11-28 21:14:13,193 DEBUG    [bp=b4d25b559f604f08a0a0f9ba8303781b] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,199 INFO     [bp=b4d25b559f604f08a0a0f9ba8303781b] uvicorn.access:473 - 127.0.0.1:50148 - "POST /api/users/ HTTP/1.1" 201
+2026-11-28 21:14:13,202 DEBUG    [bp=4cf4cb657a954ae4a192be1376a5f51d] marketplace.db:133 - db SELECT users -> rows=1 in 1.0 ms
+2026-11-28 21:14:13,437 DEBUG    [bp=4cf4cb657a954ae4a192be1376a5f51d] marketplace.db:133 - db INSERT sessions -> rows=1 in 0.8 ms
+2026-11-28 21:14:13,437 DEBUG    [bp=4cf4cb657a954ae4a192be1376a5f51d] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,442 INFO     [bp=4cf4cb657a954ae4a192be1376a5f51d] uvicorn.access:473 - 127.0.0.1:50148 - "POST /api/auth/login HTTP/1.1" 200
+2026-11-28 21:14:13,447 DEBUG    [bp=8e93df170fbe46569eeaf1e71d64d5a5] marketplace.db:133 - db SELECT sessions -> rows=1 in 1.4 ms
+2026-11-28 21:14:13,455 DEBUG    [bp=8e93df170fbe46569eeaf1e71d64d5a5] marketplace.db:133 - db UPDATE sessions -> rows=1 in 2.2 ms
+2026-11-28 21:14:13,456 DEBUG    [bp=8e93df170fbe46569eeaf1e71d64d5a5] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,460 DEBUG    [bp=8e93df170fbe46569eeaf1e71d64d5a5] marketplace.db:133 - db SELECT seller_profiles -> rows=0 in 1.1 ms
+2026-11-28 21:14:13,462 DEBUG    [bp=8e93df170fbe46569eeaf1e71d64d5a5] marketplace.db:133 - db INSERT seller_profiles -> rows=1 in 0.8 ms
+2026-11-28 21:14:13,462 DEBUG    [bp=8e93df170fbe46569eeaf1e71d64d5a5] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,465 INFO     [bp=8e93df170fbe46569eeaf1e71d64d5a5] uvicorn.access:473 - 127.0.0.1:50147 - "POST /api/sellers/ HTTP/1.1" 201
+2026-11-28 21:14:13,469 DEBUG    [bp=738d32539ae14ff799ed0d016be00f97] marketplace.db:133 - db SELECT sessions -> rows=1 in 0.7 ms
+2026-11-28 21:14:13,472 DEBUG    [bp=738d32539ae14ff799ed0d016be00f97] marketplace.db:133 - db UPDATE sessions -> rows=1 in 0.8 ms
+2026-11-28 21:14:13,472 DEBUG    [bp=738d32539ae14ff799ed0d016be00f97] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,476 DEBUG    [bp=738d32539ae14ff799ed0d016be00f97] marketplace.db:133 - db INSERT categories -> rows=1 in 1.0 ms
+2026-11-28 21:14:13,476 DEBUG    [bp=738d32539ae14ff799ed0d016be00f97] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,478 INFO     [bp=738d32539ae14ff799ed0d016be00f97] uvicorn.access:473 - 127.0.0.1:50147 - "POST /api/categories/ HTTP/1.1" 201
+2026-11-28 21:14:13,481 DEBUG    [bp=813eeeed4b03422a985dce2d5defaf4f] marketplace.db:133 - db SELECT sessions -> rows=1 in 0.7 ms
+2026-11-28 21:14:13,483 DEBUG    [bp=813eeeed4b03422a985dce2d5defaf4f] marketplace.db:133 - db UPDATE sessions -> rows=1 in 1.0 ms
+2026-11-28 21:14:13,483 DEBUG    [bp=813eeeed4b03422a985dce2d5defaf4f] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,486 DEBUG    [bp=813eeeed4b03422a985dce2d5defaf4f] marketplace.db:133 - db SELECT seller_profiles -> rows=1 in 0.6 ms
+2026-11-28 21:14:13,488 DEBUG    [bp=813eeeed4b03422a985dce2d5defaf4f] marketplace.db:133 - db SELECT categories -> rows=1 in 0.7 ms
+2026-11-28 21:14:13,490 DEBUG    [bp=813eeeed4b03422a985dce2d5defaf4f] marketplace.db:133 - db INSERT products -> rows=1 in 1.0 ms
+2026-11-28 21:14:13,490 DEBUG    [bp=813eeeed4b03422a985dce2d5defaf4f] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,492 INFO     [bp=813eeeed4b03422a985dce2d5defaf4f] uvicorn.access:473 - 127.0.0.1:50147 - "POST /api/products/ HTTP/1.1" 201
+2026-11-28 21:14:13,496 DEBUG    [bp=81af8e85728f4339943898357b2ce68c] marketplace.db:133 - db SELECT products -> rows=1 in 1.3 ms
+2026-11-28 21:14:13,497 INFO     [bp=81af8e85728f4339943898357b2ce68c] uvicorn.access:473 - 127.0.0.1:50148 - "GET /api/products/?category_id=1 HTTP/1.1" 200
+2026-11-28 21:14:13,497 DEBUG    [bp=81af8e85728f4339943898357b2ce68c] marketplace.db:143 - db ROLLBACK
+2026-11-28 21:14:13,499 DEBUG    [bp=f6fc47f7a7824e3587783cde6cba4169] marketplace.db:133 - db SELECT products -> rows=1 in 0.7 ms
+2026-11-28 21:14:13,500 INFO     [bp=f6fc47f7a7824e3587783cde6cba4169] uvicorn.access:473 - 127.0.0.1:50148 - "GET /api/products/?category_id=1 HTTP/1.1" 200
+2026-11-28 21:14:13,500 DEBUG    [bp=f6fc47f7a7824e3587783cde6cba4169] marketplace.db:143 - db ROLLBACK
+2026-11-28 21:14:13,502 DEBUG    [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.db:133 - db SELECT sessions -> rows=1 in 0.4 ms
+2026-11-28 21:14:13,504 DEBUG    [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.db:133 - db UPDATE sessions -> rows=1 in 0.6 ms
+2026-11-28 21:14:13,504 DEBUG    [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,507 DEBUG    [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.db:133 - db SELECT products -> rows=1 in 0.6 ms
+2026-11-28 21:14:13,508 INFO     [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.application.order.checkout_order:90 - checkout: 1 line(s), total 40.00, waiting for payment
+2026-11-28 21:14:13,510 DEBUG    [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.db:133 - db INSERT orders -> rows=1 in 1.1 ms
+2026-11-28 21:14:13,511 DEBUG    [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.db:133 - db UPDATE products -> rows=1 in 0.6 ms
+2026-11-28 21:14:13,513 DEBUG    [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.db:133 - db INSERT order_items -> rows=1 in 1.1 ms
+2026-11-28 21:14:13,513 DEBUG    [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,516 INFO     [bp=50e8883b-d242-45d4-8857-5ae5f41014c9] uvicorn.access:473 - 127.0.0.1:50148 - "POST /api/orders/checkout HTTP/1.1" 201
+2026-11-28 21:14:13,518 DEBUG    [bp=95c481c280cc4cb1aba0c8f5e2e97215] marketplace.db:133 - db SELECT sessions -> rows=1 in 0.7 ms
+2026-11-28 21:14:13,519 DEBUG    [bp=95c481c280cc4cb1aba0c8f5e2e97215] marketplace.db:133 - db UPDATE sessions -> rows=1 in 0.4 ms
+2026-11-28 21:14:13,519 DEBUG    [bp=95c481c280cc4cb1aba0c8f5e2e97215] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,523 DEBUG    [bp=95c481c280cc4cb1aba0c8f5e2e97215] marketplace.db:133 - db SELECT products -> rows=1 in 0.5 ms
+2026-11-28 21:14:13,523 INFO     [bp=95c481c280cc4cb1aba0c8f5e2e97215] uvicorn.access:473 - 127.0.0.1:50148 - "POST /api/orders/checkout HTTP/1.1" 409
+2026-11-28 21:14:13,523 DEBUG    [bp=95c481c280cc4cb1aba0c8f5e2e97215] marketplace.db:143 - db ROLLBACK
+2026-11-28 21:14:13,525 INFO     [bp=384a53fec67742dfb89dffb99b816673] uvicorn.access:473 - 127.0.0.1:50150 - "POST /api/payments/webhook HTTP/1.1" 401
+2026-11-28 21:14:13,528 DEBUG    [bp=d7693cc8567e4ca0b1042ffc81217d15] marketplace.db:133 - db SELECT orders -> rows=1 in 0.8 ms
+2026-11-28 21:14:13,531 DEBUG    [bp=d7693cc8567e4ca0b1042ffc81217d15] marketplace.db:133 - db SELECT order_items -> rows=1 in 0.7 ms
+2026-11-28 21:14:13,532 DEBUG    [bp=d7693cc8567e4ca0b1042ffc81217d15] marketplace.db:133 - db SELECT orders -> rows=0 in 0.5 ms
+2026-11-28 21:14:13,534 DEBUG    [bp=d7693cc8567e4ca0b1042ffc81217d15] marketplace.db:133 - db UPDATE orders -> rows=1 in 0.5 ms
+2026-11-28 21:14:13,534 DEBUG    [bp=d7693cc8567e4ca0b1042ffc81217d15] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,536 INFO     [bp=d7693cc8567e4ca0b1042ffc81217d15] marketplace.application.order.confirm_payment:117 - payment recorded for order 1: 40.00
+2026-11-28 21:14:13,536 INFO     [bp=d7693cc8567e4ca0b1042ffc81217d15] uvicorn.access:473 - 127.0.0.1:50150 - "POST /api/payments/webhook HTTP/1.1" 204
+2026-11-28 21:14:13,539 DEBUG    [bp=3fa89f89e5bc433db6df43621f8e46c2] marketplace.db:133 - db SELECT orders -> rows=1 in 0.9 ms
+2026-11-28 21:14:13,540 DEBUG    [bp=3fa89f89e5bc433db6df43621f8e46c2] marketplace.db:133 - db SELECT order_items -> rows=1 in 0.5 ms
+2026-11-28 21:14:13,540 INFO     [bp=3fa89f89e5bc433db6df43621f8e46c2] uvicorn.access:473 - 127.0.0.1:50150 - "POST /api/payments/webhook HTTP/1.1" 204
+2026-11-28 21:14:13,540 DEBUG    [bp=3fa89f89e5bc433db6df43621f8e46c2] marketplace.db:143 - db ROLLBACK
+2026-11-28 21:14:13,542 DEBUG    [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.db:133 - db SELECT sessions -> rows=1 in 0.6 ms
+2026-11-28 21:14:13,544 DEBUG    [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.db:133 - db UPDATE sessions -> rows=1 in 0.6 ms
+2026-11-28 21:14:13,544 DEBUG    [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,547 DEBUG    [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.db:133 - db SELECT seller_profiles -> rows=1 in 0.6 ms
+2026-11-28 21:14:13,548 DEBUG    [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.db:133 - db SELECT orders -> rows=1 in 0.4 ms
+2026-11-28 21:14:13,569 DEBUG    [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.db:133 - db SELECT order_items -> rows=1 in 0.7 ms
+2026-11-28 21:14:13,570 DEBUG    [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.db:133 - db UPDATE orders -> rows=1 in 0.5 ms
+2026-11-28 21:14:13,570 INFO     [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.application.order.fulfill_order:69 - order 1 shipped
+2026-11-28 21:14:13,570 DEBUG    [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:13,573 INFO     [bp=dfb3ff203fef4cd689fbb3d6b834dcaf] uvicorn.access:473 - 127.0.0.1:50147 - "POST /api/orders/1/fulfill HTTP/1.1" 204
+2026-11-28 21:14:14,030 WARNING  [bp=520dfd1f5fdd4cfda3bb1d58e85d90b2] marketplace.db:137 - db connection failed: AdminShutdown
+2026-11-28 21:14:14,040 DEBUG    [bp=520dfd1f5fdd4cfda3bb1d58e85d90b2] marketplace.db:133 - db SELECT sessions -> rows=1 in 2.1 ms
+2026-11-28 21:14:14,049 DEBUG    [bp=520dfd1f5fdd4cfda3bb1d58e85d90b2] marketplace.db:133 - db UPDATE sessions -> rows=1 in 1.9 ms
+2026-11-28 21:14:14,050 DEBUG    [bp=520dfd1f5fdd4cfda3bb1d58e85d90b2] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:14,057 DEBUG    [bp=520dfd1f5fdd4cfda3bb1d58e85d90b2] marketplace.db:133 - db SELECT orders,order_items -> rows=1 in 2.2 ms
+2026-11-28 21:14:14,057 INFO     [bp=520dfd1f5fdd4cfda3bb1d58e85d90b2] uvicorn.access:473 - 127.0.0.1:50148 - "GET /api/orders/me HTTP/1.1" 200
+2026-11-28 21:14:14,057 DEBUG    [bp=520dfd1f5fdd4cfda3bb1d58e85d90b2] marketplace.db:143 - db ROLLBACK
+2026-11-28 21:14:14,061 DEBUG    [bp=b2d5def008074cf4b7b4f5b2a7e9a482] marketplace.db:133 - db SELECT sessions -> rows=1 in 0.6 ms
+2026-11-28 21:14:14,063 DEBUG    [bp=b2d5def008074cf4b7b4f5b2a7e9a482] marketplace.db:133 - db UPDATE sessions -> rows=1 in 0.8 ms
+2026-11-28 21:14:14,063 DEBUG    [bp=b2d5def008074cf4b7b4f5b2a7e9a482] marketplace.db:140 - db COMMIT
+2026-11-28 21:14:14,067 DEBUG    [bp=b2d5def008074cf4b7b4f5b2a7e9a482] marketplace.db:133 - db SELECT seller_profiles -> rows=1 in 1.1 ms
+2026-11-28 21:14:14,070 DEBUG    [bp=b2d5def008074cf4b7b4f5b2a7e9a482] marketplace.db:133 - db SELECT orders,order_items -> rows=1 in 1.4 ms
+2026-11-28 21:14:14,070 INFO     [bp=b2d5def008074cf4b7b4f5b2a7e9a482] uvicorn.access:473 - 127.0.0.1:50147 - "GET /api/orders/stats/statuses HTTP/1.1" 200
+2026-11-28 21:14:14,071 DEBUG    [bp=b2d5def008074cf4b7b4f5b2a7e9a482] marketplace.db:143 - db ROLLBACK
+2026-11-28 21:14:14,810 WARNING  [bp=7156e6274a4e4349bedc49ee49ee0093] marketplace.db:137 - db connection failed: AdminShutdown
+2026-11-28 21:14:14,810 WARNING  [bp=7156e6274a4e4349bedc49ee49ee0093] marketplace.db:137 - db connection failed: OperationalError
+2026-11-28 21:14:14,811 ERROR    [bp=7156e6274a4e4349bedc49ee49ee0093] marketplace.main.web_errors:118 - database unavailable on GET /api/orders/me: OperationalError (psycopg.OperationalError)
+2026-11-28 21:14:14,811 INFO     [bp=7156e6274a4e4349bedc49ee49ee0093] uvicorn.access:473 - 127.0.0.1:50148 - "GET /api/orders/me HTTP/1.1" 503
+2026-11-28 21:14:14,848 INFO     [bp=-] uvicorn.error:264 - Shutting down
+2026-11-28 21:14:14,949 INFO     [bp=-] uvicorn.error:67 - Waiting for application shutdown.
+2026-11-28 21:14:14,950 INFO     [bp=f9848c7c62cb4ec7ae5ae09fc5e3a1db] marketplace.main.web_entrypoint:29 - shutdown: closing the container (database pool / in-memory store)
+2026-11-28 21:14:14,950 INFO     [bp=-] uvicorn.error:76 - Application shutdown complete.
+2026-11-28 21:14:14,950 INFO     [bp=-] uvicorn.error:94 - Finished server process [65767]

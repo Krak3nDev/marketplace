@@ -4,6 +4,7 @@ Written after mutation testing: mutants that emptied an outcome's fields (`order
 `for_update=True` survived, because the HTTP tests only look at the status code.
 """
 
+import logging
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -225,9 +226,30 @@ async def _fulfil(orders: FakeOrders, user_id: int = SELLER_USER) -> object:
 async def test_fulfil_outcomes() -> None:
     orders = FakeOrders({42: _paid()})
     assert await _fulfil(orders) == Fulfilled(order_id=42)
+    assert orders.reads == [(42, True)]  # the order row is locked until commit, as in pay and cancel
     [shipped] = orders.saved
     assert isinstance(shipped, FulfilledOrder) and (shipped.tracking_number, shipped.shipped_at.tzinfo) == ("TRK", UTC)
     assert await _fulfil(FakeOrders({42: _pending()})) == OrderNotShippable(
         order_id=42, status=OrderStatus.PENDING_PAYMENT
     )
     assert await _fulfil(FakeOrders({42: _paid()}), user_id=BUYER) == OrderNotFound(order_id=42)
+
+
+# ---------- the business log lines (Task 2): what an operator searches for by business-process id ----------
+
+
+def _business_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [record.getMessage() for record in caplog.records if record.name.startswith("marketplace.application.order")]
+
+
+@pytest.mark.asyncio
+async def test_each_order_transition_logs_what_happened_to_which_order(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, logger="marketplace.application.order")
+    await _confirm(FakeOrders({42: _pending()}))
+    await _fulfil(FakeOrders({42: _paid()}))
+    await _cancel(FakeOrders({42: _pending()}))
+    assert _business_lines(caplog) == [
+        "payment recorded for order 42: 5.00",
+        "order 42 shipped",
+        "order 42 cancelled, stock returned",
+    ]

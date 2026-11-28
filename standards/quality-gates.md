@@ -1,8 +1,8 @@
 # Quality gates
 
-Format, lint, types, architecture, smoke, build and the commit message run on **every commit** (lefthook
-`pre-commit` / `commit-msg`, `make hooks` once per clone); **every** gate runs in **CI**
-(`.github/workflows/code-quality.yaml`) on every pull request and every push to `main`. A red gate blocks the
+Format, lint, types and architecture run on every commit that stages Python files; smoke, build and the commit
+message on every commit (lefthook `pre-commit` / `commit-msg`, `make hooks` once per clone). **Every** gate always runs
+in **CI** (`.github/workflows/code-quality.yaml`) on every pull request and every push to `main`. A red gate blocks the
 commit / the merge; skipping hooks (`--no-verify`, `LEFTHOOK=0`) is not allowed. Each CI job has a stable name: that
 name is the required status check on `main`.
 
@@ -28,5 +28,6 @@ name is the required status check on `main`.
 7. Every use case is `*Command` / `*Query`; input is one keyword-only frozen `*Request` (or none); a Command returns frozen dataclass(es).
 8. An order transition's result reaches `save()` / `add()`.
 9. Dependencies point inwards (domain → common; infrastructure / presentation never import each other or `main`).
+10. No SQLAlchemy or psycopg in `presentation/`, `domain/`, `common/` (ADR 0017).
 
 Each rule has a test with a good example and mutated bad ones, so a rule that silently stops working fails too.

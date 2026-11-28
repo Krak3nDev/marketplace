@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from marketplace.application.common.transaction_manager import TransactionManager
+from marketplace.application.common.transaction_manager import TransactionManager, UniqueViolation
 from marketplace.domain.entities.user.hasher import PasswordHasher
 from marketplace.domain.entities.user.repository import UserRepository
 from marketplace.domain.entities.user.user import User
@@ -50,6 +50,9 @@ class RegisterUserCommand:
             registered_at=datetime.now(UTC),
         )
         self._users.add(user)
-        await self._transaction_manager.flush()
-        await self._transaction_manager.commit()
+        try:
+            await self._transaction_manager.flush()
+            await self._transaction_manager.commit()
+        except UniqueViolation:
+            return EmailTaken(email=request.email)  # a parallel registration of this email passed the check too
         return Registered(user_id=user.id)

@@ -31,5 +31,6 @@ Logical CQRS: writes are `*Command` over domain entities and repositories; reads
 built with `json_object` / `json_list`.
 
 ## Consequences
-- Repositories keep only what commands need (`by_id`, `add`, `save`); every read model is a typed view.
+- Repositories keep only what commands need (lookups and locks for a write, e.g. `by_id`, `by_email`, `lock_by_ids`,
+  `by_transaction_id`, plus `add` / `save` / `remove`); every read model is a typed view.
 - The rules are checked on every commit; the read side can be cached or moved later without touching commands.

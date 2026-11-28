@@ -57,8 +57,10 @@ class FakeUsers:
 class FakeSessions:
     def __init__(self) -> None:
         self.rows: dict[str, Session] = {}
+        self.lookups: list[str] = []
 
     async def by_id(self, session_id: str) -> Session | None:
+        self.lookups.append(session_id)
         return self.rows.get(session_id)
 
     def add(self, session: Session) -> None:
@@ -158,8 +160,11 @@ async def test_log_out_revokes_only_a_live_session() -> None:
     assert await command.execute(request=LogOutRequest(session_id=session.session_id)) == LoggedOut()
     assert await command.execute(request=LogOutRequest(session_id=session.session_id)) == NoSession()
     assert await command.execute(request=LogOutRequest(session_id=None)) == NoSession()
+    assert await command.execute(request=LogOutRequest(session_id="")) == NoSession()
     assert await command.execute(request=LogOutRequest(session_id="unknown")) == NoSession()
     assert tm.commits == 1
+    # no cookie (or an empty one) never reaches the database; found by mutation testing (`if session_id or True`)
+    assert sessions.lookups == [session.session_id, session.session_id, "unknown"]
 
 
 def test_a_session_remembers_who_opened_it_and_from_where() -> None:

@@ -15,10 +15,15 @@ uv, ruff, strict mypy (без явного `Any`), lefthook.
 uv sync
 make hooks                 # git-хуки lefthook: формат, лінт, mypy, AST-правила, smoke-тест, збірка
 cp env.dist .env           # POSTGRES_*, PAYMENT_WEBHOOK_SECRET
-docker compose up -d database
+make db-up                 # PostgreSQL на 127.0.0.1:55432 (POSTGRES_HOST_PORT), не 5432-5434
+set -a; . ./.env; set +a   # make run читає лише змінні середовища, не .env
+export POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=55432   # API поза Docker; у compose — database:5432
 uv run alembic upgrade head
-uv run uvicorn marketplace.main.web_entrypoint:main --factory --reload
+make run                   # uvicorn з --log-config logging.json (PORT=8000 за замовчуванням): кожен рядок з [bp=<id>]
 ```
+Прототип на статичних даних, без БД (Завдання 2): `make run-memory` (`MARKETPLACE_STORAGE=memory`); вхід —
+`buyer@example.com` / `seller@example.com`, пароль `supersecret` (`infrastructure/memory/seed.py`).
+Реальний лог сервера з business-process id: `make logs-demo` → `docs/evidence/task2-log-sample.txt`.
 
 Як на стейджі (той самий образ і старт — міграції структури, потім API; `/api/ready`, `/api/version`):
 ```bash
@@ -31,7 +36,12 @@ CI, CD на Render, міграції / дані / індекси / seed — [`ta
 ```bash
 make check   # ruff format + ruff check + mypy src tests + AST-правила + pytest (інтеграційні — у Docker)
 make arch    # лише архітектурні правила (tests/architecture)
+make test     # усі тести: unit, інтеграційні, e2e (Docker: PostgreSQL, міграції, сервіс окремим процесом)
+make e2e      # лише e2e: uvicorn на мігрованій БД, справжній HTTP
+make coverage # покриття рядків і гілок → docs/evidence/coverage.txt
+make mutation # мутаційне тестування (mutmut) → docs/mutation-report.md, docs/evidence/mutation-survivors.txt
 ```
+Завдання 3 (тестування): [`tasks/task3/spec.md`](tasks/task3/spec.md), аудит — [`tasks/task3/audit.md`](tasks/task3/audit.md).
 
 ## Де що
 - `src/marketplace/{domain,application,infrastructure,presentation,main}` — шари; модулі users, sellers, catalog, orders
@@ -40,3 +50,4 @@ make arch    # лише архітектурні правила (tests/architect
 - `standards/` — формат spec, шаблон ADR, Definition of Done, quality gates; `adr/` — ключові рішення
 - `docs/architecture.md`, `docs/data-model.md` — діаграми модулів, потоків і моделі даних
 - `ai/` — дослівні промпти й рішення (робота виконана з AI)
+- `tasks/task2/` — Завдання 2: spec (прототип → БД, логер із business-process id) і аудит (зрізані кути, N+1, збої)

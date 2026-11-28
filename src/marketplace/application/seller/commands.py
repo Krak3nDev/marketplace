@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from marketplace.application.common.id_provider import IdProvider
-from marketplace.application.common.transaction_manager import TransactionManager
+from marketplace.application.common.transaction_manager import TransactionManager, UniqueViolation
 from marketplace.domain.entities.seller.repository import SellerRepository
 from marketplace.domain.entities.seller.seller import Seller
 from marketplace.domain.entities.seller.value_objects import ShopText, StoreName
@@ -71,7 +71,14 @@ class OpenShopCommand:
             delivery_terms=request.delivery_terms,
         )
         self._sellers.add(seller)
-        await self._transaction_manager.commit()
+        try:
+            await self._transaction_manager.commit()
+        except UniqueViolation:
+            # a parallel request of the same user opened a shop after our check: answer with that shop
+            winner = await self._sellers.by_user_id(user_id)
+            if winner is None:
+                raise
+            return AlreadyASeller(seller_id=winner.id)
         return ShopOpened(seller_id=seller.id)
 
 

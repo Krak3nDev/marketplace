@@ -16,3 +16,25 @@
 > [review of the Task 1 artifacts PR] `adr/0005-order-states-single-table-inheritance.md` и `adr/0007-line-length-120.md` — бесполезные ADR.
 
 AI: removed both; the decisions stay recorded in ai/05 (order states) and ai/02 (line length).
+
+## Independent review before submission (lightly edited)
+> Также теперь заспавни отдельного критика на Fable, который проверит, всё ли мы сделали, что просили для сдачи. Скинь ему или скачай ссылку на спеку, Definition of Done и так далее.
+
+AI: an independent critic (Claude Fable) read the assignment, the DoD (з AI) and the branches. Fixed on this branch:
+- the sliding session expiry was never written on read-only requests (spec claimed it was) — `SessionRepository.save_expiry`;
+- six commit SHAs cited in the audits died with the history rewrite — replaced; the audit no longer claims rule 9
+  landed before the fixes (both are in `4372c13`);
+- hook evidence regenerated on the current hook set;
+- CI had no build step although `standards/quality-gates.md` said every gate runs in CI; `make check` rewrote files;
+- `spec.md` cut to one page: the intent is my own words only, details moved to `docs/`;
+- ADR 0004 got Decision Drivers; `adr/README.md` says why 0005 and 0007 are missing.
+
+## My inputs quoted in `spec.md` (spelling corrected)
+Asked by the AI when `spec.md` was first written (who uses it, key scenarios, out of scope, what matters most):
+> Придумай замысел на основе проекта, который мы уже делали: скопируй маркетплейс из той репы.
+
+- Who uses the marketplace? > Много продавцов (как в коде)
+- Key scenarios? > Продавец: магазин и товары; покупатель: заказ и оплата; плюс всё, что уже есть в коде, — в том числе то, что я здесь, может, не отметил: не помню, что уже делает код, делали давно.
+- Out of scope? > Подумай сам.
+- What matters most? > Invalid states unrepresentable, ошибки как типы + CQRS, строгие проверки в конвейере; CQRS + чистая архитектура, type safety через mypy, линтер ruff.
+

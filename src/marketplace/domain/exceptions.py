@@ -12,12 +12,12 @@ __all__ = ["BaseNotFound", "DomainError", "EntityNotFound", "InvalidValue"]
 
 
 class DomainError(DomainException):
-    def __init__(self, message: str | None = None) -> None:
-        super().__init__(code=ErrorCode.DOMAIN_RULE_VIOLATED, message=message or "Domain Error")
+    def __init__(self, message: str) -> None:
+        super().__init__(code=ErrorCode.DOMAIN_RULE_VIOLATED, message=message)
 
 
 class BaseNotFound(NotFoundException):
-    def __init__(self, message: str = "Resource not found") -> None:
+    def __init__(self, message: str) -> None:
         super().__init__(code=ErrorCode.DOMAIN_ENTITY_NOT_FOUND, message=message)
 
 

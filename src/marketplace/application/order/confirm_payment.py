@@ -1,11 +1,10 @@
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import assert_never
 
 from marketplace.application.common.payment_provider import PaymentProvider
-from marketplace.application.common.transaction_manager import (
-    TransactionManager,
-)
+from marketplace.application.common.transaction_manager import TransactionManager, UniqueViolation
 from marketplace.application.order.outcomes import OrderNotFound
 from marketplace.domain.entities.order.enums import OrderStatus
 from marketplace.domain.entities.order.order import (
@@ -28,6 +27,9 @@ __all__ = [
     "PaymentRecorded",
     "TransactionUsedElsewhere",
 ]
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -107,8 +109,12 @@ class ConfirmPaymentCommand:
                 paid = order.pay(transaction_id=payment.transaction_id, amount=payment.amount, now=datetime.now(UTC))
                 if isinstance(paid, WrongAmount):
                     return AmountMismatch(order_id=order.id, expected=paid.expected, paid=paid.paid)
-                await self._order_repo.save(paid)
-                await self._tm.commit()
+                try:
+                    await self._order_repo.save(paid)
+                    await self._tm.commit()
+                except UniqueViolation:  # another order took this transaction id after our check
+                    return TransactionUsedElsewhere(transaction_id=payment.transaction_id)
+                logger.info("payment recorded for order %s: %s", order.id, payment.amount)
                 return PaymentRecorded(order_id=order.id)
             case DraftOrder() | PaidOrder() | FulfilledOrder() | CancelledOrder():
                 if await self._order_repo.by_transaction_id(payment.transaction_id) is not None:

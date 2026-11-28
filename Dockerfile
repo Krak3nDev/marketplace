@@ -46,6 +46,7 @@ USER app
 # Bring in the prebuilt environment only (psycopg[binary] bundles libpq)
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 
+ENV HOST=0.0.0.0 PORT=8000
 EXPOSE 8000
 
 # Structural migrations (alembic upgrade head), then the API on $PORT — the same start on staging and prod.
