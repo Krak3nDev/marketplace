@@ -84,6 +84,21 @@ async def test_register_and_log_in_through_the_library(app: FastAPI) -> None:
 
 
 @pytest.mark.asyncio
+async def test_a_password_over_72_bytes_is_a_422_not_a_500(app: FastAPI) -> None:
+    """bcrypt>=5 raises on more than 72 bytes; Password allows 128 characters, so this was an unhandled 500."""
+    async with _client(app) as client:
+        too_long = await client.post("/users/", json={**USER, "email": "long@example.com", "password": "p" * 73})
+        longest = await client.post("/users/", json={**USER, "email": "max@example.com", "password": "p" * 72})
+        login_long = await client.post("/auth/login", json={"email": "max@example.com", "password": "p" * 73})
+
+    assert too_long.status_code == 422, too_long.text
+    assert too_long.json()["code"] == "DOMAIN_PASSWORD_INVALID"
+    assert "72 bytes" in too_long.json()["detail"]
+    assert longest.status_code == 201, longest.text
+    assert login_long.status_code == 401  # a password that could never be stored does not match: not a 500
+
+
+@pytest.mark.asyncio
 async def test_other_requests_are_served_while_a_login_is_hashing() -> None:
     """With a slow hash (cost 13, ~0.5 s), a catalog request sent during the login still answers at once."""
     slow = HashingConfig(bcrypt_rounds=13, threads=1, max_concurrent=1)
