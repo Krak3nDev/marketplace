@@ -1,7 +1,7 @@
 [project]
 name = "marketplace"
 version = "0.1.0"
-description = "Add your description here"
+description = "Marketplace API: shops, catalog, orders and provider-confirmed payments (РПЗнП course project)"
 readme = "README.md"
 authors = [
     { name = "Krak3nDev", email = "bihichnazar@gmail.com" },
@@ -19,7 +19,6 @@ dependencies = [
     "sqlalchemy>=2.0.45",
     "uvicorn>=0.38.0",
     "greenlet>=3.0.0",
-    "pytest-asyncio>=1.3.0",
     "asgi-correlation-id>=5.0.1",
 ]
 
@@ -103,7 +102,7 @@ exclude = [
 dev = [
     "mypy>=1.19.0",
     "pytest>=9.0.2",
-    "pytest-asyncio>=0.23.5",
+    "pytest-asyncio>=1.3.0",
     "testcontainers[postgres]>=4.9.0",
     "httpx>=0.27.0",
     "ruff>=0.14.9",

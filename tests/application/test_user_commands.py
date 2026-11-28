@@ -64,6 +64,9 @@ class FakeSessions:
     def add(self, session: Session) -> None:
         self.rows[session.session_id] = session
 
+    async def save_expiry(self, session: Session) -> None:
+        self.rows[session.session_id] = session
+
 
 def _register_request(email: str = "user@example.com") -> RegisterUserRequest:
     return RegisterUserRequest(
