@@ -4,7 +4,6 @@ from marketplace.application.common.id_provider import IdProvider
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.exceptions import DomainError, EntityNotFound
 
@@ -28,10 +27,10 @@ class FulfillOrderCommand:
 
     async def execute(self, data: FulfillOrderRequest) -> None:
         current_user_id = await self._id_provider.get_current_user_id()
-        order = await self._order_repo.by_identity(Identity(_value=data.order_id))
+        order = await self._order_repo.by_id(data.order_id)
         if not order:
             raise EntityNotFound("order_id", data.order_id)
-        if order.user_identity.value != current_user_id:
+        if order.user_id != current_user_id:
             raise DomainError("Cannot fulfill another user's order")
         if data.tracking_number:
             order.delivery.tracking_number = data.tracking_number

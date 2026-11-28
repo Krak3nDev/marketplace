@@ -5,7 +5,6 @@ from marketplace.application.common.transaction_manager import (
 )
 from marketplace.domain.entities.category.category import Category
 from marketplace.domain.entities.category.repository import CategoryRepository
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.exceptions import EntityNotFound
 
 
@@ -26,7 +25,7 @@ class CreateCategory:
 
     async def __call__(self, data: CategoryCreationRequest) -> int:
         if data.parent_category_id is not None:
-            parent_category = await self._category_repository.by_identity(Identity(_value=data.parent_category_id))
+            parent_category = await self._category_repository.by_id(data.parent_category_id)
 
             if not parent_category:
                 raise EntityNotFound(
@@ -35,13 +34,12 @@ class CreateCategory:
                 )
 
         category = Category(
-            identity=Identity(_value=None),
             name=data.name,
-            parent_category_id=Identity(_value=data.parent_category_id),
+            parent_category_id=data.parent_category_id,
         )
 
         self._category_repository.add(category)
 
         await self._tr_manager.commit()
 
-        return category.identity.value
+        return category.id

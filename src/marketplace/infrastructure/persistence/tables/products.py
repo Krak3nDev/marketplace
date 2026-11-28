@@ -11,9 +11,7 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.orm import composite
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.product.product import Product
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
 
@@ -57,14 +55,14 @@ mapper_registry.map_imperatively(
     Product,
     products_table,
     properties={
-        "identity": composite(Identity, products_table.c.product_id),
+        "id": products_table.c.product_id,
         "name": products_table.c.name,
         "description": products_table.c.description,
         "price": products_table.c.price,
         "discount": products_table.c.discount,
         "stock_quantity": products_table.c.stock_quantity,
-        "owner_id": composite(Identity, products_table.c.owner_id),
-        "category_id": composite(Identity, products_table.c.category_id),
+        "owner_id": products_table.c.owner_id,
+        "category_id": products_table.c.category_id,
         "is_active": products_table.c.is_active,
     },
 )

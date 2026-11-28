@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.seller.repository import SellerRepository
 from marketplace.domain.entities.seller.seller import Seller
 from marketplace.domain.exceptions import EntityNotFound
@@ -16,7 +15,7 @@ class GetSeller:
         self._seller_repository = seller_repository
 
     async def __call__(self, data: GetSellerRequest) -> Seller:
-        seller = await self._seller_repository.by_identity(Identity(_value=data.seller_id))
+        seller = await self._seller_repository.by_id(data.seller_id)
 
         if seller is None:
             raise EntityNotFound(

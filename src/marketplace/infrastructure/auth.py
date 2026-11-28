@@ -29,4 +29,4 @@ class Auther:
         if (data.email != user.email) or not is_valid_password:
             raise HTTPException(status_code=401, detail="Invalid credentials")
 
-        return user.identity.value
+        return user.id

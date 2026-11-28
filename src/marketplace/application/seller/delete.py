@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.seller.repository import SellerRepository
 from marketplace.domain.exceptions import EntityNotFound
 
@@ -23,7 +22,7 @@ class DeleteSeller:
         self._tr_manager = tr_manager
 
     async def __call__(self, data: DeleteSellerRequest) -> None:
-        seller = await self._seller_repository.by_identity(Identity(_value=data.seller_id))
+        seller = await self._seller_repository.by_id(data.seller_id)
 
         if seller is None:
             raise EntityNotFound(

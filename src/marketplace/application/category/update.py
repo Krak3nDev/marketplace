@@ -4,7 +4,6 @@ from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
 from marketplace.domain.entities.category.repository import CategoryRepository
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.exceptions import EntityNotFound
 
 
@@ -25,7 +24,7 @@ class UpdateSeller:
         self._tr_manager = tr_manager
 
     async def __call__(self, data: UpdateCategoryRequest) -> None:
-        category = await self._category_repository.by_identity(Identity(_value=data.category_id))
+        category = await self._category_repository.by_id(data.category_id)
 
         if category is None:
             raise EntityNotFound(
@@ -37,6 +36,6 @@ class UpdateSeller:
             category.rename(data.name)
 
         if data.parent_category_id is not None:
-            category.set_parent(Identity(_value=data.parent_category_id))
+            category.set_parent(data.parent_category_id)
 
         await self._tr_manager.commit()

@@ -6,7 +6,6 @@ from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
 from marketplace.domain.entities.category.repository import CategoryRepository
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.product.product import Product
 from marketplace.domain.entities.product.repository import ProductRepository
 from marketplace.domain.entities.seller.repository import SellerRepository
@@ -44,8 +43,8 @@ class CreateProduct:
         if not owner:
             raise DomainError("User is not a seller.")
 
-        category_identity = Identity(data.category_id)
-        category = await self._category_repository.by_identity(category_identity)
+        category_id = data.category_id
+        category = await self._category_repository.by_id(category_id)
         if not category:
             raise EntityNotFound(
                 field_name="category_id",
@@ -53,14 +52,13 @@ class CreateProduct:
             )
 
         product = Product(
-            identity=Identity(_value=None),
             name=data.name,
             description=data.description,
             price=data.price,
             discount=data.discount,
             stock_quantity=data.stock_quantity,
-            owner_id=owner.identity,
-            category_id=category_identity,
+            owner_id=owner.id,
+            category_id=category_id,
             is_active=True,
         )
 
@@ -68,4 +66,4 @@ class CreateProduct:
 
         await self._tr_manager.commit()
 
-        return product.identity.value
+        return product.id

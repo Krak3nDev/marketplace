@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.seller.factory import (
     CreateSellerRequest,
     SellerFactory,
@@ -34,7 +33,7 @@ class CreateSeller:
     async def __call__(self, data: SellerCreationRequest) -> int:
         seller = await self._seller_factory.create(
             data=CreateSellerRequest(
-                user_id=Identity(data.user_id),
+                user_id=data.user_id,
                 store_name=data.store_name,
                 contact_info=data.contact_info,
                 return_policy=data.return_policy,
@@ -46,4 +45,4 @@ class CreateSeller:
 
         await self._tr_manager.commit()
 
-        return seller.identity.value
+        return seller.id

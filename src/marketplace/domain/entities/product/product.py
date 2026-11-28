@@ -1,20 +1,19 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.exceptions import DomainError
 
 
 @dataclass
 class Product:
-    identity: Identity
+    id: int = field(init=False)
     name: str
     description: str | None
     price: Decimal
     discount: int
     stock_quantity: int
-    owner_id: Identity
-    category_id: Identity
+    owner_id: int
+    category_id: int
     is_active: bool = True
 
     def change_name(self, name: str) -> None:
@@ -40,7 +39,7 @@ class Product:
             raise DomainError("Stock quantity cannot be negative.")
         self.stock_quantity = quantity
 
-    def change_category(self, category_id: Identity) -> None:
+    def change_category(self, category_id: int) -> None:
         self.category_id = category_id
 
     def deactivate(self) -> None:

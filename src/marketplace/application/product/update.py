@@ -7,7 +7,6 @@ from marketplace.application.common.transaction_manager import (
 )
 from marketplace.application.product.shared import check_product_ownership
 from marketplace.domain.entities.category.repository import CategoryRepository
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.product.repository import ProductRepository
 from marketplace.domain.entities.seller.repository import SellerRepository
 from marketplace.domain.exceptions import EntityNotFound
@@ -40,7 +39,7 @@ class UpdateProduct:
         self._id_provider = id_provider
 
     async def __call__(self, data: UpdateProductRequest) -> None:
-        product = await self._product_repository.by_identity(Identity(_value=data.product_id))
+        product = await self._product_repository.by_id(data.product_id)
 
         if product is None:
             raise EntityNotFound(
@@ -67,13 +66,13 @@ class UpdateProduct:
             product.change_stock_quantity(data.stock_quantity)
 
         if data.category_id is not None:
-            category_identity = Identity(data.category_id)
-            category = await self._category_repository.by_identity(category_identity)
+            category_id = data.category_id
+            category = await self._category_repository.by_id(category_id)
             if not category:
                 raise EntityNotFound(
                     field_name="category_id",
                     value=data.category_id,
                 )
-            product.change_category(category_identity)
+            product.change_category(category_id)
 
         await self._tr_manager.commit()

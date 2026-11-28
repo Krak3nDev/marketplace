@@ -4,7 +4,6 @@ from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
 from marketplace.domain.entities.category.repository import CategoryRepository
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.exceptions import EntityNotFound
 
 
@@ -23,7 +22,7 @@ class DeleteCategory:
         self._tr_manager = tr_manager
 
     async def __call__(self, data: DeleteCategoryRequest) -> None:
-        category = await self._category_repository.by_identity(Identity(_value=data.category_id))
+        category = await self._category_repository.by_id(data.category_id)
 
         if category is None:
             raise EntityNotFound(

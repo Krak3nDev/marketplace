@@ -12,5 +12,5 @@ async def check_product_ownership(
     if not seller:
         raise DomainError("User is not a seller.")
 
-    if product.owner_id != seller.identity:
+    if product.owner_id != seller.id:
         raise DomainError("You are not the owner of this product.")

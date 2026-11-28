@@ -1,13 +1,12 @@
 from abc import abstractmethod
 from typing import Protocol
 
-from marketplace.domain.entities.identity import Identity
 from marketplace.domain.entities.user.user import User
 
 
 class UserRepository(Protocol):
     @abstractmethod
-    async def by_identity(self, user_id: Identity) -> User | None:
+    async def by_id(self, user_id: int) -> User | None:
         raise NotImplementedError
 
     @abstractmethod

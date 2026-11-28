@@ -6,10 +6,8 @@ from sqlalchemy import (
     String,
     Table,
 )
-from sqlalchemy.orm import composite
 
 from marketplace.domain.entities.category.category import Category
-from marketplace.domain.entities.identity import Identity
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
 
 CATEGORY_NAME_LENGTH = 30
@@ -32,9 +30,9 @@ mapper_registry.map_imperatively(
     Category,
     categories_table,
     properties={
-        "identity": composite(Identity, categories_table.c.category_id),
+        "id": categories_table.c.category_id,
         "name": categories_table.c.name,
-        "parent_category_id": composite(Identity, categories_table.c.parent_category_id),
+        "parent_category_id": categories_table.c.parent_category_id,
     },
     exclude_properties=["created_at"],
 )
