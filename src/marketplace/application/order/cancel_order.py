@@ -6,7 +6,7 @@ from marketplace.application.common.transaction_manager import (
 )
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.entities.product.repository import ProductRepository
-from marketplace.domain.exceptions import DomainError, EntityNotFound
+from marketplace.domain.exceptions import EntityNotFound
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,10 +30,9 @@ class CancelOrderCommand:
     async def execute(self, data: CancelOrderRequest) -> None:
         current_user_id = await self._id_provider.get_current_user_id()
         order = await self._order_repo.by_id(data.order_id)
-        if not order:
+        # someone else's order answers exactly like a missing one, so ids cannot be probed
+        if order is None or order.user_id != current_user_id:
             raise EntityNotFound("order_id", data.order_id)
-        if order.user_id != current_user_id:
-            raise DomainError("Cannot cancel another user's order")
         order.cancel()
         # give back the stock checkout reserved; legacy lines (no seller) never reserved any
         reserved = {item.product_id: item.quantity for item in order.items if item.seller_id is not None}

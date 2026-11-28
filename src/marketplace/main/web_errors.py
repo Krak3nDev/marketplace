@@ -9,6 +9,7 @@ from marketplace.domain.exceptions import (
     InvalidValue,
     ValidationError,
 )
+from marketplace.infrastructure.exceptions import UnauthorizedError
 
 
 async def business_logic_error_handler(request: Request, exception: Exception) -> ORJSONResponse:
@@ -37,3 +38,4 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ValidationError, validation_exception_handler)
     app.add_exception_handler(InvalidValue, invalid_value_handler)
     app.add_exception_handler(PaymentNotificationRejected, unauthorized_handler)
+    app.add_exception_handler(UnauthorizedError, unauthorized_handler)
