@@ -2,8 +2,8 @@
 
 Work in this repository is done **with AI** (Claude Code, agent mode).
 Per the course Definition of Done (with AI), this folder keeps my prompts and my answers
-to the AI's clarifying questions in the original language. Spelling, punctuation and typos are corrected;
-wording and meaning are unchanged. Review feedback lives in PR comments.
+to the AI's clarifying questions in the original language. Spelling, punctuation and typos are corrected,
+filler words and repetitions removed; the meaning is unchanged. Review feedback lives in PR comments.
 
 | File | Topic |
 |---|---|

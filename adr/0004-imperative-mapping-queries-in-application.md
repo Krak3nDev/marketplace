@@ -16,7 +16,7 @@ CQRS queries need table columns. Entities are plain dataclasses mapped imperativ
   reads sit next to its commands. Cons: a query imports table definitions from infrastructure.
 
 ## Decision
-My answer: "Императивный query в application — для лучшей модульности. Грубо говоря, вертикальные слои."
+My answer: "Императивные query в application — для модульности, вертикальными слоями."
 
 ## Consequences
 Rule 9 allows `application → infrastructure.persistence.tables` only for query modules; value objects reach the

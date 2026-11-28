@@ -1,11 +1,11 @@
 # 00 — Import of the existing Marketplace project
 
-## My prompt (spelling corrected)
-> https://github.com/Pasha-Makarenko/Marketplace/tree/develop — возьми этот проект, только забери оттуда лишь мои коммиты, грубо говоря, Krak3nDev. И создай мне один пул-реквест с ними, а я скажу, что исправить: что мне нравится, а что не нравится.
+## My prompt (lightly edited)
+> https://github.com/Pasha-Makarenko/Marketplace/tree/develop — возьми из этого проекта только мои коммиты (автор Krak3nDev) и создай с ними один пул-реквест. Я скажу, что мне нравится, а что исправить.
 
-## AI's clarifying questions and my answers (spelling corrected)
+## AI's clarifying questions and my answers (lightly edited)
 - Q: My 2 later commits (auth, orders) depend on Pavlo's code (users, sellers, products) — what to take?
-  A: > Взять все 5 + Павла. Если там просто таблицы, то это ок: таблицы + доменная логика.
+  A: > Взять все 5 и коммиты Павла. Если там таблицы и доменная логика — это ок.
 - Q: Where to open the PR?
   A: > Пока приватный, потом публичный.
 
