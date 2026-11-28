@@ -86,4 +86,5 @@ erDiagram
 
 ## Інженерні критерії
 Invalid states unrepresentable (value objects, sum types, CHECK); помилки як типи + глобальний обробник для решти;
-uv, ruff, strict mypy без явного `Any`; AST-правила й тести в lefthook і CI; `alembic check` без розбіжностей.
+CQRS і залежності всередину. Quality gates — [`standards/quality-gates.md`](standards/quality-gates.md),
+рішення — [`adr/`](adr/), Definition of Done — [`standards/definition-of-done.md`](standards/definition-of-done.md).
