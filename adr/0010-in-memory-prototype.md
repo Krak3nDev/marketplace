@@ -20,8 +20,10 @@ not pretend otherwise.
   the database** — pros: the same commands, routes and error handling run on both storages, and one HTTP test covers
   every scenario without a database. Cons: a second implementation of every repository and read query to keep in
   step. It does not show the order "static first, then database".
-- **A prototype that pretends to come first** (an older-looking branch or rewritten history) — cons: dishonest, and
-  forbidden by the DoD.
+- **Only a justified waiver, no code** (the other option I was offered, `ai/08`) — pros: nothing to maintain; DoD §5
+  allows not doing a requirement with a reason. Cons: the assignment says a DB schema without an API is not a
+  prototype, so the reviewer may not accept a waiver; nothing would show that the application layer runs without a
+  database.
 
 ## Decision
 In-memory adapters (`infrastructure/memory/`), stated openly in `tasks/task2/spec.md` as added after the database.

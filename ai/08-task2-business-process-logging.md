@@ -18,10 +18,13 @@ AI: the idiomatic way is a middleware setting a ContextVar + a logging.Filter; t
 
 ## Task 2 completed after the critic's review (my prompts, spelling corrected)
 
-AI's question (paraphrased): the assignment wants a prototype on static data before the database, but the database
-integration already exists. How should it be handled?
+AI's question (verbatim): «Задание 2 требует сначала прототип на статических данных, потом БД. В истории такого этапа
+нет: код сразу работал с БД. Что делаем?» Options offered: «In-memory адаптер + честно (Recommended)» — in-memory
+implementations of the repository ports behind `MARKETPLACE_STORAGE=memory`, all API scenarios work without a DB, and
+the spec and DEFENSE say honestly that the prototype came after the DB; «Только обоснованный отказ» — no code, a
+written reason in the spec, with the risk that «схема БД без API прототипом не вважається».
 My answer:
-> In-memory адаптер + честно
+> In-memory адаптер + честно (Recommended)
 
 ## What the AI did (one Opus session for Task 2, branch `task2/business-process-logging`)
 Each finding of the critic, what it became, and its proof:
