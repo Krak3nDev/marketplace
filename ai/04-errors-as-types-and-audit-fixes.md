@@ -48,3 +48,8 @@ keyword-only frozen-dataclass `request`. Empty request DTOs removed.
 
 > [question about `PasswordHasher.dummy_hash`] для чего ты добавил этот метод?
 > [after the AI explained the timing oracle and that registration's 409 already reveals taken emails] второе. Убрать, раз через регистрацию email всё равно перечисляется, и вернуть простой return InvalidCredentials().
+
+## Decisions on the fix/order-security PR — my answers (verbatim)
+- Merge now or review first? > Сначала сам посмотрю этот PR.
+- Stats for a user who is not a seller: zeros or 403? > 403 для не-продавца (Recommended)
+- Stock reserved at checkout is held until cancel (no expiry)? > Пока оставить, в спеку как out of scope (Recommended)
