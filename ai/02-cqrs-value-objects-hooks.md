@@ -68,3 +68,19 @@
    blocks + json_shape inside query modules) and runs in lefthook and CI.
 6. Refactored queries return the same data as before (characterization tests).
 7. Git hooks via lefthook, not pre-commit.
+
+## Follow-ups during the work (verbatim)
+> Одно уточнение на потом. «В query импортируется только алхимия» я понимаю как «из внешних библиотек только SQLAlchemy». Внутренние IdProvider, json_shape и исключения разрешены [...] ты правильно понял. [...] да делай.
+
+> id: int = field(init=False) зачем здесь филд? если тут всегда айдшник будет после флаша.
+
+AI answer: a dataclass makes every field a required `__init__` argument; the id
+does not exist before flush, so `init=False` keeps it out of the constructor and
+SQLAlchemy fills it in. Alternative `id: int | None = None` makes every use Optional.
+
+> так же любые квери должны типизировать что они возвращают конкретный typeddict. нет смысла возвращать json[any] и так далее. поставь вообще так же хук кастомный напиши или в мупу мб есть если нету тайпинга - то это запрещено чтобы ллм не могла протипизировать json[any] или любой тип any[ не конкретный.
+
+Added criteria:
+8. Every `*Query.execute()` returns a concrete `TypedDict` (or `list[...]` / `... | None` of one) — AST rule.
+9. Explicit `Any` is forbidden by mypy (`disallow_any_explicit`, `disallow_any_decorated`,
+   `disallow_any_unimported`); no `dict[str, object]` / `list[dict[...]]` as a query result.

@@ -213,3 +213,41 @@ async def test_daily_revenue_returns_list(
     assert resp.status_code == 200, resp.text
     revenue = resp.json()
     assert isinstance(revenue, list)
+
+
+VALID_USER = {
+    "first_name": "John",
+    "last_name": "Doe",
+    "email": "valid-input@example.com",
+    "password": "supersecret",
+    "phone": "+380501112233",
+}
+
+
+@pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("email", "not-an-email"),
+        ("email", "a" * 310 + "@example.com"),
+        ("first_name", "   "),
+        ("last_name", "x" * 31),
+        ("password", "short"),
+        ("password", "p" * 129),
+        ("phone", "123"),
+        ("phone", "+38050abc2233"),
+    ],
+)
+async def test_register_rejects_invalid_value(http_client: httpx.AsyncClient, field: str, value: str) -> None:
+    resp = await http_client.post("/users/", json={**VALID_USER, field: value})
+    assert resp.status_code == 422, resp.text
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_register_normalizes_email_domain_and_trims_names(http_client: httpx.AsyncClient) -> None:
+    payload = {**VALID_USER, "email": "Mixed.Case@EXAMPLE.COM", "first_name": "  Ann  "}
+    assert (await http_client.post("/users/", json=payload)).status_code == 201
+    login = await http_client.post(
+        "/auth/login", json={"email": "Mixed.Case@example.com", "password": VALID_USER["password"]}
+    )
+    assert login.status_code < 300, login.text

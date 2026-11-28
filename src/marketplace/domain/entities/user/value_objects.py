@@ -1,21 +1,23 @@
-import re
 from dataclasses import dataclass
 from typing import Final
 
-from marketplace.domain.exceptions import DomainError
+from marketplace.domain.exceptions import InvalidValue
 
-PHONE_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\+?[0-9]{8,20}$")
+__all__ = ["PASSWORD_MAX_LENGTH", "PASSWORD_MIN_LENGTH", "Password"]
+
+PASSWORD_MIN_LENGTH: Final = 8
+PASSWORD_MAX_LENGTH: Final = 128
 
 
 @dataclass(frozen=True, slots=True)
-class Phone:
+class Password:
+    """Plain-text password as typed (not stripped): 8-128 characters. Never stored, only hashed."""
+
     value: str
 
     def __post_init__(self) -> None:
-        normalized = self.value.strip()
-        if not PHONE_PATTERN.match(normalized):
-            raise DomainError("Phone must contain 8-20 digits; optional leading +")
-        object.__setattr__(self, "value", normalized)
+        if not PASSWORD_MIN_LENGTH <= len(self.value) <= PASSWORD_MAX_LENGTH:
+            raise InvalidValue(f"Password must be {PASSWORD_MIN_LENGTH}-{PASSWORD_MAX_LENGTH} characters")
 
-    def __str__(self) -> str:
-        return self.value
+    def __repr__(self) -> str:
+        return "Password(***)"
