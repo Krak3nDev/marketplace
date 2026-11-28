@@ -91,9 +91,7 @@ class FulfillPayload(BaseModel):
     tracking_number: str | None = None
 
 
-@order_router.post(
-    "/{order_id}/fulfill", status_code=status.HTTP_204_NO_CONTENT
-)
+@order_router.post("/{order_id}/fulfill", status_code=status.HTTP_204_NO_CONTENT)
 async def fulfill_order(
     order_id: int,
     payload: FulfillPayload,
@@ -107,9 +105,7 @@ async def fulfill_order(
     )
 
 
-@order_router.post(
-    "/{order_id}/cancel", status_code=status.HTTP_204_NO_CONTENT
-)
+@order_router.post("/{order_id}/cancel", status_code=status.HTTP_204_NO_CONTENT)
 async def cancel_order(
     order_id: int,
     command: FromDishka[CancelOrderCommand],

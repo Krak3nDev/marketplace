@@ -23,9 +23,7 @@ class DeleteCategory:
         self._tr_manager = tr_manager
 
     async def __call__(self, data: DeleteCategoryRequest) -> None:
-        category = await self._category_repository.by_identity(
-            Identity(_value=data.category_id)
-        )
+        category = await self._category_repository.by_identity(Identity(_value=data.category_id))
 
         if category is None:
             raise EntityNotFound(

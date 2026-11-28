@@ -40,9 +40,7 @@ class UpdateProduct:
         self._id_provider = id_provider
 
     async def __call__(self, data: UpdateProductRequest) -> None:
-        product = await self._product_repository.by_identity(
-            Identity(_value=data.product_id)
-        )
+        product = await self._product_repository.by_identity(Identity(_value=data.product_id))
 
         if product is None:
             raise EntityNotFound(
@@ -51,9 +49,7 @@ class UpdateProduct:
             )
 
         user_id = await self._id_provider.get_current_user_id()
-        await check_product_ownership(
-            product, user_id, self._seller_repository
-        )
+        await check_product_ownership(product, user_id, self._seller_repository)
 
         if data.name is not None:
             product.change_name(data.name)
@@ -72,9 +68,7 @@ class UpdateProduct:
 
         if data.category_id is not None:
             category_identity = Identity(data.category_id)
-            category = await self._category_repository.by_identity(
-                category_identity
-            )
+            category = await self._category_repository.by_identity(category_identity)
             if not category:
                 raise EntityNotFound(
                     field_name="category_id",

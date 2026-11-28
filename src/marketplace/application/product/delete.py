@@ -30,9 +30,7 @@ class DeleteProduct:
         self._id_provider = id_provider
 
     async def __call__(self, data: DeleteProductRequest) -> None:
-        product = await self._product_repository.by_identity(
-            Identity(_value=data.product_id)
-        )
+        product = await self._product_repository.by_identity(Identity(_value=data.product_id))
 
         if product is None:
             raise EntityNotFound(
@@ -41,9 +39,7 @@ class DeleteProduct:
             )
 
         user_id = await self._id_provider.get_current_user_id()
-        await check_product_ownership(
-            product, user_id, self._seller_repository
-        )
+        await check_product_ownership(product, user_id, self._seller_repository)
 
         product.deactivate()
 

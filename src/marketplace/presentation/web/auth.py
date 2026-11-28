@@ -25,9 +25,7 @@ async def login(
     auth_service: FromDishka[Auther],
     session_manager: FromDishka[FastAPISessionManager],
 ) -> dict[str, str]:
-    user_id = await auth_service.authenticate(
-        LoginAuthRequest(email=data.email, password=data.password)
-    )
+    user_id = await auth_service.authenticate(LoginAuthRequest(email=data.email, password=data.password))
     await session_manager.init_session(
         user_id,
         response=response,
@@ -45,8 +43,6 @@ async def logout(
     transaction_manager: FromDishka[TransactionManager],
     session_manager: FromDishka[FastAPISessionManager],
 ) -> dict[str, str]:
-    await session_manager.invalidate_session(
-        request=request, response=response
-    )
+    await session_manager.invalidate_session(request=request, response=response)
     await transaction_manager.commit()
     return {"message": "You have been logged out successfully."}

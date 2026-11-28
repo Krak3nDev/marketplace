@@ -27,9 +27,7 @@ class CancelOrderCommand:
 
     async def execute(self, data: CancelOrderRequest) -> None:
         current_user_id = await self._id_provider.get_current_user_id()
-        order = await self._order_repo.by_identity(
-            Identity(_value=data.order_id)
-        )
+        order = await self._order_repo.by_identity(Identity(_value=data.order_id))
         if not order:
             raise EntityNotFound("order_id", data.order_id)
         if order.user_identity.value != current_user_id:

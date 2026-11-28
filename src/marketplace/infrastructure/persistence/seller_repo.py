@@ -14,9 +14,7 @@ class SQLSellerRepository(Repository[Seller], SellerRepository):
         super().__init__(session)
 
     async def by_identity(self, seller_id: Identity) -> Seller | None:
-        seller: Seller | None = await self._session.get(
-            self.model, seller_id.value
-        )
+        seller: Seller | None = await self._session.get(self.model, seller_id.value)
         return seller
 
     async def by_user_id(self, user_id: int) -> Seller | None:

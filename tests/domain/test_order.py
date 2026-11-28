@@ -15,9 +15,7 @@ from marketplace.domain.exceptions import DomainError
 
 
 def make_order(user_id: int = 1) -> Order:
-    return Order(
-        identity=Identity(_value=None), user_identity=Identity(_value=user_id)
-    )
+    return Order(identity=Identity(_value=None), user_identity=Identity(_value=user_id))
 
 
 def test_add_item_merges_same_product_and_updates_total() -> None:

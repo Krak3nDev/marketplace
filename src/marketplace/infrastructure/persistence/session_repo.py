@@ -15,11 +15,7 @@ class SQLSessionRepository(Repository[Session]):
         super().__init__(session)
 
     async def delete_session(self, session_id: str) -> None:
-        await self._session.execute(
-            delete(sessions_table).where(
-                sessions_table.c.session_id == session_id
-            )
-        )
+        await self._session.execute(delete(sessions_table).where(sessions_table.c.session_id == session_id))
 
     async def by_identity(self, session_id: str) -> Session | None:
         return await self._session.get(Session, session_id)

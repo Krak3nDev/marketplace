@@ -48,9 +48,7 @@ async def get_category(
     return await get_query(GetCategoryRequest(category_id=category_id))
 
 
-@category_router.delete(
-    "/{category_id}", status_code=status.HTTP_204_NO_CONTENT
-)
+@category_router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_category(
     category_id: int,
     delete_command: FromDishka[DeleteCategory],

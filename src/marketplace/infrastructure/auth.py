@@ -14,9 +14,7 @@ class LoginAuthRequest:
 
 
 class Auther:
-    def __init__(
-        self, hasher: PasswordHasher, user_repo: SQLUserRepository
-    ) -> None:
+    def __init__(self, hasher: PasswordHasher, user_repo: SQLUserRepository) -> None:
         self._hasher = hasher
         self._user_repo = user_repo
 
@@ -26,9 +24,7 @@ class Auther:
         if not user:
             raise UnauthorizedError()
 
-        is_valid_password = self._hasher.verify(
-            password=data.password, hashed_password=user.hashed_password
-        )
+        is_valid_password = self._hasher.verify(password=data.password, hashed_password=user.hashed_password)
 
         if (data.email != user.email) or not is_valid_password:
             raise HTTPException(status_code=401, detail="Invalid credentials")
