@@ -23,7 +23,8 @@
 При 10 рядках `UPDATE products` і `INSERT order_items` — це один виклик драйвера (executemany, один round-trip),
 хоча сервер оновлює кожен рядок окремо.
 
-**Де N+1 виник і як виправлено.**
+**Де N+1 виник і як виправлено** (коміт `b554477`; слід — [`ai/08`](../../ai/08-task2-business-process-logging.md),
+розділ «What the AI did»).
 - Перенесення категорії (`PATCH /categories/{id}`) читало предків окремим SELECT на кожен рівень дерева: 7 запитів
   на глибині 1 і 11 на глибині 5. Тепер `SQLCategoryRepository.ancestor_ids` виконує один рекурсивний CTE.
   `UNION` відкидає повторний id, тому навіть цикл, що вже є в даних, не зациклює обхід.
@@ -33,12 +34,15 @@
 
 ## Поведінка на збоях
 - **БД недоступна на старті.** Lifespan відкриває пул і виконує `SELECT now()`, пише рядок CRITICAL
-  `database … is unreachable at startup` і зупиняє старт до першого запиту (`test_startup_fails_fast_when_the_database_is_unreachable`).
+  `database … is unreachable at startup`, і сервер завершується з кодом 3 ще до першого запиту
+  (`test_startup_fails_fast_when_the_database_is_unreachable`; реальний запуск —
+  [`docs/evidence/task2-log-startup-failure.txt`](../../docs/evidence/task2-log-startup-failure.txt), коміти `2a60d54`, `4c1caac`).
 - **БД падає під час роботи.** Відповідь — 500 problem+json з `X-Business-Process-Id`. У лозі з'являються
-  `db connect failed: …` і один рядок ERROR із типом винятку та SQL-операцією, без значень і без traceback
+  `db connection failed: …` і один рядок ERROR із типом винятку та SQL-операцією, без значень і без traceback
   (останні рядки [`docs/evidence/task2-log-sample.txt`](../../docs/evidence/task2-log-sample.txt);
-  `test_a_request_without_a_database_is_one_logged_500_with_its_id`).
+  `test_a_request_without_a_database_is_one_logged_500_with_its_id`; коміт `2bc7624`).
 - **БД перезапустили.** Застарілі з'єднання пулу замінюються (`pool_pre_ping`), тож перший запит після
-  перезапуску не падає. Тайм-аут з'єднання — 5 с.
+  перезапуску не падає. Це перевіряє `make logs-demo`: запит «my orders (after a DB restart)» отримує 200, а в лозі
+  видно `db connection failed: AdminShutdown` і новий SELECT. Тайм-аут з'єднання — 5 с.
 - **Невідома помилка.** `UnexpectedErrorMiddleware` повертає один глобальний 500 і не перекидає виняток далі,
   тому uvicorn не друкує другий багаторядковий traceback із SQL.
