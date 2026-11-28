@@ -265,16 +265,6 @@ def http_exception_violations(*, source: str, path: str) -> list[Violation]:
 # ---------- rule 7: use case shape (input DTO, output DTO, naming) ----------
 
 USE_CASE_SUFFIXES: Final = ("Command", "Query")
-# Catalog / seller use cases due for the Phase B rewrite; this list must end up empty.
-PENDING_USE_CASE_SHAPE: Final = frozenset(
-    {
-        *(
-            f"application/{feature}/{name}.py"
-            for feature in ("seller",)
-            for name in ("create", "delete", "get", "list", "update")
-        ),
-    }
-)
 
 
 def frozen_dataclass_names(*, sources: Iterable[str]) -> frozenset[str]:
@@ -287,8 +277,6 @@ def frozen_dataclass_names(*, sources: Iterable[str]) -> frozenset[str]:
 
 
 def use_case_shape_violations(*, source: str, path: str, frozen_dataclasses: frozenset[str]) -> list[Violation]:
-    if path in PENDING_USE_CASE_SHAPE:
-        return []
     tree = ast.parse(source)
     requests = {
         node.name

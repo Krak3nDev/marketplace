@@ -29,18 +29,15 @@ from marketplace.application.product.archive_product import ArchiveProductComman
 from marketplace.application.product.create_product import CreateProductCommand
 from marketplace.application.product.queries import GetProductQuery, ListProductsQuery
 from marketplace.application.product.update_product import UpdateProductCommand
-from marketplace.application.seller.create import CreateSeller
+from marketplace.application.seller.commands import OpenShopCommand, UpdateShopCommand
 from marketplace.application.seller.current_shop import CurrentShopQuery
-from marketplace.application.seller.get import GetSeller
-from marketplace.application.seller.list import ListSellers
-from marketplace.application.seller.update import UpdateSeller
+from marketplace.application.seller.queries import GetSellerQuery, ListSellersQuery
 from marketplace.application.user.log_in import LogInCommand
 from marketplace.application.user.log_out import LogOutCommand
 from marketplace.application.user.register import RegisterUserCommand
 from marketplace.domain.entities.category.repository import CategoryRepository
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.entities.product.repository import ProductRepository
-from marketplace.domain.entities.seller.factory import SellerFactory
 from marketplace.domain.entities.seller.repository import SellerRepository
 from marketplace.domain.entities.session_repository import SessionRepository
 from marketplace.domain.entities.user.hasher import PasswordHasher
@@ -137,11 +134,10 @@ class SellerProvider(Provider):
         source=SQLSellerRepository,
         provides=AnyOf[SellerRepository, SQLSellerRepository],
     )
-    factory = provide(scope=Scope.REQUEST, source=SellerFactory)
-    create_seller = provide(scope=Scope.REQUEST, source=CreateSeller)
-    update_seller = provide(scope=Scope.REQUEST, source=UpdateSeller)
-    get_seller = provide(scope=Scope.REQUEST, source=GetSeller)
-    list_sellers = provide(scope=Scope.REQUEST, source=ListSellers)
+    open_shop = provide(scope=Scope.REQUEST, source=OpenShopCommand)
+    update_shop = provide(scope=Scope.REQUEST, source=UpdateShopCommand)
+    get_seller = provide(scope=Scope.REQUEST, source=GetSellerQuery)
+    list_sellers = provide(scope=Scope.REQUEST, source=ListSellersQuery)
     current_shop = provide(scope=Scope.REQUEST, source=CurrentShopQuery)
 
 

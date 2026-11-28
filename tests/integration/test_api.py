@@ -981,3 +981,26 @@ async def test_categories_need_a_session_and_cannot_form_a_cycle(app: FastAPI, a
             "name": "Renamed",
             "parent_category_id": None,
         }
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_a_shop_belongs_to_whoever_opens_it(app: FastAPI, anon_client: httpx.AsyncClient) -> None:
+    details = {"store_name": "S", "contact_info": "c", "return_policy": "r", "delivery_terms": "d"}
+    assert (await anon_client.post("/sellers/", json=details)).status_code == 401
+    async with _client(app) as owner, _client(app) as victim:
+        victim_id = await _sign_in(victim, "victim")
+        await _sign_in(owner, "owner")
+        # audit B9: the user used to come from the body, so anyone could open a shop for anyone
+        opened = await owner.post("/sellers/", json={**details, "user_id": victim_id})
+        assert opened.status_code == 201, opened.text
+        seller_id = opened.json()["id"]
+        assert (await owner.get(f"/sellers/{seller_id}")).json()["user_id"] != victim_id
+        again = await owner.post("/sellers/", json=details)
+        assert (again.status_code, again.json()["code"]) == (409, "DOMAIN_ALREADY_A_SELLER"), again.text
+        # someone else's shop looks missing; the owner can edit it
+        foreign = await victim.patch(f"/sellers/{seller_id}", json={"store_name": "Mine now"})
+        assert (foreign.status_code, foreign.json()["code"]) == (404, "DOMAIN_SELLER_NOT_FOUND"), foreign.text
+        assert (await owner.patch(f"/sellers/{seller_id}", json={"store_name": "  Renamed  "})).status_code == 204
+        assert (await owner.get(f"/sellers/{seller_id}")).json()["store_name"] == "Renamed"
+        empty = await owner.patch(f"/sellers/{seller_id}", json={"contact_info": "   "})
+        assert (empty.status_code, empty.json()["code"]) == (422, "DOMAIN_SHOP_TEXT_INVALID"), empty.text
