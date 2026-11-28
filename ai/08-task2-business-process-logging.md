@@ -1,9 +1,8 @@
 # 08 — Task 2: logger bound to a business-process id
 
-## My prompts (verbatim)
-> Сделай для задания 2 логгер с business-process id, а также мутационное тестирование. будет идти
+## My prompts (spelling corrected)
 
-> [interrupting the AI's first file, which replaced the global LogRecord factory] Ты точно делаешь правильно? Как это идиоматично делают в Python — разве не через middleware FastAPI?
+> [interrupting the AI's first file, which replaced the global LogRecord factory] Разве ты правильно делаешь? Как это идиоматично делают в Python? Разве не через middleware, FastAPI-шный?
 
 AI: the idiomatic way is a middleware setting a ContextVar + a logging.Filter; there is a standard library for it
 (asgi-correlation-id); the record-factory replacement was non-idiomatic. Options: the library or ~40 lines of our own.
