@@ -21,14 +21,17 @@ hooks:
 arch:
 	$(UV) pytest -q tests/architecture
 
-MUTATION_DB := marketplace-mutation-db
-MUTATION_PORT := 55432
+MUTATION_DB ?= marketplace-mutation-db
+MUTATION_PORT ?= 55432
+MUTATION_ENV := POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=$(MUTATION_PORT) POSTGRES_USER=test POSTGRES_PASSWORD=test \
+	POSTGRES_DB=marketplace
 
 mutation:
 	docker rm -f $(MUTATION_DB) >/dev/null 2>&1 || true
 	docker run -d --name $(MUTATION_DB) -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=marketplace \
 		-p $(MUTATION_PORT):5432 postgres:16 >/dev/null
-	until docker exec $(MUTATION_DB) pg_isready -U test -d marketplace >/dev/null 2>&1; do sleep 1; done
+	until docker exec $(MUTATION_DB) pg_isready -h 127.0.0.1 -U test -d marketplace >/dev/null 2>&1; do sleep 1; done
+	$(MUTATION_ENV) $(UV) alembic upgrade head
 	rm -rf mutants
 	MARKETPLACE_TEST_DB=127.0.0.1:$(MUTATION_PORT) $(UV) mutmut run; status=$$?; \
 		docker rm -f $(MUTATION_DB) >/dev/null; mkdir -p docs/evidence; $(UV) mutmut results > docs/evidence/mutation-survivors.txt; exit $$status
