@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from marketplace.domain.exceptions import DomainError
+from marketplace.domain.exceptions import InvalidValue
 
 
 def _money(value: Decimal | int | float) -> Decimal:
@@ -18,9 +18,9 @@ class OrderItem:
 
     def __post_init__(self) -> None:
         if self.quantity <= 0:
-            raise DomainError("Quantity must be greater than zero")
+            raise InvalidValue("Quantity must be greater than zero")
         if self.price_at_purchase <= 0:
-            raise DomainError("Price must be greater than zero")
+            raise InvalidValue("Price must be greater than zero")
         self.price_at_purchase = _money(self.price_at_purchase)
 
     @property
