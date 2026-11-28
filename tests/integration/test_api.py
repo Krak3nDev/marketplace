@@ -251,3 +251,16 @@ async def test_register_normalizes_email_domain_and_trims_names(http_client: htt
         "/auth/login", json={"email": "Mixed.Case@example.com", "password": VALID_USER["password"]}
     )
     assert login.status_code < 300, login.text
+
+
+@pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize(("quantity", "price"), [(0, "9.99"), (-1, "9.99"), (1, "0"), (1, "-5.00")])
+async def test_checkout_rejects_non_positive_quantity_or_price(
+    http_client: httpx.AsyncClient, quantity: int, price: str
+) -> None:
+    email = _unique_email(f"bounds{quantity}{price}")
+    await register_user(http_client, email)
+    await login(http_client, email, "supersecret")
+    item = {"product_id": 1, "quantity": quantity, "price_at_purchase": price, "title": "Widget"}
+    resp = await http_client.post("/orders/checkout", json={"items": [item]})
+    assert resp.status_code == 422, resp.text
