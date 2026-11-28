@@ -17,7 +17,10 @@ from marketplace.application.common.transaction_manager import (
 )
 from marketplace.application.order.cancel_order import CancelOrderCommand
 from marketplace.application.order.checkout_order import CheckoutOrderCommand
+from marketplace.application.order.daily_revenue import DailyRevenueQuery
 from marketplace.application.order.fulfill_order import FulfillOrderCommand
+from marketplace.application.order.list_my_orders import ListMyOrdersQuery
+from marketplace.application.order.order_status_stats import OrderStatusStatsQuery
 from marketplace.application.order.pay_order import PayOrderCommand
 from marketplace.application.product.create import CreateProduct
 from marketplace.application.product.delete import DeleteProduct
@@ -62,11 +65,6 @@ from marketplace.infrastructure.persistence.transaction_manager import (
     SQLTransactionManager,
 )
 from marketplace.infrastructure.persistence.user_repo import SQLUserRepository
-from marketplace.infrastructure.queries.order_queries import (
-    DailyRevenueQuery,
-    OrderStatusStatsQuery,
-    UserOrdersQuery,
-)
 from marketplace.infrastructure.session_id_provider import (
     FastAPISessionIDGetter,
     HTTPIdentityProvider,
@@ -174,6 +172,6 @@ class OrderProvider(Provider):
     pay_order = provide(scope=Scope.REQUEST, source=PayOrderCommand)
     fulfill_order = provide(scope=Scope.REQUEST, source=FulfillOrderCommand)
     cancel_order = provide(scope=Scope.REQUEST, source=CancelOrderCommand)
-    user_orders_query = provide(scope=Scope.REQUEST, source=UserOrdersQuery)
+    user_orders_query = provide(scope=Scope.REQUEST, source=ListMyOrdersQuery)
     status_stats_query = provide(scope=Scope.REQUEST, source=OrderStatusStatsQuery)
     daily_revenue_query = provide(scope=Scope.REQUEST, source=DailyRevenueQuery)

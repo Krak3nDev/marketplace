@@ -1,0 +1,45 @@
+from datetime import datetime, timedelta, timezone
+from typing import TypedDict
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from marketplace.application.common.json_shape import json_object
+from marketplace.infrastructure.persistence.tables.orders import order_items_table, orders_table
+
+__all__ = ["DailyRevenueQuery", "DailyRevenueView"]
+
+
+class DailyRevenueView(TypedDict):
+    day: str
+    revenue: float
+    orders: int
+
+
+class DailyRevenueQuery:
+    def __init__(self, *, session: AsyncSession) -> None:
+        self._session = session
+
+    async def execute(self, *, days: int = 30) -> list[DailyRevenueView]:
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        day = func.date_trunc("day", orders_table.c.paid_at)
+        daily = (
+            select(
+                day.label("day"),
+                func.sum(order_items_table.c.price_at_purchase * order_items_table.c.quantity).label("revenue"),
+                func.count(orders_table.c.order_id.distinct()).label("orders"),
+            )
+            .select_from(orders_table.join(order_items_table, order_items_table.c.order_id == orders_table.c.order_id))
+            .where(orders_table.c.paid_at.is_not(None), orders_table.c.paid_at >= since)
+            .group_by(day)
+            .subquery("daily")
+        )
+        statement = select(
+            json_object(
+                shape=DailyRevenueView,
+                day=func.to_char(daily.c.day, "YYYY-MM-DD"),
+                revenue=daily.c.revenue,
+                orders=daily.c.orders,
+            )
+        ).order_by(daily.c.day.desc())
+        return list((await self._session.scalars(statement)).all())
