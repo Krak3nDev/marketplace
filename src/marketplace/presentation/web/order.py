@@ -1,11 +1,13 @@
 from dataclasses import dataclass
-from decimal import Decimal
+from typing import assert_never
 
 from dishka import FromDishka
 from dishka.integrations.fastapi import DishkaRoute
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
+from fastapi.responses import ORJSONResponse
 
 from marketplace.application.order.cancel_order import (
+    Cancelled,
     CancelOrderCommand,
     CancelOrderRequest,
 )
@@ -21,18 +23,13 @@ from marketplace.application.order.daily_revenue import (
     ReportDays,
 )
 from marketplace.application.order.fulfill_order import (
+    Fulfilled,
     FulfillOrderCommand,
     FulfillOrderRequest,
 )
 from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOrderView
-from marketplace.application.order.order_status_stats import (
-    OrderStatusStatsQuery,
-    OrderStatusStatsView,
-)
-from marketplace.application.order.pay_order import (
-    PayOrderCommand,
-    PayOrderRequest,
-)
+from marketplace.application.order.order_status_stats import OrderStatusStatsQuery, OrderStatusStatsView
+from marketplace.application.order.outcomes import OrderNotFound
 
 order_router = APIRouter(
     prefix="/orders",
@@ -43,10 +40,10 @@ order_router = APIRouter(
 
 @dataclass(frozen=True, slots=True)
 class CheckoutItemPayload:
+    """Only what to buy; price and title are read from the catalog (extra fields are ignored)."""
+
     product_id: int
     quantity: int
-    price_at_purchase: Decimal
-    title: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,39 +56,23 @@ async def checkout_order(
     payload: CreateOrderPayload,
     command: FromDishka[CheckoutOrderCommand],
 ) -> dict[str, int]:
-    order_id = await command.execute(
-        CheckoutOrderRequest(
+    checked_out = await command.execute(
+        request=CheckoutOrderRequest(
             items=[
                 CheckoutOrderItem(
                     product_id=item.product_id,
                     quantity=item.quantity,
-                    price_at_purchase=item.price_at_purchase,
-                    title=item.title,
                 )
                 for item in payload.items
             ]
         )
     )
-    return {"id": order_id}
+    return {"id": checked_out.order_id}
 
 
-@dataclass(frozen=True, slots=True)
-class PayPayload:
-    transaction_id: str
-
-
-@order_router.post("/{order_id}/pay", status_code=status.HTTP_204_NO_CONTENT)
-async def pay_order(
-    order_id: int,
-    payload: PayPayload,
-    command: FromDishka[PayOrderCommand],
-) -> None:
-    await command.execute(
-        PayOrderRequest(
-            order_id=order_id,
-            transaction_id=payload.transaction_id,
-        )
-    )
+def order_not_found(outcome: OrderNotFound) -> Response:
+    detail = f"order_id with ID {outcome.order_id} not found"
+    return ORJSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"detail": detail})
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,25 +85,35 @@ async def fulfill_order(
     order_id: int,
     payload: FulfillPayload,
     command: FromDishka[FulfillOrderCommand],
-) -> None:
-    await command.execute(
-        FulfillOrderRequest(
+) -> Response:
+    outcome = await command.execute(
+        request=FulfillOrderRequest(
             order_id=order_id,
             tracking_number=payload.tracking_number,
         )
     )
+    match outcome:
+        case Fulfilled():
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+        case OrderNotFound():
+            return order_not_found(outcome)
+        case _:
+            assert_never(outcome)
 
 
 @order_router.post("/{order_id}/cancel", status_code=status.HTTP_204_NO_CONTENT)
 async def cancel_order(
     order_id: int,
     command: FromDishka[CancelOrderCommand],
-) -> None:
-    await command.execute(
-        CancelOrderRequest(
-            order_id=order_id,
-        )
-    )
+) -> Response:
+    outcome = await command.execute(request=CancelOrderRequest(order_id=order_id))
+    match outcome:
+        case Cancelled():
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+        case OrderNotFound():
+            return order_not_found(outcome)
+        case _:
+            assert_never(outcome)
 
 
 @order_router.get("/me", status_code=status.HTTP_200_OK)

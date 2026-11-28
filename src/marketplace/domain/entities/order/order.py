@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
-from typing import List
+from typing import Final, List
 
 from marketplace.domain.entities.order.enums import (
     DeliveryStatus,
@@ -9,9 +9,11 @@ from marketplace.domain.entities.order.enums import (
     PaymentStatus,
 )
 from marketplace.domain.entities.order.order_item import OrderItem
-from marketplace.domain.exceptions import DomainError
+from marketplace.domain.exceptions import DomainError, InvalidValue
 
-__all__ = ["Order", "OrderItem", "Payment", "Delivery"]
+__all__ = ["TRANSACTION_ID_MAX_LENGTH", "Order", "OrderItem", "Payment", "Delivery"]
+
+TRANSACTION_ID_MAX_LENGTH: Final = 64
 
 
 def _money(value: Decimal | int | float) -> Decimal:
@@ -75,6 +77,8 @@ class Order:
     def add_item(self, item: OrderItem) -> None:
         if self.status in (OrderStatus.PAID, OrderStatus.FULFILLED):
             raise DomainError("Cannot modify a paid or fulfilled order")
+        if self.items and item.seller_id != self.items[0].seller_id:
+            raise DomainError("An order holds products of one seller; check out each seller separately")
         existing = next(
             (i for i in self.items if i.product_id == item.product_id),
             None,
@@ -88,6 +92,7 @@ class Order:
                 quantity=new_qty,
                 price_at_purchase=item.price_at_purchase,
                 title=item.title,
+                seller_id=item.seller_id,
             )
             self.items.append(merged)
         else:
@@ -101,6 +106,11 @@ class Order:
         self.updated_at = datetime.now(timezone.utc)
 
     @property
+    def seller_id(self) -> int | None:
+        """The one seller of every line (add_item keeps orders single-seller); None for an empty or legacy order."""
+        return self.items[0].seller_id if self.items else None
+
+    @property
     def total_amount(self) -> Decimal:
         return _money(sum(item.line_total for item in self.items))
 
@@ -110,12 +120,18 @@ class Order:
         self.status = OrderStatus.PENDING_PAYMENT
         self.updated_at = datetime.now(timezone.utc)
 
-    def mark_paid(self, transaction_id: str) -> None:
-        if self.status not in (
-            OrderStatus.PENDING_PAYMENT,
-            OrderStatus.DRAFT,
-        ):
+    @property
+    def is_payable(self) -> bool:
+        return self.status in (OrderStatus.PENDING_PAYMENT, OrderStatus.DRAFT)
+
+    def mark_paid(self, transaction_id: str, *, amount: Decimal) -> None:
+        """Record a payment the provider confirmed; it must cover exactly the order total."""
+        if not transaction_id or len(transaction_id) > TRANSACTION_ID_MAX_LENGTH:
+            raise InvalidValue(f"Transaction id must be 1-{TRANSACTION_ID_MAX_LENGTH} characters")
+        if not self.is_payable:
             raise DomainError("Order is not payable in current status")
+        if amount != self.total_amount:
+            raise DomainError(f"Paid amount {amount} does not match order total {self.total_amount}")
         self.payment = self.payment.paid(transaction_id)
         self.status = OrderStatus.PAID
         self.updated_at = datetime.now(timezone.utc)
@@ -130,5 +146,7 @@ class Order:
     def cancel(self) -> None:
         if self.status in (OrderStatus.PAID, OrderStatus.FULFILLED):
             raise DomainError("Cannot cancel paid or fulfilled order")
+        if self.status == OrderStatus.CANCELLED:
+            raise DomainError("Order is already cancelled")
         self.status = OrderStatus.CANCELLED
         self.updated_at = datetime.now(timezone.utc)

@@ -4,12 +4,18 @@ from marketplace.application.common.id_provider import IdProvider
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
+from marketplace.application.order.outcomes import OrderNotFound
 from marketplace.domain.entities.order.repository import OrderRepository
-from marketplace.domain.exceptions import DomainError, EntityNotFound
+from marketplace.domain.entities.product.repository import ProductRepository
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, kw_only=True)
 class CancelOrderRequest:
+    order_id: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class Cancelled:
     order_id: int
 
 
@@ -17,19 +23,26 @@ class CancelOrderCommand:
     def __init__(
         self,
         order_repo: OrderRepository,
+        product_repo: ProductRepository,
         transaction_manager: TransactionManager,
         id_provider: IdProvider,
     ) -> None:
         self._order_repo = order_repo
+        self._product_repo = product_repo
         self._tm = transaction_manager
         self._id_provider = id_provider
 
-    async def execute(self, data: CancelOrderRequest) -> None:
+    async def execute(self, *, request: CancelOrderRequest) -> Cancelled | OrderNotFound:
         current_user_id = await self._id_provider.get_current_user_id()
-        order = await self._order_repo.by_id(data.order_id)
-        if not order:
-            raise EntityNotFound("order_id", data.order_id)
-        if order.user_id != current_user_id:
-            raise DomainError("Cannot cancel another user's order")
+        # locked like the payment webhook: a cancel racing a payment (or another cancel) waits and sees its result
+        order = await self._order_repo.by_id(request.order_id, for_update=True)
+        # someone else's order answers exactly like a missing one, so ids cannot be probed
+        if order is None or order.user_id != current_user_id:
+            return OrderNotFound(order_id=request.order_id)
         order.cancel()
+        # give back the stock checkout reserved; legacy lines (no seller) never reserved any
+        reserved = {item.product_id: item.quantity for item in order.items if item.seller_id is not None}
+        for product in await self._product_repo.lock_by_ids([pid for pid in reserved if pid is not None]):
+            product.return_to_stock(reserved[product.id])
         await self._tm.commit()
+        return Cancelled(order_id=order.id)

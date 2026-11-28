@@ -62,9 +62,23 @@ class DbConfig:
         )
 
 
+@dataclass(frozen=True)
+class PaymentConfig:
+    webhook_secret: str
+
+    @classmethod
+    def from_env(cls) -> "PaymentConfig":
+        # no default: an empty or known secret would let anyone sign "payment succeeded"
+        secret = os.environ.get("PAYMENT_WEBHOOK_SECRET", "").strip()
+        if not secret:
+            raise RuntimeError("PAYMENT_WEBHOOK_SECRET must be set to the payment provider's webhook secret")
+        return cls(webhook_secret=secret)
+
+
 @dataclass
 class Config:
     db: DbConfig
+    payment: PaymentConfig
 
 
 def load_config() -> Config:
@@ -72,4 +86,5 @@ def load_config() -> Config:
 
     return Config(
         db=db,
+        payment=PaymentConfig.from_env(),
     )

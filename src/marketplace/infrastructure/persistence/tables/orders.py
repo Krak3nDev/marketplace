@@ -16,7 +16,7 @@ from marketplace.domain.entities.order.enums import (
     OrderStatus,
     PaymentStatus,
 )
-from marketplace.domain.entities.order.order import Delivery, Order, Payment
+from marketplace.domain.entities.order.order import TRANSACTION_ID_MAX_LENGTH, Delivery, Order, Payment
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
 
@@ -37,7 +37,7 @@ orders_table = Table(
         nullable=False,
         server_default=PaymentStatus.PENDING.value,
     ),
-    Column("transaction_id", String(64), nullable=True),
+    Column("transaction_id", String(TRANSACTION_ID_MAX_LENGTH), nullable=True, unique=True),
     Column("paid_at", DateTime(timezone=True), nullable=True),
     Column(
         "delivery_status",
@@ -76,6 +76,8 @@ order_items_table = Table(
     Column("title", String(255), nullable=False),
     Column("quantity", Integer, nullable=False),
     Column("price_at_purchase", Numeric(10, 2), nullable=False),
+    # NULL only on rows written before checkout read the catalog (their price came from the client)
+    Column("seller_id", Integer, ForeignKey("seller_profiles.seller_id"), nullable=True, index=True),
 )
 
 mapper_registry.map_imperatively(
