@@ -49,6 +49,10 @@ async def test_signed_in_requests_work_with_a_single_pooled_connection(one_conne
             orders = await client.get("/orders/me")
             assert orders.status_code == 200, orders.text  # 503 (pool timeout) if the check nested connections
             assert orders.json() == []
+        stats = await client.get("/orders/stats/statuses")  # asks for the current shop: identity first
+        assert stats.status_code == 403, stats.text  # not a seller: answered, not a pool timeout
+        checkout = await client.post("/orders/checkout", json={"items": [{"product_id": 999_999, "quantity": 1}]})
+        assert checkout.status_code == 404, checkout.text  # identity, then the product lock on one connection
         logout = await client.post("/auth/logout")
         assert logout.status_code == 200, logout.text
         assert (await client.get("/orders/me")).status_code == 401  # the revoke reached the database
