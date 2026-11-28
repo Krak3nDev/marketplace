@@ -21,6 +21,9 @@ ending in `Command`. Rules:
 8. An order state transition (`.pay()`, `.ship()`, `.cancel()`, `.submit()`) returns a new state;
    its result must reach `repository.save(...)` / `.add(...)` in the same function, directly or
    through a variable (the ORM cannot change an object's class, so a forgotten save loses it).
+9. Dependencies point inwards: domain -> common; application -> domain, common (a *Query module may also
+   read `infrastructure.persistence.tables`); infrastructure and presentation -> application, domain, common,
+   never each other or `main`; `main` (the composition root) may import anything.
 
 Modeled on Krak3nDev/ad-product backend/tests/architecture/ast_rules.py.
 """
@@ -385,6 +388,43 @@ def unsaved_transition_violations(*, source: str, path: str) -> list[Violation]:
             if id(node) in persisted_calls or assigned.get(id(node)) in persisted_names:
                 continue
             violations.append(Violation(path, node.lineno, f".{node.func.attr}() result never reaches save() / add()"))
+    return violations
+
+
+# ---------- rule 9: dependencies point inwards ----------
+
+ALLOWED_LAYERS: Final[dict[str, frozenset[str]]] = {
+    "common": frozenset({"common"}),
+    "domain": frozenset({"common", "domain"}),
+    "application": frozenset({"common", "domain", "application"}),
+    "infrastructure": frozenset({"common", "domain", "application", "infrastructure"}),
+    "presentation": frozenset({"common", "domain", "application", "presentation"}),
+}
+QUERY_READ_MODELS: Final = "marketplace.infrastructure.persistence.tables"
+
+
+def layer_dependency_violations(*, source: str, path: str) -> list[Violation]:
+    layer = path.split("/", 1)[0]
+    allowed = ALLOWED_LAYERS.get(layer)
+    if allowed is None:  # main/ and top-level modules
+        return []
+    tree = ast.parse(source)
+    query_module = is_query_module(tree=tree)
+    violations: list[Violation] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            modules = [] if node.level else [node.module or ""]
+        elif isinstance(node, ast.Import):
+            modules = [alias.name for alias in node.names]
+        else:
+            continue
+        for module in modules:
+            parts = module.split(".")
+            if parts[0] != PACKAGE or len(parts) < 2 or parts[1] in allowed:
+                continue
+            if layer == "application" and query_module and module.startswith(QUERY_READ_MODELS):
+                continue
+            violations.append(Violation(path, node.lineno, f"{layer} imports {module}"))
     return violations
 
 

@@ -15,6 +15,7 @@ from marketplace.application.category.commands import (
 from marketplace.application.category.queries import GetCategoryQuery, ListCategoriesQuery
 from marketplace.application.common.id_provider import IdProvider
 from marketplace.application.common.payment_provider import PaymentProvider
+from marketplace.application.common.session_id_source import SessionIdSource
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
@@ -42,6 +43,7 @@ from marketplace.domain.entities.seller.repository import SellerRepository
 from marketplace.domain.entities.session_repository import SessionRepository
 from marketplace.domain.entities.user.hasher import PasswordHasher
 from marketplace.domain.entities.user.repository import UserRepository
+from marketplace.infrastructure.config import DbConfig
 from marketplace.infrastructure.hasher import Hasher
 from marketplace.infrastructure.payment_provider import HmacPaymentProvider
 from marketplace.infrastructure.persistence.category_repo import (
@@ -67,12 +69,8 @@ from marketplace.infrastructure.persistence.transaction_manager import (
     SQLTransactionManager,
 )
 from marketplace.infrastructure.persistence.user_repo import SQLUserRepository
-from marketplace.infrastructure.session_id_provider import (
-    FastAPISessionIDGetter,
-    HTTPIdentityProvider,
-    SessionIDGetter,
-)
-from marketplace.main.config import DbConfig
+from marketplace.infrastructure.session_id_provider import HTTPIdentityProvider
+from marketplace.presentation.web.cookies import RequestSessionIdSource
 
 
 class UserProvider(Provider):
@@ -86,7 +84,7 @@ class UserProvider(Provider):
     log_in = provide(scope=Scope.REQUEST, source=LogInCommand)
     log_out = provide(scope=Scope.REQUEST, source=LogOutCommand)
     http_identity_provider = provide(source=HTTPIdentityProvider, provides=IdProvider, scope=Scope.REQUEST)
-    session_id_getter = provide(source=FastAPISessionIDGetter, provides=SessionIDGetter, scope=Scope.REQUEST)
+    session_id_source = provide(source=RequestSessionIdSource, provides=SessionIdSource, scope=Scope.REQUEST)
     session_repo = provide(
         scope=Scope.REQUEST,
         source=SQLSessionRepository,
