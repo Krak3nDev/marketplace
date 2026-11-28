@@ -126,9 +126,13 @@ do_not_mutate = ["src/marketplace/application/common/json_shape.py"]
 also_copy = ["src/", "tests/", "alembic.ini"]
 # one shared database for every mutant (make mutation starts it): skip the tests that need a database of their own
 # architecture rules read the source and would flag mutmut's own trampolines: not part of mutation runs
-pytest_add_cli_args = ["-k", "not data_changes and not alembic and not migration", "-p", "no:cacheprovider"]
+# e2e tests drive a separate server process, which runs the unmutated code: they can kill nothing, so they are skipped
+pytest_add_cli_args = [
+    "-k", "not data_changes and not alembic and not migration", "-m", "not e2e", "-p", "no:cacheprovider",
+]
 pytest_add_cli_args_test_selection = ["tests/", "--ignore=tests/architecture"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 norecursedirs = ["mutants", ".venv"]
+markers = ["e2e: the service as a separate process on a migrated PostgreSQL, driven over real HTTP (make e2e)"]
