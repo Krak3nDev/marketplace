@@ -20,6 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.postgres import PostgresContainer
 
 from marketplace.application.common.transaction_manager import TransactionManager
+from marketplace.domain.entities.order.enums import DeliveryStatus, OrderStatus, PaymentStatus
+from marketplace.infrastructure.persistence.order_repo import SQLOrderRepository
 from marketplace.infrastructure.persistence.product_repo import SQLProductRepository
 from marketplace.infrastructure.persistence.tables import base as tables_base
 from marketplace.main.config import Config, load_config
@@ -644,15 +646,18 @@ def test_alembic_upgrade_head_on_empty_database(postgres_container: PostgresCont
     with admin.connect() as conn:
         conn.execute(text(f'CREATE DATABASE "{name}"'))
     admin.dispose()
-    result = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        env={**os.environ, "POSTGRES_DB": name},
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr[-3000:]
+    # upgrade an empty database, then `alembic check`: the tables in code must match the migrations
+    # (the other tests build the schema with create_all, so drift would go unnoticed)
+    for command in (["upgrade", "head"], ["check"]):
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", *command],
+            env={**os.environ, "POSTGRES_DB": name},
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, f"alembic {' '.join(command)}:\n{result.stdout[-2000:]}{result.stderr[-3000:]}"
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -838,3 +843,26 @@ async def test_product_repository_remove_deletes_the_product(app: FastAPI, conta
         await products.remove(product)
         await (await scope.get(TransactionManager)).commit()
     assert await _oracle(container_factory, "SELECT count(*) FROM products WHERE product_id = :id", id=product_id) == 0
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_order_created_with_column_defaults_can_be_loaded(
+    http_client: httpx.AsyncClient, container_factory: AsyncContainer
+) -> None:
+    # audit bug 5: server_default wrote enum *values* ('draft') while the Enum column stores *names* ('DRAFT')
+    user_id = await register_user(http_client, _unique_email("defaults"))
+    async with container_factory() as scope:
+        engine = await scope.get(AsyncEngine)
+    async with engine.begin() as conn:
+        inserted = await conn.execute(
+            text("INSERT INTO orders (user_id) VALUES (:user_id) RETURNING order_id"), {"user_id": user_id}
+        )
+        order_id: int = inserted.scalar_one()
+    async with container_factory() as scope:
+        order = await (await scope.get(SQLOrderRepository)).by_id(order_id)
+    assert order is not None
+    assert (order.status, order.payment.status, order.delivery.status) == (
+        OrderStatus.DRAFT,
+        PaymentStatus.PENDING,
+        DeliveryStatus.PENDING,
+    )
