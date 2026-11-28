@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import assert_never
@@ -18,6 +19,8 @@ from marketplace.domain.entities.order.order import (
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.entities.product.repository import ProductRepository
 from marketplace.domain.value_objects import Quantity
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -61,6 +64,7 @@ class CancelOrderCommand:
         match order:
             case DraftOrder() | PendingPaymentOrder():
                 await self._order_repo.save(order.cancel(now=datetime.now(UTC)))
+                logger.info("order %s cancelled, stock returned", order.id)
                 # give back the stock checkout reserved; legacy lines (no seller) never reserved any
                 reserved = {item.product_id: item.quantity.value for item in order.items if item.seller_id is not None}
                 for product in await self._product_repo.lock_by_ids([pid for pid in reserved if pid is not None]):

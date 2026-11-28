@@ -8,7 +8,8 @@ A task is done when **all** of these hold. It extends the course DoD (with AI).
 - [ ] ADR for every key decision (`standards/adr-template.md`), only options really considered.
 - [ ] Audit: top-3 places where the result diverged from the spec, each fixed by changing the input
       (spec, criterion, standard or rule), with the commit.
-- [ ] AI trail: my prompts verbatim in `ai/NN-*.md`, my review feedback in the PR; commits made with AI carry
+- [ ] AI trail: my prompts in `ai/NN-*.md` (spelling-corrected, raw text kept in history), my review feedback quoted
+      there and in PR comments; commits made with AI carry
       `Co-Authored-By`.
 
 **Code**

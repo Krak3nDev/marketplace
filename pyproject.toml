@@ -19,6 +19,7 @@ dependencies = [
     "sqlalchemy>=2.0.45",
     "uvicorn>=0.38.0",
     "greenlet>=3.0.0",
+    "asgi-correlation-id>=5.0.1",
 ]
 
 [project.scripts]
@@ -107,6 +108,7 @@ dev = [
     "ruff>=0.14.9",
     "lefthook>=2.2.4",
     "mutmut>=3.9.0",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.mutmut]
@@ -126,8 +128,11 @@ do_not_mutate = ["src/marketplace/application/common/json_shape.py"]
 also_copy = ["src/", "tests/", "alembic.ini"]
 # one shared database for every mutant (make mutation starts it): skip the tests that need a database of their own
 # architecture rules read the source and would flag mutmut's own trampolines: not part of mutation runs
-# tests/ci reads scripts/ and render.yaml (not copied); the deploy steps start a PostgreSQL of their own
-pytest_add_cli_args = ["-k", "not data_changes and not alembic and not migration", "-p", "no:cacheprovider"]
+# e2e tests drive a separate server process, which runs the unmutated code: they can kill nothing, so they are skipped;
+# own_db modules would start a container per mutant; tests/ci reads scripts/ and render.yaml (not copied)
+pytest_add_cli_args = [
+    "-k", "not data_changes and not alembic and not migration", "-m", "not e2e and not own_db", "-p", "no:cacheprovider",
+]
 pytest_add_cli_args_test_selection = [
     "tests/",
     "--ignore=tests/architecture",
@@ -135,6 +140,20 @@ pytest_add_cli_args_test_selection = [
     "--ignore=tests/integration/test_deploy_steps.py",
 ]
 
+[tool.coverage.run]
+source = ["marketplace"]
+branch = true
+# async SQLAlchemy runs the driver in greenlets: without this, code under `await session...` is under-counted
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+skip_empty = true
+precision = 1
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 norecursedirs = ["mutants", ".venv"]
+markers = [
+    "e2e: the service as a separate process on a migrated PostgreSQL, driven over real HTTP (make e2e)",
+    "own_db: the module starts a PostgreSQL of its own (skipped by mutation runs, which share one database)",
+]

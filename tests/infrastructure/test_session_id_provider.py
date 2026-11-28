@@ -51,7 +51,7 @@ async def test_a_live_session_is_extended_and_read_once_per_request() -> None:
     assert await provider.get_current_user_id() == 7
     assert await provider.get_current_user_id() == 7
     assert sessions.lookups == [session.session_id]
-    assert sessions.saved == [session.session_id]  # the sliding expiry is written, once
+    assert sessions.saved == [session.session_id]  # the sliding expiry is written once, even by a read
     assert session.expires_at > datetime.now(UTC) + SESSION_TTL - timedelta(minutes=1)
 
 
@@ -63,6 +63,7 @@ async def test_no_session_asks_to_sign_in(cookie: str | None) -> None:
         await HTTPIdentityProvider(Cookie(cookie), sessions).get_current_user_id()
     assert (error.value.code, error.value.message) == (ErrorCode.APP_AUTH_REQUIRED, "Sign in to continue")
     assert sessions.lookups == ([cookie] if cookie else [])  # an empty cookie never reaches the database
+    assert sessions.saved == []
 
 
 @pytest.mark.parametrize(

@@ -25,7 +25,7 @@ from marketplace.infrastructure.persistence.operations.schema import (
 )
 from marketplace.infrastructure.persistence.operations.seed import SEED_CATEGORIES, seed
 from marketplace.main import cli
-from marketplace.main.config import Config
+from marketplace.main.config import Config, PostgresStorage
 from marketplace.main.di.setup import setup_ioc_container
 from marketplace.main.web_entrypoint import create_app
 from tests.integration.test_api import Database  # also points testcontainers at the local docker socket
@@ -56,7 +56,9 @@ def on_database(database: DbConfig, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _client(db: DbConfig) -> httpx.AsyncClient:
-    app = create_app(container=setup_ioc_container(Config(db=db, payment=PaymentConfig(webhook_secret="s"))))
+    app = create_app(
+        container=setup_ioc_container(Config(storage=PostgresStorage(db=db), payment=PaymentConfig(webhook_secret="s")))
+    )
     return httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver/api")
 
 

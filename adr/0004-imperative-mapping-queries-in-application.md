@@ -7,6 +7,12 @@
 CQRS queries need table columns. Entities are plain dataclasses mapped imperatively, columns live in
 `infrastructure/persistence/tables`.
 
+## Decision Drivers
+- The domain stays free of SQLAlchemy: entities are plain dataclasses (invalid states are guarded by value objects and
+  sum types, not by ORM models).
+- Modularity: a feature's reads should sit next to its commands, so a change to a feature touches one folder.
+- Reads must be typed end to end (`TypedDict` views built by `json_shape`), which needs the table columns.
+
 ## Considered Options (asked in ai/02)
 - **Declarative `Mapped` models as entities** (like ad-product) — pros: typed columns, a mypy plugin for `json_shape`.
   Cons: the domain depends on SQLAlchemy.
