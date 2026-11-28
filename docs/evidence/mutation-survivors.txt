@@ -24,6 +24,7 @@
     marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_76: survived
     marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_20: survived
     marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_38: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_14: survived
     marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_35: survived
     marketplace.application.user.log_out.xǁLogOutCommandǁexecute__mutmut_10: survived
     marketplace.application.user.log_out.xǁLogOutCommandǁexecute__mutmut_13: survived

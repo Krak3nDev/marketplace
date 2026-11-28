@@ -24,7 +24,7 @@ the tests added for the real gaps.
 ## Result
 - **Before:** 896 of 1285 killed (69.7 %); 339 survived, 50 had no covering test.
 - **After the first pass:** 1232 of 1285 killed (95.9 %) — superseded: that report called 43 survivors
-  equivalent, 19 of them wrongly (see the second pass below). **Final:** 1286 of 1320 killed (97.4 %) on `d7808b7`.
+  equivalent, 19 of them wrongly (see the second pass below). **Final:** 1285 of 1320 killed (97.3 %) on `2e1b0ff`.
 - **Real bug-shaped gap:** moving a category to another parent was never checked
   (`parent_category_id = None` survived).
 - **Common gaps:**
@@ -42,7 +42,7 @@ the tests added for the real gaps.
 
 ### My prompts (spelling corrected)
 
-### What the AI did
+### What the AI did (second pass; superseded numbers are kept as history)
 - **Split the work.** One agent per task in its own git worktree. This branch is stacked on Task 1
   (`origin/task1/artifacts` merged in); the Task 2 logger is merged later by the coordinator, and
   `make mutation` is run again after that merge.
@@ -89,5 +89,6 @@ The assertion was corrected to match the API; the API was not changed.
 | Task 2 merged (`60a97b0`) | 1311 mutants, 45 survived: 11 new ones were the log lines of pay, fulfil and cancel, which no test read → `test_each_order_transition_logs_what_happened_to_which_order` (`3fcc00e`) |
 | Task 2 race fixes merged (`9f1d3fc`) | 39 survived + 2 with no test: the `UniqueViolation` branch of payment had no unit test; `by_transaction_id` was observable only on an order that can no longer be paid → two tests (`d7808b7`) |
 | Second critic (Fable) on this branch | fixed: `by_id` 12 is equivalent (one table), not "accepted"; `datetime.now(None)` is not equivalent and its reason is honest now; `make mutation` writes only the survivors, the report is by hand; the first-run table's unitemised ~42 mutants are stated; spec cut to one page; `fulfill_order` now locks the order row (`6781b29`) |
-| Final (`d7808b7`) | 1320 mutants, 1286 killed, 34 survived (24 equivalent, 10 accepted, 0 gaps): 97.4 %, 99.2 % without the equivalent ones |
+| First run on `d7808b7` | 1286 killed / 34 survived — off by one: an equivalent mutant (`CancelOrderCommand` 14) was counted as killed; the third review's two runs gave 35 |
+| Final (`2e1b0ff`, same code) | 1320 mutants, 1285 killed, 35 survived (25 equivalent, 10 accepted, 0 gaps): 97.3 %, 99.2 % without the equivalent ones |
 
