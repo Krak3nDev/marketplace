@@ -1,5 +1,7 @@
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
+from typing import assert_never
 
 from marketplace.application.common.payment_provider import PaymentProvider
 from marketplace.application.common.transaction_manager import (
@@ -7,6 +9,14 @@ from marketplace.application.common.transaction_manager import (
 )
 from marketplace.application.order.outcomes import OrderNotFound
 from marketplace.domain.entities.order.enums import OrderStatus
+from marketplace.domain.entities.order.order import (
+    CancelledOrder,
+    DraftOrder,
+    FulfilledOrder,
+    PaidOrder,
+    PendingPaymentOrder,
+    WrongAmount,
+)
 from marketplace.domain.entities.order.repository import OrderRepository
 
 __all__ = [
@@ -88,15 +98,21 @@ class ConfirmPaymentCommand:
         order = await self._order_repo.by_id(payment.order_id, for_update=True)
         if order is None:
             return OrderNotFound(order_id=payment.order_id)
-        if order.payment.transaction_id == payment.transaction_id:
-            return PaymentAlreadyRecorded(order_id=order.id)
-        if await self._order_repo.by_transaction_id(payment.transaction_id) is not None:
-            return TransactionUsedElsewhere(transaction_id=payment.transaction_id)
-        if not order.is_payable:
-            return OrderNotPayable(order_id=order.id, status=order.status)
-        if payment.amount != order.total_amount:
-            return AmountMismatch(order_id=order.id, expected=order.total_amount, paid=payment.amount)
-
-        order.mark_paid(payment.transaction_id, amount=payment.amount)
-        await self._tm.commit()
-        return PaymentRecorded(order_id=order.id)
+        match order:
+            case PaidOrder() | FulfilledOrder() if order.transaction_id == payment.transaction_id:
+                return PaymentAlreadyRecorded(order_id=order.id)
+            case PendingPaymentOrder():
+                if await self._order_repo.by_transaction_id(payment.transaction_id) is not None:
+                    return TransactionUsedElsewhere(transaction_id=payment.transaction_id)
+                paid = order.pay(transaction_id=payment.transaction_id, amount=payment.amount, now=datetime.now(UTC))
+                if isinstance(paid, WrongAmount):
+                    return AmountMismatch(order_id=order.id, expected=paid.expected, paid=paid.paid)
+                await self._order_repo.save(paid)
+                await self._tm.commit()
+                return PaymentRecorded(order_id=order.id)
+            case DraftOrder() | PaidOrder() | FulfilledOrder() | CancelledOrder():
+                if await self._order_repo.by_transaction_id(payment.transaction_id) is not None:
+                    return TransactionUsedElsewhere(transaction_id=payment.transaction_id)
+                return OrderNotPayable(order_id=order.id, status=order.STATUS)
+            case _:
+                assert_never(order)

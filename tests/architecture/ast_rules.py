@@ -18,6 +18,9 @@ ending in `Command`. Rules:
 7. Use cases: every application class with `execute()` is named `*Command` or `*Query`;
    `execute(self)` takes nothing, or exactly one keyword-only `request: <Name>Request`, a frozen
    dataclass defined in the same module; a Command returns a frozen dataclass (or a union of them).
+8. An order state transition (`.pay()`, `.ship()`, `.cancel()`, `.submit()`) returns a new state;
+   its result must reach `repository.save(...)` / `.add(...)` in the same function, directly or
+   through a variable (the ORM cannot change an object's class, so a forgotten save loses it).
 
 Modeled on Krak3nDev/ad-product backend/tests/architecture/ast_rules.py.
 """
@@ -353,6 +356,48 @@ def _is_frozen_dataclass(*, decorator: ast.expr) -> bool:
             for keyword in decorator.keywords
         )
     )
+
+
+# ---------- rule 8: an order transition's result is saved ----------
+
+ORDER_TRANSITIONS: Final = frozenset({"pay", "ship", "cancel", "submit"})
+PERSISTING_CALLS: Final = frozenset({"save", "add"})
+ORDER_USE_CASES: Final = "application/order/"
+
+
+def unsaved_transition_violations(*, source: str, path: str) -> list[Violation]:
+    if not path.startswith(ORDER_USE_CASES):
+        return []
+    violations: list[Violation] = []
+    for function in ast.walk(ast.parse(source)):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        persisted = [
+            argument
+            for call in ast.walk(function)
+            if isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Attribute)
+            and call.func.attr in PERSISTING_CALLS
+            for argument in call.args
+        ]
+        persisted_calls = {id(argument) for argument in persisted}
+        persisted_names = {argument.id for argument in persisted if isinstance(argument, ast.Name)}
+        assigned = {
+            id(node.value): node.targets[0].id
+            for node in ast.walk(function)
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+        }
+        for node in ast.walk(function):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ORDER_TRANSITIONS
+            ):
+                continue
+            if id(node) in persisted_calls or assigned.get(id(node)) in persisted_names:
+                continue
+            violations.append(Violation(path, node.lineno, f".{node.func.attr}() result never reaches save() / add()"))
+    return violations
 
 
 # ---------- helpers ----------

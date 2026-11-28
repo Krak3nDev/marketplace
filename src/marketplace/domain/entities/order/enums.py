@@ -7,17 +7,3 @@ class OrderStatus(StrEnum):
     PAID = auto()
     FULFILLED = auto()
     CANCELLED = auto()
-
-
-class PaymentStatus(StrEnum):
-    PENDING = auto()
-    PAID = auto()
-    FAILED = auto()
-    REFUNDED = auto()
-
-
-class DeliveryStatus(StrEnum):
-    PENDING = auto()
-    SHIPPED = auto()
-    DELIVERED = auto()
-    CANCELLED = auto()
