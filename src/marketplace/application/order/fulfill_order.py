@@ -59,7 +59,8 @@ class FulfillOrderCommand:
     async def execute(self, *, request: FulfillOrderRequest) -> Fulfilled | OrderNotFound | OrderNotShippable:
         current_user_id = await self._id_provider.get_current_user_id()
         seller = await self._seller_repo.by_user_id(current_user_id)
-        order = await self._order_repo.by_id(request.order_id)
+        # locked like pay and cancel: two fulfils at once would otherwise both ship, the second overwriting the first
+        order = await self._order_repo.by_id(request.order_id, for_update=True)
         # orders are single-seller (Order.add_item); legacy orders without a seller have no one to ship them
         if order is None or seller is None or order.seller_id is None or order.seller_id != seller.id:
             return OrderNotFound(order_id=request.order_id)
