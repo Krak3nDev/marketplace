@@ -79,7 +79,7 @@ def container_factory(config: Config) -> AsyncContainer:
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session", autouse=True)
-async def prepare_schema(container_factory: AsyncContainer) -> None:
+async def prepare_schema(container_factory: AsyncContainer) -> AsyncIterator[None]:
     async with container_factory() as scope:
         engine = await scope.get(AsyncEngine)
     # wait for DB to be ready
@@ -92,6 +92,7 @@ async def prepare_schema(container_factory: AsyncContainer) -> None:
             if attempt == 19:
                 raise
             await asyncio.sleep(0.5)
+    yield
 
 
 @pytest.fixture(scope="session")
