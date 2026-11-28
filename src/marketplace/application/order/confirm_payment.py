@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import assert_never
@@ -28,6 +29,9 @@ __all__ = [
     "PaymentRecorded",
     "TransactionUsedElsewhere",
 ]
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -108,6 +112,7 @@ class ConfirmPaymentCommand:
                 if isinstance(paid, WrongAmount):
                     return AmountMismatch(order_id=order.id, expected=paid.expected, paid=paid.paid)
                 await self._order_repo.save(paid)
+                logger.info("payment recorded for order %s: %s", order.id, payment.amount)
                 await self._tm.commit()
                 return PaymentRecorded(order_id=order.id)
             case DraftOrder() | PaidOrder() | FulfilledOrder() | CancelledOrder():

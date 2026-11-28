@@ -9,7 +9,7 @@ class CategoryRepository(Protocol):
     async def by_id(self, category_id: int) -> Category | None: ...
 
     async def ancestor_ids(self, category_id: int) -> list[int]:
-        """Ids from the category's parent up to its root."""
+        """Ids of every category above this one, from its parent up to the root (in no particular order)."""
         ...
 
     async def is_in_use(self, category_id: int) -> bool:

@@ -31,23 +31,28 @@ Found 2 errors.
 [*] 1 fixable with the `--fix` option.
 
 exit status 1
-┃  smoke-test ❯ 
-.                                                                        [100%]
-1 passed in 0.01s
+┃  architecture ❯ 
+.........................................                                [100%]
+41 passed in 0.22s
 
 ┃  build ❯ 
 
+┃  smoke-test ❯ 
+..                                                                       [100%]
+2 passed in 0.53s
+
 ┃  mypy ❯ 
 src/marketplace/dirty_probe.py:1: error: Function is missing a type annotation  [no-untyped-def]
-Found 1 error in 1 file (checked 104 source files)
+Found 1 error in 1 file (checked 128 source files)
 
 exit status 1
   ────────────────────────────────────
-summary: (done in 0.82 seconds)
-✔️ smoke-test (0.43 seconds)
-✔️ build (0.80 seconds)
-🥊 ruff-format (0.07 seconds)
-🥊 ruff-lint (0.08 seconds)
-🥊 mypy (0.82 seconds)
+summary: (done in 1.50 seconds)
+✔️ architecture (0.59 seconds)
+✔️ build (0.70 seconds)
+✔️ smoke-test (1.03 seconds)
+🥊 ruff-format (0.12 seconds)
+🥊 ruff-lint (0.15 seconds)
+🥊 mypy (1.50 seconds)
 $ git log --oneline -1   # commit was rejected, HEAD unchanged
-240696b style: switch ruff line-length to 120 and reformat
+1c44d25 build: uv build gate in CI, make check no longer rewrites files, real project description

@@ -1,6 +1,7 @@
 # Spec format
 
-One page, at the repository root (`spec.md`), committed **before** the work it describes; changed by commit when
+One page per task: Task 1 at the repository root (`spec.md`), later tasks in `tasks/taskN/spec.md`; committed
+**before** the work it describes (or, if late, as the target the current changes must reach); changed by commit when
 the criteria change (a criterion that exists only in DEFENSE or a chat does not exist).
 
 1. **Намір / Що і навіщо** — the problem, for whom, what matters; my own words are quoted.
@@ -12,4 +13,5 @@ the criteria change (a criterion that exists only in DEFENSE or a chat does not 
 6. **Поза обсягом** — what is deliberately not done, and why.
 7. **Інженерні критерії** — the quality bar (see `standards/quality-gates.md`).
 
-Details that do not fit one page go to `docs/` and are linked, not pasted.
+Sections 3–5 may be a one-line link when the details live in `docs/`: details that do not fit one page go to `docs/`
+and are linked, not pasted.

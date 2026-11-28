@@ -93,3 +93,18 @@ erDiagram
 
 `order_items` keeps a snapshot (title, price) on purpose: a later price change or archiving a product does not
 change past orders.
+
+## How each scenario changes the data
+Checked with real requests: every table is snapshotted before and after each step
+(`test_data_changes_per_scenario`, trace in [`evidence/task1-data-changes.md`](evidence/task1-data-changes.md)).
+
+| Scenario | Changes |
+|---|---|
+| log in | `sessions` +row (`expires_at` = now + 2 h) |
+| any request with a live session, reads included | `sessions.expires_at` slides (written in its own short transaction, `test_a_read_only_request_still_slides_the_session`) |
+| checkout | `orders` +row PENDING_PAYMENT; `order_items` +row (snapshot of name and discounted price); `products.stock_quantity` −qty, `updated_at` |
+| payment webhook (no session) | `orders`: PAID, `transaction_id` (unique), `paid_at`, `updated_at` |
+| fulfil | `orders`: FULFILLED, `shipped_at`, `tracking_number`, `updated_at` |
+| cancel | `orders`: CANCELLED, `cancelled_at`, `updated_at`; `products.stock_quantity` +qty, `updated_at` |
+| log out | `sessions.revoked_at` |
+

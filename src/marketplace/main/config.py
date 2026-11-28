@@ -1,20 +1,52 @@
+import os
 from dataclasses import dataclass
+from typing import Final
 
 from marketplace.infrastructure.config import DbConfig, PaymentConfig
 
-__all__ = ["Config", "DbConfig", "PaymentConfig", "load_config"]
+__all__ = [
+    "STORAGE_ENV",
+    "Config",
+    "DbConfig",
+    "MemoryStorage",
+    "PaymentConfig",
+    "PostgresStorage",
+    "Storage",
+    "load_config",
+]
+
+STORAGE_ENV: Final = "MARKETPLACE_STORAGE"
 
 
-@dataclass
-class Config:
+@dataclass(frozen=True, kw_only=True)
+class PostgresStorage:
+    """The real application: PostgreSQL through SQLAlchemy."""
+
     db: DbConfig
+
+
+@dataclass(frozen=True, kw_only=True)
+class MemoryStorage:
+    """The static-data prototype: seeded rows in this process's memory, no database (lost on restart)."""
+
+
+type Storage = PostgresStorage | MemoryStorage
+
+
+@dataclass(frozen=True, kw_only=True)
+class Config:
+    storage: Storage
     payment: PaymentConfig
 
 
 def load_config() -> Config:
-    db = DbConfig.from_env()
-
-    return Config(
-        db=db,
-        payment=PaymentConfig.from_env(),
-    )
+    """`MARKETPLACE_STORAGE=memory` runs the prototype without a database; the default is `postgres`."""
+    mode = os.environ.get(STORAGE_ENV, "postgres").strip().lower()
+    storage: Storage
+    if mode == "postgres":
+        storage = PostgresStorage(db=DbConfig.from_env())  # POSTGRES_* are read only when they are needed
+    elif mode == "memory":
+        storage = MemoryStorage()
+    else:
+        raise RuntimeError(f"{STORAGE_ENV} must be 'postgres' or 'memory', not {mode!r}")
+    return Config(storage=storage, payment=PaymentConfig.from_env())
