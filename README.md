@@ -34,7 +34,7 @@ CI, CD на Render, міграції / дані / індекси / seed — [`ta
 
 ## Перевірки
 ```bash
-make check   # ruff format + ruff check + mypy src tests + AST-правила + pytest (інтеграційні — у Docker)
+make check   # ruff format + ruff check + mypy src tests perf + AST-правила + pytest (інтеграційні — у Docker)
 make arch    # лише архітектурні правила (tests/architecture)
 make test     # усі тести: unit, інтеграційні, e2e (Docker: PostgreSQL, міграції, сервіс окремим процесом)
 make e2e      # лише e2e: uvicorn на мігрованій БД, справжній HTTP
