@@ -13,6 +13,7 @@ from decimal import Decimal
 import pytest
 
 from marketplace.application.common.payment_provider import PaymentConfirmation
+from marketplace.application.common.transaction_manager import UniqueViolation
 from marketplace.application.order.cancel_order import (
     Cancelled,
     CancelOrderCommand,
@@ -253,3 +254,18 @@ async def test_each_order_transition_logs_what_happened_to_which_order(caplog: p
         "order 42 shipped",
         "order 42 cancelled, stock returned",
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_lost_race_for_the_transaction_id_is_told_as_used_elsewhere() -> None:
+    class RacingOrders(FakeOrders):
+        async def save(self, order: AnyOrder) -> None:  # another order committed this id between check and write
+            raise UniqueViolation("uq_orders_transaction_id")
+
+    orders = RacingOrders({42: _pending()})
+    assert await _confirm(orders, transaction_id="tx-raced") == TransactionUsedElsewhere(transaction_id="tx-raced")
+
+
+def test_a_unique_violation_names_its_constraint_only() -> None:
+    error = UniqueViolation("uq_users_email")
+    assert (error.constraint, str(error)) == ("uq_users_email", "uq_users_email")
