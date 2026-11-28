@@ -2,7 +2,11 @@
 updates and seed — each separate, each safe to run twice."""
 
 import asyncio
+import re
+import subprocess
+import sys
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 from typing import Final
 
 import httpx
@@ -179,3 +183,13 @@ async def test_seed_adds_the_categories_once(engine: AsyncEngine) -> None:
         ).scalars()
         assert set(SEED_CATEGORIES) <= set(names)
     assert first == len(SEED_CATEGORIES)
+
+
+def test_a_deploy_step_is_one_business_process(on_database: None) -> None:
+    """The real console script, as the image runs it: every line of one step carries the same business-process id."""
+    script = Path(sys.executable).with_name("marketplace")
+    result = subprocess.run([str(script), "migrate"], capture_output=True, text=True, check=False, timeout=120)
+    assert result.returncode == 0, result.stderr[-2000:]
+    lines = [line for line in (result.stdout + result.stderr).splitlines() if line.strip()]
+    ids = {match.group(1) for line in lines if (match := re.search(r"\[bp=([^\]]+)\]", line))}
+    assert lines and len(ids) == 1 and "-" not in ids, (ids, lines[:5])

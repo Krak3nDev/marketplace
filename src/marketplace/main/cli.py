@@ -25,6 +25,7 @@ from marketplace.infrastructure.persistence.operations.indexes import create_ind
 from marketplace.infrastructure.persistence.operations.schema import Ahead, schema_state, upgrade_schema
 from marketplace.infrastructure.persistence.operations.seed import seed
 from marketplace.infrastructure.persistence.setup import create_engine
+from marketplace.main.business_process import start_business_process
 from marketplace.main.log import parse_logging_config, setup_logging
 
 __all__ = ["main"]
@@ -78,6 +79,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("command", choices=COMMANDS, nargs="?", default="serve")
     command: str = parser.parse_args(argv).command
     setup_logging()
+    if command != "serve":  # a deploy step is one business process: its lines (migrations, SQL) share one id
+        logger.info("%s: business process %s", command, start_business_process())
     match command:
         case "start":
             migrate()
