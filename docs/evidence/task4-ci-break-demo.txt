@@ -1,0 +1,16 @@
+# Task 4 audit, local dry run (2026-11-28) of scripts/ci-break-demo.sh on task4/ci-cd @ 3f2e509
+# $ ORIGIN=<this clone> scripts/ci-break-demo.sh task4/ci-cd
+# Each branch: its gate passes on the base, fails on the branch, the other fast gates stay green.
+# The red GitHub runs (one PR per branch, merge blocked) are added after `scripts/ci-break-demo.sh --push`.
+
+ok    demo/ci-red-format  ->  red: Format  (locally: 'uv run ruff format --check .' fails, the other fast gates pass)
+ok    demo/ci-red-lint  ->  red: Lint  (locally: 'uv run ruff check .' fails, the other fast gates pass)
+ok    demo/ci-red-types  ->  red: Types  (locally: 'uv run mypy src tests' fails, the other fast gates pass)
+ok    demo/ci-red-architecture  ->  red: Architecture  (locally: 'uv run pytest -q tests/architecture' fails, the other fast gates pass)
+ok    demo/ci-red-tests  ->  red: Tests  (locally: 'uv run pytest -q tests/infrastructure/test_db_config.py' fails, the other fast gates pass)
+ok    demo/ci-red-docker  ->  red: Docker  (locally: 'uv run python -c "import json, re, subprocess, sys
+cmd = json.loads(re.search(r\"^CMD (.+)$\", open(\"Dockerfile\").read(), re.M).group(1))
+sys.exit(subprocess.call([*cmd, \"--help\"]))"' fails, the other fast gates pass)
+ok    demo/ci-red-commits  ->  red: Commits  (locally: 'python3 scripts/check_commits.py --range origin/task4/ci-cd..HEAD' fails, the other fast gates pass)
+
+Dry run: 7 branches built and checked in a temp dir (removed on exit). Re-run with --push.
