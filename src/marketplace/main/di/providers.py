@@ -12,16 +12,17 @@ from marketplace.application.category.delete import DeleteCategory
 from marketplace.application.category.get import GetCategory
 from marketplace.application.category.list import ListCategories
 from marketplace.application.common.id_provider import IdProvider
+from marketplace.application.common.payment_provider import PaymentProvider
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
 from marketplace.application.order.cancel_order import CancelOrderCommand
 from marketplace.application.order.checkout_order import CheckoutOrderCommand
+from marketplace.application.order.confirm_payment import ConfirmPaymentCommand
 from marketplace.application.order.daily_revenue import DailyRevenueQuery
 from marketplace.application.order.fulfill_order import FulfillOrderCommand
 from marketplace.application.order.list_my_orders import ListMyOrdersQuery
 from marketplace.application.order.order_status_stats import OrderStatusStatsQuery
-from marketplace.application.order.pay_order import PayOrderCommand
 from marketplace.application.product.create import CreateProduct
 from marketplace.application.product.delete import DeleteProduct
 from marketplace.application.product.get import GetProduct
@@ -42,6 +43,7 @@ from marketplace.domain.entities.user.hasher import PasswordHasher
 from marketplace.domain.entities.user.repository import UserRepository
 from marketplace.infrastructure.auth import Auther
 from marketplace.infrastructure.hasher import Hasher
+from marketplace.infrastructure.payment_provider import HmacPaymentProvider
 from marketplace.infrastructure.persistence.category_repo import (
     SQLCategoryRepository,
 )
@@ -169,7 +171,8 @@ class OrderProvider(Provider):
         provides=AnyOf[OrderRepository, SQLOrderRepository],
     )
     checkout_order = provide(scope=Scope.REQUEST, source=CheckoutOrderCommand)
-    pay_order = provide(scope=Scope.REQUEST, source=PayOrderCommand)
+    payment_provider = provide(scope=Scope.APP, source=HmacPaymentProvider, provides=PaymentProvider)
+    confirm_payment = provide(scope=Scope.REQUEST, source=ConfirmPaymentCommand)
     fulfill_order = provide(scope=Scope.REQUEST, source=FulfillOrderCommand)
     cancel_order = provide(scope=Scope.REQUEST, source=CancelOrderCommand)
     user_orders_query = provide(scope=Scope.REQUEST, source=ListMyOrdersQuery)

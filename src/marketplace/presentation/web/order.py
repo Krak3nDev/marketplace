@@ -20,10 +20,6 @@ from marketplace.application.order.fulfill_order import (
 )
 from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOrderView
 from marketplace.application.order.order_status_stats import OrderStatusStatsQuery, OrderStatusStatsView
-from marketplace.application.order.pay_order import (
-    PayOrderCommand,
-    PayOrderRequest,
-)
 
 order_router = APIRouter(
     prefix="/orders",
@@ -62,25 +58,6 @@ async def checkout_order(
         )
     )
     return {"id": order_id}
-
-
-@dataclass(frozen=True, slots=True)
-class PayPayload:
-    transaction_id: str
-
-
-@order_router.post("/{order_id}/pay", status_code=status.HTTP_204_NO_CONTENT)
-async def pay_order(
-    order_id: int,
-    payload: PayPayload,
-    command: FromDishka[PayOrderCommand],
-) -> None:
-    await command.execute(
-        PayOrderRequest(
-            order_id=order_id,
-            transaction_id=payload.transaction_id,
-        )
-    )
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
-from typing import List
+from typing import Final, List
 
 from marketplace.domain.entities.order.enums import (
     DeliveryStatus,
@@ -9,9 +9,11 @@ from marketplace.domain.entities.order.enums import (
     PaymentStatus,
 )
 from marketplace.domain.entities.order.order_item import OrderItem
-from marketplace.domain.exceptions import DomainError
+from marketplace.domain.exceptions import DomainError, InvalidValue
 
-__all__ = ["Order", "OrderItem", "Payment", "Delivery"]
+__all__ = ["TRANSACTION_ID_MAX_LENGTH", "Order", "OrderItem", "Payment", "Delivery"]
+
+TRANSACTION_ID_MAX_LENGTH: Final = 64
 
 
 def _money(value: Decimal | int | float) -> Decimal:
@@ -118,12 +120,17 @@ class Order:
         self.status = OrderStatus.PENDING_PAYMENT
         self.updated_at = datetime.now(timezone.utc)
 
-    def mark_paid(self, transaction_id: str) -> None:
+    def mark_paid(self, transaction_id: str, *, amount: Decimal) -> None:
+        """Record a payment the provider confirmed; it must cover exactly the order total."""
+        if not transaction_id or len(transaction_id) > TRANSACTION_ID_MAX_LENGTH:
+            raise InvalidValue(f"Transaction id must be 1-{TRANSACTION_ID_MAX_LENGTH} characters")
         if self.status not in (
             OrderStatus.PENDING_PAYMENT,
             OrderStatus.DRAFT,
         ):
             raise DomainError("Order is not payable in current status")
+        if amount != self.total_amount:
+            raise DomainError(f"Paid amount {amount} does not match order total {self.total_amount}")
         self.payment = self.payment.paid(transaction_id)
         self.status = OrderStatus.PAID
         self.updated_at = datetime.now(timezone.utc)

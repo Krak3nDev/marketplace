@@ -21,6 +21,9 @@ from marketplace.infrastructure.persistence.tables import base as tables_base
 from marketplace.main.config import Config, load_config
 from marketplace.main.di.setup import setup_ioc_container
 from marketplace.main.web_entrypoint import create_app
+from tests.integration.fake_payment_provider import FakePaymentProvider, notification, sign
+
+WEBHOOK_SECRET = "test-webhook-secret"
 
 # ---------- Containers & config ----------
 
@@ -71,6 +74,7 @@ def config(postgres_container: PostgresContainer) -> Config:
     os.environ["POSTGRES_USER"] = "test"
     os.environ["POSTGRES_PASSWORD"] = "test"
     os.environ["POSTGRES_DB"] = "marketplace"
+    os.environ["PAYMENT_WEBHOOK_SECRET"] = WEBHOOK_SECRET
 
     return load_config()
 
@@ -219,6 +223,12 @@ async def shop(app: FastAPI) -> AsyncIterator[Shop]:
     """A seller with plenty of stock, for tests that only need something to buy."""
     async with _client(app) as seller:
         yield await _open_shop(seller, [("9.99", 0, 10_000), ("100.50", 0, 10_000), ("0.10", 0, 10_000)])
+
+
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
+async def provider(app: FastAPI) -> AsyncIterator[FakePaymentProvider]:
+    async with _client(app) as client:  # no session cookie: the provider is not a user
+        yield FakePaymentProvider(client, WEBHOOK_SECRET)
 
 
 async def _checkout(client: httpx.AsyncClient, shop: Shop) -> int:
@@ -513,7 +523,7 @@ async def _checkout_items(client: httpx.AsyncClient, items: list[tuple[int, int]
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_read_models_match_legacy_sql(
-    app: FastAPI, http_client: httpx.AsyncClient, container_factory: AsyncContainer
+    app: FastAPI, http_client: httpx.AsyncClient, container_factory: AsyncContainer, provider: FakePaymentProvider
 ) -> None:
     async with _client(app) as seller:
         widget, gadget, pin, cap = (
@@ -525,7 +535,7 @@ async def test_read_models_match_legacy_sql(
     paid = await _checkout_items(http_client, [(widget, 2), (gadget, 1)])
     await _checkout_items(http_client, [(pin, 3)])
     cancelled = await _checkout_items(http_client, [(cap, 1)])
-    assert (await http_client.post(f"/orders/{paid}/pay", json={"transaction_id": "tx-parity"})).status_code == 204
+    assert (await provider.payment_succeeded(paid, amount="120.48")).status_code == 204  # 2 * 9.99 + 100.50
     assert (await http_client.post(f"/orders/{cancelled}/cancel")).status_code == 204
 
     my_orders = (await http_client.get("/orders/me")).json()
@@ -544,13 +554,14 @@ async def test_read_models_match_legacy_sql(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_pay_and_fulfill_persist_payment_and_delivery(
-    http_client: httpx.AsyncClient, container_factory: AsyncContainer, shop: Shop
+    http_client: httpx.AsyncClient, container_factory: AsyncContainer, shop: Shop, provider: FakePaymentProvider
 ) -> None:
     email = _unique_email("persist")
     await register_user(http_client, email)
     await login(http_client, email, "supersecret")
     order_id = await _checkout_items(http_client, [(shop.product_ids[0], 1)])
-    assert (await http_client.post(f"/orders/{order_id}/pay", json={"transaction_id": "tx-1"})).status_code == 204
+    tx = f"tx-persist-{order_id}"
+    assert (await provider.payment_succeeded(order_id, amount="9.99", transaction_id=tx)).status_code == 204
     fulfil = await http_client.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "TRK-1"})
     assert fulfil.status_code == 204, fulfil.text
     row = await _oracle(
@@ -559,4 +570,95 @@ async def test_pay_and_fulfill_persist_payment_and_delivery(
         " 'delivery', delivery_status, 'tracking', tracking_number) FROM orders WHERE order_id = :order_id",
         order_id=order_id,
     )
-    assert row == {"payment": "PAID", "tx": "tx-1", "paid": True, "delivery": "SHIPPED", "tracking": "TRK-1"}
+    assert row == {"payment": "PAID", "tx": tx, "paid": True, "delivery": "SHIPPED", "tracking": "TRK-1"}
+
+
+# ---------- Only the payment provider can mark an order paid ----------
+
+
+async def _payment(container: AsyncContainer, order_id: int) -> object:
+    return await _oracle(
+        container,
+        "SELECT json_build_object('status', status, 'payment', payment_status, 'tx', transaction_id)"
+        " FROM orders WHERE order_id = :order_id",
+        order_id=order_id,
+    )
+
+
+UNPAID = {"status": "PENDING_PAYMENT", "payment": "PENDING", "tx": None}
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_client_cannot_mark_order_paid(app: FastAPI, container_factory: AsyncContainer, shop: Shop) -> None:
+    async with _client(app) as buyer:
+        await _sign_in(buyer, "selfpay")
+        order_id = await _checkout(buyer, shop)
+        resp = await buyer.post(f"/orders/{order_id}/pay", json={"transaction_id": "tx-made-up"})
+        assert resp.status_code in (404, 405), resp.text
+        # nor can the buyer play the provider without its secret
+        body = notification(order_id=order_id, amount="19.98")
+        forged = await buyer.post("/payments/webhook", content=body, headers={"X-Payment-Signature": "0" * 64})
+        assert forged.status_code == 401, forged.text
+    assert await _payment(container_factory, order_id) == UNPAID
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_webhook_rejects_bad_signature(
+    app: FastAPI, container_factory: AsyncContainer, shop: Shop, provider: FakePaymentProvider
+) -> None:
+    async with _client(app) as buyer:
+        await _sign_in(buyer, "badsig")
+        order_id = await _checkout(buyer, shop)
+    body = notification(order_id=order_id, amount="19.98")
+    tampered = notification(order_id=order_id, amount="0.01")
+    attempts = [(body, None), (body, ""), (body, sign("not-the-secret", body)), (tampered, provider.sign(body))]
+    for sent, signature in attempts:
+        resp = await provider.send(sent, signature)
+        assert resp.status_code == 401, resp.text
+    assert await _payment(container_factory, order_id) == UNPAID
+
+
+@pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize("amount", ["19.97", "19.99", "0.01", "1998"])
+async def test_webhook_rejects_wrong_amount(
+    app: FastAPI, container_factory: AsyncContainer, shop: Shop, provider: FakePaymentProvider, amount: str
+) -> None:
+    async with _client(app) as buyer:
+        await _sign_in(buyer, "amount")
+        order_id = await _checkout(buyer, shop)  # 2 * 9.99 = 19.98
+    resp = await provider.payment_succeeded(order_id, amount=amount)
+    assert resp.status_code == 409, resp.text
+    assert await _payment(container_factory, order_id) == UNPAID
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_webhook_is_idempotent_per_transaction(
+    app: FastAPI, container_factory: AsyncContainer, shop: Shop, provider: FakePaymentProvider
+) -> None:
+    async with _client(app) as buyer:
+        await _sign_in(buyer, "idem")
+        order_id = await _checkout(buyer, shop)
+        other_order = await _checkout(buyer, shop)
+    tx = f"tx-idem-{order_id}"
+    paid = {"status": "PAID", "payment": "PAID", "tx": tx}
+
+    for _ in range(2):  # providers retry; the repeat is acknowledged and changes nothing
+        resp = await provider.payment_succeeded(order_id, amount="19.98", transaction_id=tx)
+        assert resp.status_code == 204, resp.text
+        assert await _payment(container_factory, order_id) == paid
+
+    # one transaction cannot pay a second order, nor a second transaction the same order
+    reused = await provider.payment_succeeded(other_order, amount="19.98", transaction_id=tx)
+    assert reused.status_code == 409, reused.text
+    assert await _payment(container_factory, other_order) == UNPAID
+    again = await provider.payment_succeeded(order_id, amount="19.98", transaction_id=f"{tx}-second")
+    assert again.status_code == 409, again.text
+    assert await _payment(container_factory, order_id) == paid
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_webhook_for_unknown_order_or_malformed_body(provider: FakePaymentProvider) -> None:
+    assert (await provider.payment_succeeded(2_000_000_000, amount="1.00")).status_code == 404
+    for body in [b"not json", b"[]", b'{"order_id": 1, "transaction_id": "t", "amount": 1.5}']:
+        resp = await provider.send(body, provider.sign(body))
+        assert resp.status_code == 422, resp.text
