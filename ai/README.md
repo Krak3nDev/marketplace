@@ -1,0 +1,11 @@
+# AI trail
+
+Work in this repository is done **with AI** (Claude Code, agent mode).
+Per the course Definition of Done (with AI), this folder keeps my prompts
+**verbatim** (original language, typos included) and my answers to the AI's
+clarifying questions. Review feedback lives in PR comments.
+
+| File | Topic |
+|---|---|
+| `00-import.md` | Importing the existing Marketplace project |
+| `01-stack-strict-typing.md` | Stack: uv + ruff + strict mypy for the existing code |
