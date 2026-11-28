@@ -30,6 +30,7 @@ class HTTPIdentityProvider(IdProvider):
         match session.state(now=now):
             case ActiveSession(user_id=user_id):
                 session.extend(now=now)
+                await self._session_repo.save_expiry(session)
                 self._user_id = user_id
                 return user_id
             case RevokedSession() | ExpiredSession():
