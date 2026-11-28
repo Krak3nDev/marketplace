@@ -1,9 +1,11 @@
 import asyncio
 import json
+import logging
 import os
 import re
 import subprocess
 import sys
+import uuid
 from collections.abc import Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -14,6 +16,7 @@ from typing import AsyncIterator, Final, Iterator
 import httpx
 import pytest
 import pytest_asyncio
+from asgi_correlation_id import CorrelationIdFilter
 from dishka import AsyncContainer
 from fastapi import FastAPI
 from httpx import ASGITransport
@@ -1139,3 +1142,50 @@ async def test_data_changes_per_scenario(
         " updated_at: <time> -> <time>",
     ]
     assert logout == ["sessions: UPDATE revoked_at: None -> <time>"]
+
+
+# ---------- Task 2: every log line of a request carries its business-process id ----------
+
+BP_HEADER: Final = "X-Business-Process-Id"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_every_log_line_of_a_request_carries_its_business_process_id(
+    app: FastAPI, caplog: pytest.LogCaptureFixture
+) -> None:
+    async with _client(app) as seller, _client(app) as buyer:
+        shop = await _open_shop(seller, [("10.00", 0, 5)])
+        await _sign_in(buyer, "bp")
+        process_id = str(uuid.uuid4())
+        caplog.handler.addFilter(CorrelationIdFilter(default_value="-"))
+        caplog.set_level(logging.DEBUG)
+        caplog.clear()
+        resp = await buyer.post(
+            "/orders/checkout",
+            json={"items": [{"product_id": shop.product_ids[0], "quantity": 2}]},
+            headers={BP_HEADER: process_id},
+        )
+    assert resp.status_code == 201, resp.text
+    assert resp.headers[BP_HEADER] == process_id
+    records = caplog.records
+    assert records, "the request logged nothing"
+    assert {getattr(record, "correlation_id", None) for record in records} == {process_id}
+    database = [record.getMessage() for record in records if record.name == "marketplace.db"]
+    # the database operations and their results: lock the product, take stock, store the order and its line
+    assert any(line.startswith("db SELECT products") and "rows=" in line for line in database), database
+    assert any(line.startswith("db UPDATE products -> rows=1") for line in database), database
+    assert any(line.startswith("db INSERT orders -> rows=1") for line in database), database
+    assert any(line.startswith("db INSERT order_items -> rows=1") for line in database), database
+    application = [record.getMessage() for record in records if record.name.startswith("marketplace.application")]
+    assert application == ["checkout: 1 line(s), total 20.00, waiting for payment"]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize("incoming", [None, "not-a-uuid", "x" * 200])
+async def test_a_business_process_id_is_issued_when_missing_or_unusable(
+    anon_client: httpx.AsyncClient, incoming: str | None
+) -> None:
+    resp = await anon_client.get("/products/", headers={} if incoming is None else {BP_HEADER: incoming})
+    issued = resp.headers[BP_HEADER]
+    assert issued != incoming
+    assert re.fullmatch(r"[0-9a-f]{32}", issued), issued
