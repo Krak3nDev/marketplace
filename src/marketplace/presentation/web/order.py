@@ -1,10 +1,10 @@
 from dataclasses import dataclass
+from http import HTTPStatus
 from typing import assert_never
 
 from dishka import FromDishka
 from dishka.integrations.fastapi import DishkaRoute
 from fastapi import APIRouter, Response, status
-from fastapi.responses import ORJSONResponse
 
 from marketplace.application.order.cancel_order import (
     Cancelled,
@@ -30,6 +30,8 @@ from marketplace.application.order.fulfill_order import (
 from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOrderView
 from marketplace.application.order.order_status_stats import OrderStatusStatsQuery, OrderStatusStatsView
 from marketplace.application.order.outcomes import OrderNotFound
+from marketplace.common.error_codes import ErrorCode
+from marketplace.presentation.web.problem import problem_response
 
 order_router = APIRouter(
     prefix="/orders",
@@ -71,8 +73,9 @@ async def checkout_order(
 
 
 def order_not_found(outcome: OrderNotFound) -> Response:
-    detail = f"order_id with ID {outcome.order_id} not found"
-    return ORJSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"detail": detail})
+    return problem_response(
+        status=HTTPStatus.NOT_FOUND, code=ErrorCode.DOMAIN_ORDER_NOT_FOUND, detail=f"Order {outcome.order_id} not found"
+    )
 
 
 @dataclass(frozen=True, slots=True)
