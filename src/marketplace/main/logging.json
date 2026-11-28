@@ -39,6 +39,10 @@
       "level": "WARNING",
       "propagate": true
     },
+    "asgi_correlation_id": {
+      "level": "ERROR",
+      "propagate": true
+    },
     "uvicorn": {
       "level": "INFO",
       "handlers": [],

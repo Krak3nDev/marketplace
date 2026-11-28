@@ -17,7 +17,7 @@ def business_process_headers() -> dict[str, str]:
 
 
 def start_business_process() -> str:
-    """A new id for work outside any request (the server's start-up check and shutdown), in the current context."""
+    """A new id for work outside any request (the lifespan's start-up check, then its shutdown), in this context."""
     process_id = uuid.uuid4().hex
     correlation_id.set(process_id)
     return process_id
