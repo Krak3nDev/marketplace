@@ -50,7 +50,7 @@ class LogInCommand:
 
     async def execute(self, *, request: LogInRequest) -> LoggedIn | InvalidCredentials:
         user = await self._users.by_email(request.email)
-        if user is None or not self._hasher.verify(request.password, user.hashed_password):
+        if user is None or not await self._hasher.verify(request.password, user.hashed_password):
             return InvalidCredentials()
         session = Session.open(
             user_id=user.id, now=datetime.now(UTC), user_agent=request.user_agent, ip_address=request.ip_address

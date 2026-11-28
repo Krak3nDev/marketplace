@@ -35,7 +35,7 @@ SEED_USERS: Final = (
 )
 
 
-def seeded_store(hasher: PasswordHasher) -> MemoryStore:
+async def seeded_store(hasher: PasswordHasher) -> MemoryStore:
     store = MemoryStore()
     now = datetime.now(UTC)
     for seed in SEED_USERS:
@@ -43,7 +43,7 @@ def seeded_store(hasher: PasswordHasher) -> MemoryStore:
             first_name=PersonName(seed.first_name),
             last_name=PersonName(seed.last_name),
             email=Email(seed.email),
-            hashed_password=hasher.hash(Password(SEED_PASSWORD)),
+            hashed_password=await hasher.hash(Password(SEED_PASSWORD)),
             phone=Phone("+380501112233"),
             registered_at=now,
         )

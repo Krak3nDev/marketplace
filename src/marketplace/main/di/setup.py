@@ -11,6 +11,7 @@ from marketplace.main.config import Config, DbConfig, MemoryStorage, PaymentConf
 from marketplace.main.di.providers import (
     CategoryProvider,
     OrderProvider,
+    PasswordHashingProvider,
     ProductProvider,
     SellerProvider,
     UserProvider,
@@ -36,6 +37,7 @@ def setup_ioc_container(config: Config) -> AsyncContainer:
     container = make_async_container(
         FastapiProvider(),
         storage,
+        PasswordHashingProvider(),
         UserProvider(),
         CategoryProvider(),
         SellerProvider(),

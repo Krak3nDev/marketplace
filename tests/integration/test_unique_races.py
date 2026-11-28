@@ -10,6 +10,7 @@ has passed it before any of them writes.
 import asyncio
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from typing import Final, Protocol
 
 import httpx
@@ -18,6 +19,9 @@ import pytest_asyncio
 from dishka import AsyncContainer
 from fastapi import FastAPI
 from httpx import ASGITransport
+from password_hashing import AsyncPasswordHasher
+from password_hashing.bcrypt_algorithm import BcryptAlgorithm
+from password_hashing.runners import ExecutorRunner
 from testcontainers.postgres import PostgresContainer
 
 from marketplace.application.common.transaction_manager import UniqueViolation
@@ -180,8 +184,13 @@ async def test_memory_registrations_that_all_passed_the_email_check_are_one_201_
     assert await _register_in_parallel(memory_app, "race@memory.example") == EXPECTED_REGISTRATIONS
 
 
-def test_memory_commit_refuses_a_second_row_with_a_taken_unique_key_and_writes_nothing() -> None:
-    store = seeded_store(Hasher())
+@pytest.mark.asyncio
+async def test_memory_commit_refuses_a_second_row_with_a_taken_unique_key_and_writes_nothing() -> None:
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        runner = ExecutorRunner(executor)
+        store = await seeded_store(
+            Hasher(AsyncPasswordHasher(algorithm=BcryptAlgorithm(rounds=4), runner=runner, max_concurrent=1))
+        )
     users_before = dict(store.users)
     winner, loser = MemoryUnitOfWork(store), MemoryUnitOfWork(store)
     for unit_of_work in (winner, loser):

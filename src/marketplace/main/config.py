@@ -8,6 +8,7 @@ __all__ = [
     "STORAGE_ENV",
     "Config",
     "DbConfig",
+    "HashingConfig",
     "MemoryStorage",
     "PaymentConfig",
     "PostgresStorage",
@@ -34,9 +35,23 @@ type Storage = PostgresStorage | MemoryStorage
 
 
 @dataclass(frozen=True, kw_only=True)
+class HashingConfig:
+    """Password hashing (packages/password-hashing): bcrypt's cost and the threads that compute it.
+
+    Two threads and two hashes at once: a hash holds a CPU for ~0.2 s, the API runs on one or two CPUs
+    (tasks/task5); more at once would only make each one slower. The rest wait without blocking the event loop.
+    """
+
+    bcrypt_rounds: int = 12
+    threads: int = 2
+    max_concurrent: int = 2
+
+
+@dataclass(frozen=True, kw_only=True)
 class Config:
     storage: Storage
     payment: PaymentConfig
+    hashing: HashingConfig = HashingConfig()
 
 
 def load_config() -> Config:

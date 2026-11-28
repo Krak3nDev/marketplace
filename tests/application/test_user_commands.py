@@ -15,10 +15,10 @@ class FakeHasher:
     def __init__(self) -> None:
         self.verified: list[PasswordHash] = []
 
-    def hash(self, password: Password) -> PasswordHash:
+    async def hash(self, password: Password) -> PasswordHash:
         return PasswordHash(f"hashed:{password.value}")
 
-    def verify(self, password: Password, password_hash: PasswordHash) -> bool:
+    async def verify(self, password: Password, password_hash: PasswordHash) -> bool:
         self.verified.append(password_hash)
         return password_hash.value == f"hashed:{password.value}"
 

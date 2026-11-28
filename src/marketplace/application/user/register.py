@@ -45,7 +45,7 @@ class RegisterUserCommand:
             first_name=request.first_name,
             last_name=request.last_name,
             email=request.email,
-            hashed_password=self._hasher.hash(request.password),
+            hashed_password=await self._hasher.hash(request.password),
             phone=request.phone,
             registered_at=datetime.now(UTC),
         )
