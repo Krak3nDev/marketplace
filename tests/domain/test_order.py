@@ -15,7 +15,7 @@ from marketplace.domain.entities.order.order import (
 )
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.domain.exceptions import DomainError, InvalidValue
-from marketplace.domain.value_objects import Money
+from marketplace.domain.value_objects import DiscountPercent, Money, Quantity
 
 T0 = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
 T1 = T0 + timedelta(minutes=5)
@@ -25,7 +25,7 @@ T2 = T0 + timedelta(minutes=10)
 def _line(product_id: int = 1, quantity: int = 2, price: str = "2.50", seller_id: int = 7) -> OrderItem:
     return OrderItem(
         product_id=product_id,
-        quantity=quantity,
+        quantity=Quantity(quantity),
         price_at_purchase=Money(Decimal(price)),
         title="X",
         seller_id=seller_id,
@@ -49,7 +49,7 @@ def test_draft_merges_the_same_product_and_totals() -> None:
     draft = _draft()
     draft.add_item(_line(quantity=1, price="5.00"))
     draft.add_item(_line(quantity=2, price="5.00"))
-    assert [(item.quantity, item.seller_id) for item in draft.items] == [(3, 7)]
+    assert [(item.quantity, item.seller_id) for item in draft.items] == [(Quantity(3), 7)]
     assert draft.total_amount == Money(Decimal("15.00"))
 
 
@@ -114,5 +114,22 @@ def test_money_rejects_amounts_a_price_column_cannot_hold(amount: str) -> None:
 
 def test_money_rounds_only_when_applying_a_discount() -> None:
     assert Money(Decimal("9.9")) == Money(Decimal("9.90"))
-    assert Money(Decimal("10.00")).minus_percent(15) == Money(Decimal("8.50"))
-    assert Money(Decimal("0.05")).minus_percent(50) == Money(Decimal("0.03"))  # 0.025 -> half-up
+    assert Money(Decimal("10.00")).minus(DiscountPercent(15)) == Money(Decimal("8.50"))
+    assert Money(Decimal("0.05")).minus(DiscountPercent(50)) == Money(Decimal("0.03"))  # 0.025 -> half-up
+    assert Money(Decimal("2.50")).times(Quantity(3)) == Money(Decimal("7.50"))
+
+
+@pytest.mark.parametrize("value", [0, -1, 2_147_483_648])
+def test_quantity_is_at_least_one_and_fits_the_column(value: int) -> None:
+    with pytest.raises(CodedInvalidValue):
+        Quantity(value)
+
+
+@pytest.mark.parametrize("value", [-1, 101])
+def test_discount_is_0_to_100_percent(value: int) -> None:
+    with pytest.raises(CodedInvalidValue):
+        DiscountPercent(value)
+
+
+def test_quantities_add_up() -> None:
+    assert Quantity(2) + Quantity(3) == Quantity(5)

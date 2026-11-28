@@ -61,7 +61,7 @@ class CancelOrderCommand:
             case DraftOrder() | PendingPaymentOrder():
                 await self._order_repo.save(order.cancel(now=datetime.now(UTC)))
                 # give back the stock checkout reserved; legacy lines (no seller) never reserved any
-                reserved = {item.product_id: item.quantity for item in order.items if item.seller_id is not None}
+                reserved = {item.product_id: item.quantity.value for item in order.items if item.seller_id is not None}
                 for product in await self._product_repo.lock_by_ids([pid for pid in reserved if pid is not None]):
                     product.return_to_stock(reserved[product.id])
                 await self._tm.commit()

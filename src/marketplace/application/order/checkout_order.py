@@ -12,6 +12,7 @@ from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.entities.product.repository import ProductRepository
 from marketplace.domain.exceptions import DomainError, EntityNotFound
+from marketplace.domain.value_objects import Quantity
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -19,7 +20,7 @@ class CheckoutOrderItem:
     """What the buyer chooses; price and title always come from the catalog."""
 
     product_id: int
-    quantity: int
+    quantity: Quantity
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -73,7 +74,7 @@ class CheckoutOrderCommand:
                     seller_id=product.owner_id,
                 )
             )
-            reserved[product.id] += line.quantity
+            reserved[product.id] += line.quantity.value
 
         # stock is reserved now (rows are locked) and given back on cancel; a product listed twice counts in total
         for product_id, quantity in reserved.items():
