@@ -2,10 +2,11 @@
 
 Starts a throwaway PostgreSQL in Docker (a free port, never 5432-5434), migrates it, starts the API the way it is
 deployed (the `marketplace` console script = uvicorn with logging.json), sends the main scenarios plus failing
-requests, restarts the database (stale pooled connections must be replaced, not fail), stops it to get a 500,
+requests, restarts the database (stale pooled connections must be replaced, not fail), stops it to get a 503,
 stops the server and writes everything the server printed to docs/evidence/task2-log-sample.txt. Then starts the
 server once more with no database (fail fast) -> docs/evidence/task2-log-startup-failure.txt.
-Exits non-zero if a line of either has no `[bp=`, if a secret reached the log, or if the start did not fail.
+Exits non-zero if a line of either has no `[bp=`, if a line while requests are served has `[bp=-]`, if a secret
+reached the log, or if the start did not fail.
 """
 
 import hashlib
@@ -197,6 +198,9 @@ def _scenarios(
     product: Json = {"name": "Lamp", "description": None, "price": "25.00", "discount": 20, "stock_quantity": 3}
     product_id = seller.call("product", "POST", "/products/", json={**product, "category_id": category}).json()["id"]
     buyer.call("catalog", "GET", "/products/", params={"category_id": category})
+    # an id that is not a uuid4 is replaced by a new one; no line of that request may go out before it is set
+    unusable = {BP_HEADER: "not-a-uuid4"}
+    buyer.call("catalog (unusable caller id)", "GET", "/products/", params={"category_id": category}, headers=unusable)
     # a caller may pass its own uuid4 to follow one business process across systems
     own_id = {BP_HEADER: str(uuid.uuid4())}
     items: Json = {"items": [{"product_id": product_id, "quantity": 2}]}
@@ -213,7 +217,7 @@ def _scenarios(
     buyer.call("my orders (after a DB restart)", "GET", "/orders/me")
     seller.call("stats", "GET", "/orders/stats/statuses")
     stop_database()
-    buyer.call("database down -> 500", "GET", "/orders/me")
+    buyer.call("database down -> 503", "GET", "/orders/me")
     for actor in (seller, buyer, provider):
         actor.close()
     return done
@@ -223,9 +227,18 @@ def _every_line_tagged(text: str) -> list[str]:
     return [f"no business-process id: {line}" for line in text.splitlines() if line.strip() and "[bp=" not in line]
 
 
+def _serving_lines_without_an_id(lines: list[str]) -> list[str]:
+    """From "Uvicorn running on" to "Shutting down" only requests run: each of their lines has a real id."""
+    started = next((index for index, line in enumerate(lines) if "Uvicorn running on" in line), len(lines))
+    stopped = next((index for index, line in enumerate(lines) if "Shutting down" in line), len(lines))
+    return [
+        f"a line while serving has no request id: {line}" for line in lines[started + 1 : stopped] if "[bp=-]" in line
+    ]
+
+
 def _check(text: str, responses: list[tuple[str, httpx.Response]]) -> list[str]:
     lines = [line for line in text.splitlines() if line.strip()]
-    problems = _every_line_tagged(text)
+    problems = _every_line_tagged(text) + _serving_lines_without_an_id(lines)
     cookies = [value for _, response in responses for value in response.cookies.values()]
     for secret in (PASSWORD, WEBHOOK_SECRET, *cookies):
         problems += [f"a secret reached the log: {line}" for line in lines if secret in line]
@@ -238,6 +251,9 @@ def _check(text: str, responses: list[tuple[str, httpx.Response]]) -> list[str]:
             problems.append(f"{label}: no {BP_HEADER} header or no log line with it")
     if dict(responses)["my orders (after a DB restart)"].status_code != 200:
         problems.append("the first request after a database restart failed (stale pooled connection)")
+    down = dict(responses)["database down -> 503"]
+    if down.status_code != 503 or down.json().get("code") != "INFRA_DATABASE_UNAVAILABLE":
+        problems.append(f"the request without a database was {down.status_code}, not 503 INFRA_DATABASE_UNAVAILABLE")
     print(f"\n{len(lines)} lines -> {EVIDENCE.relative_to(ROOT)}")
     return problems
 

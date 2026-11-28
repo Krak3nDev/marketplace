@@ -4,7 +4,9 @@ Work in this repository is done **with AI** (Claude Code, agent mode).
 Per the course Definition of Done (with AI), this folder keeps my prompts and my answers
 to the AI's clarifying questions in the original language. Spelling, punctuation and typos are corrected,
 filler words and repetitions removed; the meaning is unchanged. The raw, unedited text of every prompt up to
-`ai/07` is in commit `d3d978a` (`git show d3d978a:ai/00-import.md` etc.); quotes cited by `spec.md` are kept verbatim. My review feedback is quoted in the files below (the original PR pages were removed when the repository was recreated).
+`ai/07` is in commit `d3d978a` (`git show d3d978a:ai/00-import.md` etc.); quotes cited by `spec.md` are kept verbatim.
+`ai/08` gives each prompt twice in the file itself: the original, verbatim with its typos, and the edited version;
+`tasks/task2/spec.md` quotes the originals. My review feedback is quoted in the files below (the original PR pages were removed when the repository was recreated).
 
 | File | Topic |
 |---|---|

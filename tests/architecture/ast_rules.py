@@ -24,6 +24,8 @@ ending in `Command`. Rules:
 9. Dependencies point inwards: domain -> common; application -> domain, common (a *Query module may also
    read `infrastructure.persistence.tables`); infrastructure and presentation -> application, domain, common,
    never each other or `main`; `main` (the composition root) may import anything.
+10. No SQL outside the storage: `domain/`, `common/` and `presentation/` (the routes) import neither SQLAlchemy nor
+    the driver; with rules 1 and 9, SQL lives only in `infrastructure/` and the `*Query` modules.
 
 Modeled on Krak3nDev/ad-product backend/tests/architecture/ast_rules.py.
 """
@@ -426,6 +428,24 @@ def layer_dependency_violations(*, source: str, path: str) -> list[Violation]:
                 continue
             violations.append(Violation(path, node.lineno, f"{layer} imports {module}"))
     return violations
+
+
+# ---------- rule 10: no SQL in the domain, common or the routes ----------
+
+SQL_FREE_LAYERS: Final = ("domain/", "common/", "presentation/")
+SQL_PACKAGES: Final = ("sqlalchemy", "psycopg")
+
+
+def sql_free_layer_violations(*, source: str, path: str) -> list[Violation]:
+    if not path.startswith(SQL_FREE_LAYERS):
+        return []
+    tree = ast.parse(source)
+    return [
+        Violation(path, node.lineno, f"imports {package}: SQL belongs to infrastructure/ and *Query modules")
+        for node in ast.walk(tree)
+        for package in SQL_PACKAGES
+        if _imports_from(node, package=package)
+    ]
 
 
 # ---------- helpers ----------
