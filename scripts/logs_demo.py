@@ -2,7 +2,7 @@
 
 Starts a throwaway PostgreSQL in Docker (a free port, never 5432-5434), migrates it, starts the API the way it is
 deployed (the `marketplace` console script = uvicorn with logging.json), sends the main scenarios plus failing
-requests, restarts the database (stale pooled connections must be replaced, not fail), stops it to get a 500,
+requests, restarts the database (stale pooled connections must be replaced, not fail), stops it to get a 503,
 stops the server and writes everything the server printed to docs/evidence/task2-log-sample.txt. Then starts the
 server once more with no database (fail fast) -> docs/evidence/task2-log-startup-failure.txt.
 Exits non-zero if a line of either has no `[bp=`, if a secret reached the log, or if the start did not fail.
@@ -213,7 +213,7 @@ def _scenarios(
     buyer.call("my orders (after a DB restart)", "GET", "/orders/me")
     seller.call("stats", "GET", "/orders/stats/statuses")
     stop_database()
-    buyer.call("database down -> 500", "GET", "/orders/me")
+    buyer.call("database down -> 503", "GET", "/orders/me")
     for actor in (seller, buyer, provider):
         actor.close()
     return done
@@ -238,6 +238,9 @@ def _check(text: str, responses: list[tuple[str, httpx.Response]]) -> list[str]:
             problems.append(f"{label}: no {BP_HEADER} header or no log line with it")
     if dict(responses)["my orders (after a DB restart)"].status_code != 200:
         problems.append("the first request after a database restart failed (stale pooled connection)")
+    down = dict(responses)["database down -> 503"]
+    if down.status_code != 503 or down.json().get("code") != "INFRA_DATABASE_UNAVAILABLE":
+        problems.append(f"the request without a database was {down.status_code}, not 503 INFRA_DATABASE_UNAVAILABLE")
     print(f"\n{len(lines)} lines -> {EVIDENCE.relative_to(ROOT)}")
     return problems
 

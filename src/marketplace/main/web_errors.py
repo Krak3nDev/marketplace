@@ -26,7 +26,7 @@ from marketplace.common.exceptions import (
     UnauthenticatedException,
     ValidationException,
 )
-from marketplace.infrastructure.persistence.setup import describe_statement
+from marketplace.infrastructure.persistence.setup import describe_statement, is_database_unavailable
 from marketplace.main.business_process import business_process_headers
 from marketplace.presentation.web.problem import problem_response
 
@@ -114,6 +114,14 @@ def describe_failure(exc: BaseException) -> str:
 
 
 def _unexpected_error_response(request: Request, exc: Exception, *, headers: Mapping[str, str]) -> JSONResponse:
+    if is_database_unavailable(exc):  # the source failed, not this request: 503, the client may try again
+        logger.error("database unavailable on %s %s: %s", request.method, request.url.path, describe_failure(exc))
+        return problem_response(
+            status=HTTPStatus.SERVICE_UNAVAILABLE,
+            code=ErrorCode.INFRA_DATABASE_UNAVAILABLE,
+            detail="The database is unavailable, try again later",
+            headers=headers,
+        )
     logger.error("unexpected error on %s %s: %s", request.method, request.url.path, describe_failure(exc))
     return problem_response(
         status=HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -129,7 +137,8 @@ async def unexpected_exception_handler(request: Request, exc: Exception) -> JSON
 
 
 class UnexpectedErrorMiddleware:
-    """Answers whatever no other handler took with the same 500 problem+json, and does not re-raise it.
+    """Answers whatever no other handler took with the same problem+json (500, or 503 when the database is
+    unavailable), and does not re-raise it.
 
     Starlette's own catch-all (ServerErrorMiddleware) answers and then re-raises, so the server printed a second,
     multi-line traceback: the SQL text, and lines without the business-process id. Sits inside the

@@ -3,9 +3,12 @@ import re
 import time
 from typing import Final
 
+import psycopg
 from sqlalchemy import event, text
 from sqlalchemy.engine import Connection, ExceptionContext
 from sqlalchemy.engine.interfaces import DBAPICursor, ExecutionContext
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -15,7 +18,7 @@ from sqlalchemy.ext.asyncio import (
 
 from marketplace.infrastructure.config import DbConfig
 
-__all__ = ["check_database", "create_engine", "create_session_pool", "describe_statement"]
+__all__ = ["check_database", "create_engine", "create_session_pool", "describe_statement", "is_database_unavailable"]
 
 db_logger = logging.getLogger("marketplace.db")
 STARTED_AT = "marketplace_started_at"
@@ -60,6 +63,29 @@ async def check_database(engine: AsyncEngine) -> None:
     async with engine.connect() as connection:
         server_time = (await connection.execute(text("SELECT now()"))).scalar_one()
     db_logger.info("database ready, server time %s", server_time)
+
+
+# SQLSTATE classes of a failed source, not of a refused statement: 08 connection exception; 57P01-03 the server
+# shuts down, crashed or does not accept connections yet (57014 query_canceled is not among them)
+_SOURCE_FAILURE_STATES: Final = ("08", "57P")
+
+
+def is_database_unavailable(error: BaseException) -> bool:
+    """The database cannot be reached (refused, dropped, shutting down) or the pool has no free connection.
+
+    Such a failure is the source's, not the request's: worth answering 503 (try again later). A statement the
+    database refused (a deadlock, a bad value, a cancelled query) is not one of them.
+    """
+    if isinstance(error, PoolTimeoutError):
+        return True
+    if not isinstance(error, DBAPIError):
+        return False
+    if error.connection_invalidated:
+        return True
+    if not isinstance(error.orig, psycopg.OperationalError):
+        return False
+    state = error.orig.sqlstate
+    return state is None or state.startswith(_SOURCE_FAILURE_STATES)
 
 
 def describe_statement(statement: str) -> str:
