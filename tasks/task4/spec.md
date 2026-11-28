@@ -42,8 +42,8 @@ Render) і не ходить по SSH: деплой ініціює Render. Мі�
 2. Conventional commits: хук і CI → `tests/ci/test_check_commits.py`, `docs/evidence/task4-commit-msg-hook-blocks.txt`.
 3. Образ стартує API, спершу мігрує; повторний старт нічого не змінює → job `Docker`,
    `docs/evidence/task4-container-start.txt`, `tests/integration/test_deploy_steps.py`.
-4. `/api/ready`: 503 до міграцій і без БД; 200 на head і коли БД новіша (стара версія під час blue-green)
-   → `test_deploy_steps.py`. `/api/version` → SHA коміту → `tests/test_version.py`, job `Docker`.
+4. `/api/ready`: 503 до міграцій і без БД; 200 на head і коли БД новіша (стара версія під час blue-green, вона ж
+   стартує після відкату — `migrate` пропускає upgrade) → `test_deploy_steps.py`. `/api/version` → SHA коміту → `tests/test_version.py`, job `Docker`.
 5. Індекси CONCURRENTLY, дані батчами, seed — окремі й ідемпотентні; `alembic check` не чіпає онлайн-індекси
    → `test_deploy_steps.py`.
 6. CD: `main` → стейдж після зелених перевірок; сервіс доступний з інтернету → `render.yaml`,

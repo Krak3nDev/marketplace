@@ -75,7 +75,7 @@ async def test_not_ready_until_migrated_and_migrating_twice_changes_nothing(data
 
 
 @pytest.mark.usefixtures("on_database")
-async def test_an_old_instance_stays_ready_when_a_newer_version_has_migrated(
+async def test_an_old_version_stays_ready_and_starts_when_a_newer_version_has_migrated(
     database: DbConfig, engine: AsyncEngine
 ) -> None:
     await asyncio.to_thread(cli.main, ["migrate"])
@@ -87,6 +87,13 @@ async def test_an_old_instance_stays_ready_when_a_newer_version_has_migrated(
             response = await client.get("/ready")
         assert response.status_code == 200
         assert response.json() == {"status": "ready", "schema": [UNKNOWN_REVISION], "note": "database is ahead"}
+
+        # a rollback / a restart of the old version: the start must not fail on a revision it does not know
+        await asyncio.to_thread(cli.main, ["migrate"])
+        async with engine.connect() as connection:
+            assert (await connection.execute(text("SELECT version_num FROM alembic_version"))).scalar_one() == (
+                UNKNOWN_REVISION
+            )
     finally:
         async with engine.begin() as connection:
             await connection.execute(text("UPDATE alembic_version SET version_num = :head"), {"head": head})

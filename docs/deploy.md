@@ -59,8 +59,20 @@ CI [`.github/workflows/code-quality.yaml`](../.github/workflows/code-quality.yam
   відновити: видалити БД у Dashboard → Blueprint → **Sync** (створить нову) → контейнер на старті сам накатить
   міграції → знову `seed`.
 - Один екземпляр, 512 MB; без бекапів БД. Для навчального стейджу цього достатньо; для prod — платний план.
+- Документація Render не каже окремо про free-план для zero-downtime перемикання, `maxShutdownDelaySeconds` і
+  `ipAllowList` бази — **перевірити на першому деплої** (цикл нижче; Settings → Health Check; Networking бази).
+
+## Відкат
+Render → сервіс → Events → попередній деплой → **Rollback** (або revert-коміт у `main` через PR). Схема назад не
+відкочується: старіший образ бачить БД «новішою», `marketplace migrate` пропускає upgrade з попередженням,
+`/api/ready` = 200, сервіс працює (тому кожна міграція сумісна з попередньою версією коду — `adr/0015`).
 
 ## Докази для здачі
+- Blue-green наживо: під час деплою PR-мерджу запустити й зберегти вивід — SHA змінюється один раз, без 5xx:
+  ```bash
+  while true; do printf '%s ' "$(date +%T)"; curl -s -o /dev/null -w '%{http_code} ' https://<service>.onrender.com/api/ready
+    curl -s https://<service>.onrender.com/api/version; echo; sleep 2; done
+  ```
 - `curl …/api/version` до й після мерджу PR: SHA змінився на новий коміт `main`.
 - Render → сервіс → Events: деплой того самого SHA, запущений після зелених перевірок, і його лог старту
   (міграції → `Uvicorn running`).
