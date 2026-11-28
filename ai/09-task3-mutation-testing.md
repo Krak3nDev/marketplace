@@ -1,9 +1,8 @@
 # 09 — Task 3: mutation testing
 
-## My prompts (verbatim)
-> давай делай логгер с business-process id для задания 2. и плюс делай мутационное тестирование. будет идти
+## My prompts (spelling corrected)
 
-> самое важное я считаю прикладная + доменная логика + некоторые адаптеры инфарструктурные. + auth
+> Самое важное, я считаю, — прикладная и доменная логика, плюс некоторые инфраструктурные адаптеры, плюс auth.
 
 ## Scope (from my answer)
 domain/ and application/ (whole), auth (`application/user`, `infrastructure/session_id_provider.py`,
