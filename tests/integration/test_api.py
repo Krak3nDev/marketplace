@@ -1,4 +1,3 @@
-import asyncio
 import json
 import os
 import re
@@ -27,10 +26,11 @@ from marketplace.domain.entities.order.order import DraftOrder, PaidOrder, Pendi
 from marketplace.domain.value_objects import Money
 from marketplace.infrastructure.persistence.order_repo import SQLOrderRepository
 from marketplace.infrastructure.persistence.product_repo import SQLProductRepository
-from marketplace.infrastructure.persistence.tables import base as tables_base
+from marketplace.infrastructure.persistence.tables.base import mapper_registry
 from marketplace.main.config import Config, load_config
 from marketplace.main.di.setup import setup_ioc_container
 from marketplace.main.web_entrypoint import create_app
+from tests.db import REPO_ROOT, alembic, ensure_docker_host
 from tests.integration.fake_payment_provider import FakePaymentProvider, notification, sign
 
 WEBHOOK_SECRET = "test-webhook-secret"
@@ -38,28 +38,7 @@ WEBHOOK_SECRET = "test-webhook-secret"
 # ---------- Containers & config ----------
 
 
-def _ensure_docker_host() -> None:
-    """Pick a reachable docker socket for testcontainers."""
-    os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
-    if os.environ.get("DOCKER_HOST"):
-        return
-    candidates = [
-        Path.home() / ".colima/default/docker.sock",  # macOS Colima (default here)
-        Path("/var/run/docker.sock"),  # linux / docker desktop
-        Path.home() / ".docker/run/docker.sock",  # docker desktop on mac
-        Path.home() / ".orbstack/run/docker.sock",  # OrbStack
-    ]
-    for sock in candidates:
-        if sock.exists():
-            os.environ["DOCKER_HOST"] = f"unix://{sock}"
-            return
-    raise RuntimeError(
-        "Docker daemon socket not found. Please set DOCKER_HOST explicitly, "
-        "e.g. export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock"
-    )
-
-
-_ensure_docker_host()
+ensure_docker_host()
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,8 +50,8 @@ class Database:
         return f"postgresql+psycopg://test:test@{self.host}:{self.port}/{dbname}"
 
 
-# host:port of an already running PostgreSQL (user/password "test", database "marketplace"); mutation testing
-# runs the suite once per mutant and must not start a container each time. Unset: a fresh testcontainer.
+# host:port of an already running and migrated PostgreSQL (user/password "test", database "marketplace"); mutation
+# testing runs the suite once per mutant and must not start a container each time. Unset: a fresh testcontainer.
 EXTERNAL_TEST_DB: Final = os.environ.get("MARKETPLACE_TEST_DB")
 
 
@@ -109,21 +88,12 @@ def container_factory(config: Config) -> AsyncContainer:
     return setup_ioc_container(config=config)
 
 
-@pytest_asyncio.fixture(scope="session", loop_scope="session", autouse=True)
-async def prepare_schema(container_factory: AsyncContainer) -> AsyncIterator[None]:
-    async with container_factory() as scope:
-        engine = await scope.get(AsyncEngine)
-    # wait for DB to be ready
-    for attempt in range(20):
-        try:
-            async with engine.begin() as conn:
-                await conn.run_sync(tables_base.mapper_registry.metadata.create_all)
-            break
-        except Exception:  # OperationalError etc.
-            if attempt == 19:
-                raise
-            await asyncio.sleep(0.5)
-    yield
+@pytest.fixture(scope="session", autouse=True)
+def prepare_schema(config: Config) -> None:
+    """The schema comes from the migrations (`alembic upgrade head`), as in a deployment, not from create_all."""
+    if EXTERNAL_TEST_DB:
+        return  # `make mutation` migrates the shared database once, before the first mutant
+    alembic("upgrade", "head", env=os.environ)
 
 
 @pytest.fixture(scope="session")
@@ -648,8 +618,6 @@ async def test_pay_and_fulfill_persist_payment_and_delivery(
 
 # ---------- audit bugs (each test failed before its fix) ----------
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-
 
 @pytest_asyncio.fixture(loop_scope="session")
 async def anon_client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
@@ -675,7 +643,7 @@ def test_alembic_upgrade_head_on_empty_database(postgres_container: Database, co
         conn.execute(text(f'CREATE DATABASE "{name}"'))
     admin.dispose()
     # upgrade an empty database, then `alembic check`: the tables in code must match the migrations
-    # (the other tests build the schema with create_all, so drift would go unnoticed)
+    # (the migrations build the schema the other tests use; `check` catches tables changed in code only)
     for command in (["upgrade", "head"], ["check"]):
         result = subprocess.run(
             [sys.executable, "-m", "alembic", *command],
@@ -1060,7 +1028,9 @@ async def _snapshot(container: AsyncContainer) -> Snapshot:
     snapshot: Snapshot = {}
     async with engine.connect() as conn:
         for table, key in TRACED_TABLES.items():
-            rows = (await conn.execute(text(f"SELECT *, ({key})::text AS _key FROM {table}"))).mappings()
+            # columns in the order the code declares them: a column added by a later migration sits last on disk
+            columns = ", ".join(column.name for column in mapper_registry.metadata.tables[table].columns)
+            rows = (await conn.execute(text(f"SELECT {columns}, ({key})::text AS _key FROM {table}"))).mappings()
             snapshot[table] = {str(row["_key"]): {k: v for k, v in row.items() if k != "_key"} for row in rows}
     return snapshot
 
