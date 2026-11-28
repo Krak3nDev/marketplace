@@ -40,6 +40,8 @@ required on `main`; commit messages checked by our own script in the hook and in
 ## Consequences
 - More runner minutes per push (8 jobs); free for a public repository.
 - `Commits` runs on pull requests only; on a push to `main` it is skipped, which GitHub and Render count as passed.
-- Old imported commits (`fix`, `Init users …`) are not conventional; they are already in `main` and never in a PR
-  range, so they are not checked and not rewritten.
+- Old imported commits (`fix`, `Init users …`) are not conventional; they are already in `main`, so no PR range
+  contains them. Two later, already published commits on the task branches break the rule (`bfb0984`: a 103-character
+  subject; `9f1d3fc`: a regular commit titled "Merge …"). History is not rewritten; they are listed in
+  `scripts/commit-exemptions.txt` with the reason, and the check reports them as exempted instead of failing.
 - A contributor without `make hooks` can still push a bad commit; CI is what stops it (`scripts/ci-break-demo.sh`).

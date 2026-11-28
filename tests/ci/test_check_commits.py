@@ -88,3 +88,16 @@ def test_the_hook_reads_the_subject_from_the_message_file(repo: Path) -> None:
     assert _run("--file", str(message), cwd=repo).returncode == 0
     message.write_text("wip\n", encoding="utf-8")
     assert _run("--file", str(message), cwd=repo).returncode == 1
+
+
+def test_an_exempted_commit_is_reported_but_not_counted(repo: Path, tmp_path: Path) -> None:
+    base = _git("rev-parse", "HEAD", cwd=repo)
+    _git("commit", "-q", "--allow-empty", "-m", "added stuff", cwd=repo)
+    bad = _git("rev-parse", "HEAD", cwd=repo)
+    listed = tmp_path / "exemptions.txt"
+    listed.write_text(f"# published, never rewritten\n{bad} subject written before the rule\n", encoding="utf-8")
+    result = _run("--range", f"{base}..HEAD", "--exemptions", str(listed), cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert f"exempted {bad[:7]}: subject written before the rule" in result.stdout
+    assert "(1 exempted, listed above)" in result.stdout
+    assert _run("--range", f"{base}..HEAD", "--exemptions", str(tmp_path / "none.txt"), cwd=repo).returncode == 1
