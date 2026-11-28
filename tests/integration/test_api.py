@@ -749,7 +749,7 @@ async def test_webhook_rejects_wrong_amount(
         await _sign_in(buyer, "amount")
         order_id = await _checkout(buyer, shop)  # 2 * 9.99 = 19.98
     resp = await provider.payment_succeeded(order_id, amount=amount)
-    assert resp.status_code == 409, resp.text
+    assert (resp.status_code, resp.json()["code"]) == (409, "DOMAIN_PAYMENT_AMOUNT_MISMATCH"), resp.text
     assert await _payment(container_factory, order_id) == UNPAID
 
 
@@ -771,10 +771,10 @@ async def test_webhook_is_idempotent_per_transaction(
 
     # one transaction cannot pay a second order, nor a second transaction the same order
     reused = await provider.payment_succeeded(other_order, amount="19.98", transaction_id=tx)
-    assert reused.status_code == 409, reused.text
+    assert (reused.status_code, reused.json()["code"]) == (409, "DOMAIN_TRANSACTION_REUSED"), reused.text
     assert await _payment(container_factory, other_order) == UNPAID
     again = await provider.payment_succeeded(order_id, amount="19.98", transaction_id=f"{tx}-second")
-    assert again.status_code == 409, again.text
+    assert (again.status_code, again.json()["code"]) == (409, "DOMAIN_ORDER_NOT_PAYABLE"), again.text
     assert await _payment(container_factory, order_id) == paid
 
 
@@ -789,8 +789,13 @@ async def test_webhook_for_unknown_order_or_malformed_body(provider: FakePayment
 # ---------- Only the order's seller fulfils; others' orders look missing ----------
 
 
-def _not_found(order_id: int) -> dict[str, str]:
-    return {"detail": f"order_id with ID {order_id} not found"}
+def _not_found(order_id: int) -> tuple[int, str, str]:
+    return (404, "DOMAIN_ORDER_NOT_FOUND", f"Order {order_id} not found")
+
+
+def _problem(resp: httpx.Response) -> tuple[int, str, str]:
+    body = resp.json()
+    return (resp.status_code, body["code"], body["detail"])
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -806,14 +811,14 @@ async def test_only_the_seller_of_the_order_fulfils(
 
         for stranger in (buyer, rival):
             resp = await stranger.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "FAKE"})
-            assert (resp.status_code, resp.json()) == (404, _not_found(order_id)), resp.text
+            assert _problem(resp) == _not_found(order_id), resp.text
         anon = await anonymous.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "FAKE"})
         assert anon.status_code == 401, anon.text
         shipped = "SELECT delivery_status FROM orders WHERE order_id = :order_id"
         assert await _oracle(container_factory, shipped, order_id=order_id) == "PENDING"
 
         missing = await seller.post("/orders/2000000000/fulfill", json={})
-        assert (missing.status_code, missing.json()) == (404, _not_found(2_000_000_000))
+        assert _problem(missing) == _not_found(2_000_000_000)
         assert (await seller.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "T"})).status_code == 204
 
 
@@ -824,9 +829,9 @@ async def test_others_cannot_cancel_an_order(app: FastAPI, container_factory: As
         await _sign_in(stranger, "stranger")
         order_id = await _checkout(owner, shop)
         resp = await stranger.post(f"/orders/{order_id}/cancel")
-        assert (resp.status_code, resp.json()) == (404, _not_found(order_id)), resp.text
+        assert _problem(resp) == _not_found(order_id), resp.text
         missing = await stranger.post("/orders/2000000000/cancel")
-        assert (missing.status_code, missing.json()) == (404, _not_found(2_000_000_000))
+        assert _problem(missing) == _not_found(2_000_000_000)
     assert await _payment(container_factory, order_id) == UNPAID
 
 
