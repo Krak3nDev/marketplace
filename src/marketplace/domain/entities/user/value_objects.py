@@ -14,9 +14,7 @@ class Phone:
     def __post_init__(self) -> None:
         normalized = self.value.strip()
         if not PHONE_PATTERN.match(normalized):
-            raise DomainError(
-                "Phone must contain 8-20 digits; optional leading +"
-            )
+            raise DomainError("Phone must contain 8-20 digits; optional leading +")
         object.__setattr__(self, "value", normalized)
 
     def __str__(self) -> str:

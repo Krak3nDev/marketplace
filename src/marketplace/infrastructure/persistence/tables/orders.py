@@ -110,8 +110,7 @@ mapper_registry.map_imperatively(
             OrderItem,
             cascade="all, delete-orphan",
             collection_class=list,
-            primaryjoin=orders_table.c.order_id
-            == order_items_table.c.order_id,
+            primaryjoin=orders_table.c.order_id == order_items_table.c.order_id,
         ),
     },
 )

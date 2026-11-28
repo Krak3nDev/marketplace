@@ -26,8 +26,7 @@ def _ensure_docker_host() -> None:
     if os.environ.get("DOCKER_HOST"):
         return
     candidates = [
-        Path.home()
-        / ".colima/default/docker.sock",  # macOS Colima (default here)
+        Path.home() / ".colima/default/docker.sock",  # macOS Colima (default here)
         Path("/var/run/docker.sock"),  # linux / docker desktop
         Path.home() / ".docker/run/docker.sock",  # docker desktop on mac
         Path.home() / ".orbstack/run/docker.sock",  # OrbStack
@@ -84,9 +83,7 @@ async def prepare_schema(container_factory: AsyncContainer) -> None:
     for attempt in range(20):
         try:
             async with engine.begin() as conn:
-                await conn.run_sync(
-                    tables_base.mapper_registry.metadata.create_all
-                )
+                await conn.run_sync(tables_base.mapper_registry.metadata.create_all)
             break
         except Exception:  # OperationalError etc.
             if attempt == 19:
@@ -102,9 +99,7 @@ def app(container_factory: AsyncContainer) -> FastAPI:
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
 async def http_client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     transport = ASGITransport(app=app)
-    async with httpx.AsyncClient(
-        transport=transport, base_url="http://testserver/api"
-    ) as client:
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver/api") as client:
         yield client
 
 
@@ -123,9 +118,7 @@ async def register_user(client: httpx.AsyncClient, email: str) -> int:
 
 
 async def login(client: httpx.AsyncClient, email: str, password: str) -> None:
-    resp = await client.post(
-        "/auth/login", json={"email": email, "password": password}
-    )
+    resp = await client.post("/auth/login", json={"email": email, "password": password})
     assert resp.status_code == 200, resp.text
 
 

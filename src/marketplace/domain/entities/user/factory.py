@@ -17,12 +17,8 @@ from marketplace.domain.exceptions import DomainError
 class CreateUserRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    first_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, max_length=30)
-    ]
-    last_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, max_length=30)
-    ]
+    first_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
+    last_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
     email: EmailStr
     password: Annotated[
         str,
@@ -54,9 +50,7 @@ class UserFactory:
         self._transaction_manager = transaction_manager
 
     async def create(self, data: CreateUserRequest) -> User:
-        is_email_unique = await self._user_repository.is_email_unique(
-            data.email
-        )
+        is_email_unique = await self._user_repository.is_email_unique(data.email)
 
         if not is_email_unique:
             raise DomainError("Email already exists")

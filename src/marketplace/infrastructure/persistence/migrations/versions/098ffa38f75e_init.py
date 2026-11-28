@@ -61,9 +61,7 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("session_id", name=op.f("pk_sessions")),
     )
-    op.create_index(
-        op.f("ix_sessions_user_id"), "sessions", ["user_id"], unique=False
-    )
+    op.create_index(op.f("ix_sessions_user_id"), "sessions", ["user_id"], unique=False)
     # ### end Alembic commands ###
 
 

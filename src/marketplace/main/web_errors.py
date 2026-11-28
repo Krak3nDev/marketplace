@@ -9,21 +9,15 @@ from marketplace.domain.exceptions import (
 )
 
 
-async def business_logic_error_handler(
-    request: Request, exception: Exception
-) -> ORJSONResponse:
+async def business_logic_error_handler(request: Request, exception: Exception) -> ORJSONResponse:
     return ORJSONResponse(status_code=409, content={"detail": str(exception)})
 
 
-async def resource_not_found(
-    request: Request, exception: Exception
-) -> ORJSONResponse:
+async def resource_not_found(request: Request, exception: Exception) -> ORJSONResponse:
     return ORJSONResponse(status_code=404, content={"detail": str(exception)})
 
 
-async def validation_exception_handler(
-    request: Request, exception: Exception
-) -> ORJSONResponse:
+async def validation_exception_handler(request: Request, exception: Exception) -> ORJSONResponse:
     return ORJSONResponse(status_code=400, content={"detail": str(exception)})
 
 

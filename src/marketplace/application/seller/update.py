@@ -27,9 +27,7 @@ class UpdateSeller:
         self._tr_manager = tr_manager
 
     async def __call__(self, data: UpdateSellerRequest) -> None:
-        seller = await self._seller_repository.by_identity(
-            Identity(_value=data.seller_id)
-        )
+        seller = await self._seller_repository.by_identity(Identity(_value=data.seller_id))
 
         if seller is None:
             raise EntityNotFound(

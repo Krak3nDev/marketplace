@@ -19,11 +19,7 @@ class SQLOrderRepository(Repository[Order], OrderRepository):
 
     async def by_identity(self, order_id: Identity) -> Order | None:
         items_attr = cast(QueryableAttribute[Any], Order.items)
-        stmt = (
-            select(self.model)
-            .options(selectinload(items_attr))
-            .where(orders_table.c.order_id == order_id.value)
-        )
+        stmt = select(self.model).options(selectinload(items_attr)).where(orders_table.c.order_id == order_id.value)
         result = await self._session.scalars(stmt)
         return result.first()
 

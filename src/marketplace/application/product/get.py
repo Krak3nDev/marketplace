@@ -16,9 +16,7 @@ class GetProduct:
         self._product_repository = product_repository
 
     async def __call__(self, data: GetProductRequest) -> Product:
-        product = await self._product_repository.by_identity(
-            Identity(_value=data.product_id)
-        )
+        product = await self._product_repository.by_identity(Identity(_value=data.product_id))
 
         if product is None:
             raise EntityNotFound(

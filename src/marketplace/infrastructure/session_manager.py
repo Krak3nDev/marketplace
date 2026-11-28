@@ -87,9 +87,7 @@ class FastAPISessionManager:
             max_age=session_cookie.max_age,
         )
 
-    async def invalidate_session(
-        self, request: Request, response: Response
-    ) -> None:
+    async def invalidate_session(self, request: Request, response: Response) -> None:
         session_id = request.cookies.get("session_id")
 
         if not session_id:

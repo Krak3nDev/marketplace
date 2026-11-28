@@ -93,9 +93,7 @@ class UserProvider(Provider):
     factory = provide(scope=Scope.REQUEST, source=UserFactory)
     register = provide(scope=Scope.REQUEST, source=RegisterUserCommand)
     auther = provide(scope=Scope.REQUEST, source=Auther)
-    http_identity_provider = provide(
-        source=HTTPIdentityProvider, provides=IdProvider, scope=Scope.REQUEST
-    )
+    http_identity_provider = provide(source=HTTPIdentityProvider, provides=IdProvider, scope=Scope.REQUEST)
     session_id_getter = provide(
         source=FastAPISessionIDGetter,
         provides=SessionIDGetter,
@@ -103,12 +101,8 @@ class UserProvider(Provider):
     )
     session_repo = provide(source=SQLSessionRepository, scope=Scope.REQUEST)
 
-    http_session_manager = provide(
-        source=HTTPSessionManager, scope=Scope.REQUEST
-    )
-    fastapi_session_manager = provide(
-        source=FastAPISessionManager, scope=Scope.REQUEST
-    )
+    http_session_manager = provide(source=HTTPSessionManager, scope=Scope.REQUEST)
+    fastapi_session_manager = provide(source=FastAPISessionManager, scope=Scope.REQUEST)
 
 
 class DbProvider(Provider):
@@ -117,15 +111,11 @@ class DbProvider(Provider):
         return create_engine(db_config)
 
     @provide(scope=Scope.APP)
-    async def session_pool(
-        self, engine: AsyncEngine
-    ) -> async_sessionmaker[AsyncSession]:
+    async def session_pool(self, engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
         return create_session_pool(engine)
 
     @provide(scope=Scope.REQUEST)
-    async def session(
-        self, session_factory: async_sessionmaker[AsyncSession]
-    ) -> AsyncIterable[AsyncSession]:
+    async def session(self, session_factory: async_sessionmaker[AsyncSession]) -> AsyncIterable[AsyncSession]:
         async with session_factory() as session:
             yield session
 
@@ -185,9 +175,5 @@ class OrderProvider(Provider):
     fulfill_order = provide(scope=Scope.REQUEST, source=FulfillOrderCommand)
     cancel_order = provide(scope=Scope.REQUEST, source=CancelOrderCommand)
     user_orders_query = provide(scope=Scope.REQUEST, source=UserOrdersQuery)
-    status_stats_query = provide(
-        scope=Scope.REQUEST, source=OrderStatusStatsQuery
-    )
-    daily_revenue_query = provide(
-        scope=Scope.REQUEST, source=DailyRevenueQuery
-    )
+    status_stats_query = provide(scope=Scope.REQUEST, source=OrderStatusStatsQuery)
+    daily_revenue_query = provide(scope=Scope.REQUEST, source=DailyRevenueQuery)

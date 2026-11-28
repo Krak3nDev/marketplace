@@ -34,9 +34,7 @@ class SellerFactory:
                 value=data.user_id.value,
             )
 
-        is_user_identity_unique = (
-            self._seller_repository.is_user_identity_unique(data.user_id)
-        )
+        is_user_identity_unique = self._seller_repository.is_user_identity_unique(data.user_id)
 
         if not is_user_identity_unique:
             raise DomainError("This user already is seller")

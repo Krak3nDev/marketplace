@@ -6,20 +6,14 @@ from sqlalchemy import URL
 
 
 @overload
-def parse_comma_separated_values(
-    env_value: str, cast_to_int: Literal[True]
-) -> list[int]: ...
+def parse_comma_separated_values(env_value: str, cast_to_int: Literal[True]) -> list[int]: ...
 
 
 @overload
-def parse_comma_separated_values(
-    env_value: str, cast_to_int: Literal[False]
-) -> list[str]: ...
+def parse_comma_separated_values(env_value: str, cast_to_int: Literal[False]) -> list[str]: ...
 
 
-def parse_comma_separated_values(
-    env_value: str, cast_to_int: bool
-) -> list[int] | list[str]:
+def parse_comma_separated_values(env_value: str, cast_to_int: bool) -> list[int] | list[str]:
     items = env_value.split(",")
     if cast_to_int:
         return [int(x) for x in items]
