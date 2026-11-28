@@ -23,6 +23,7 @@ class Cookie:
 class Sessions:
     rows: dict[str, Session] = field(default_factory=dict)
     lookups: list[str] = field(default_factory=list)
+    saved: list[str] = field(default_factory=list)
 
     async def by_id(self, session_id: str) -> Session | None:
         self.lookups.append(session_id)
@@ -30,6 +31,9 @@ class Sessions:
 
     def add(self, session: Session) -> None:
         self.rows[session.session_id] = session
+
+    async def save_expiry(self, session: Session) -> None:
+        self.saved.append(session.session_id)
 
 
 def _session(*, opened: datetime, revoked: bool = False) -> Session:
@@ -47,6 +51,7 @@ async def test_a_live_session_is_extended_and_read_once_per_request() -> None:
     assert await provider.get_current_user_id() == 7
     assert await provider.get_current_user_id() == 7
     assert sessions.lookups == [session.session_id]
+    assert sessions.saved == [session.session_id]  # the sliding expiry is written, once
     assert session.expires_at > datetime.now(UTC) + SESSION_TTL - timedelta(minutes=1)
 
 
