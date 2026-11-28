@@ -42,12 +42,13 @@ class HashingConfig:
 
     A hash holds a CPU for ~0.2 s, so more hashes at once than the instance has CPUs only makes each one slower;
     the rest wait without blocking the event loop. PASSWORD_HASHING_THREADS sets threads and hashes at once
-    (the instance's CPU count; tasks/task5/audit.md measured 1 and 2 on a 1-CPU container).
+    (the instance's CPU count). Default 1: on a 1-CPU container two threads got it throttled ~21 s a minute and
+    p95 57.7 ms, one thread ~3 s and p95 16.8 ms (docs/evidence/task5/after, after-threads-1).
     """
 
     bcrypt_rounds: int = 12
-    threads: int = 2
-    max_concurrent: int = 2
+    threads: int = 1
+    max_concurrent: int = 1
 
     @classmethod
     def from_env(cls) -> "HashingConfig":

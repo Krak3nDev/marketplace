@@ -121,7 +121,7 @@ async def test_other_requests_are_served_while_a_login_is_hashing() -> None:
     assert catalog_seconds < 0.5
 
 
-@pytest.mark.parametrize(("value", "threads"), [("", 2), ("1", 1), (" 4 ", 4)])
+@pytest.mark.parametrize(("value", "threads"), [("", 1), ("2", 2), (" 4 ", 4)])
 def test_hashing_threads_come_from_the_environment(monkeypatch: pytest.MonkeyPatch, value: str, threads: int) -> None:
     monkeypatch.setenv(HASHING_THREADS_ENV, value)
     assert HashingConfig.from_env() == HashingConfig(threads=threads, max_concurrent=threads)
