@@ -1,0 +1,42 @@
+# 0014 — Staging on Render: Docker web service + Render Postgres, deployed after CI passes
+
+- **Status:** accepted
+- **Date:** 2026-11-28
+
+## Context
+Task 4: a commit on `main` is deployed to a staging reachable from the internet; the CI runner gets no access to the
+staging/prod database and there is no SSH from GitHub Actions; the new version gets no traffic until it is ready.
+I asked: «Что нам подойдёт, и говорил ли преподаватель, где это можно взять?» (`ai/10-task4-ci-cd.md`). The AI
+checked the assignment texts, the course intro, the announcements and the teacher's showcase repository: no provider
+is named.
+
+## Decision Drivers
+- Free, and no payment card: a student account.
+- Builds the existing `Dockerfile` from the repository; managed PostgreSQL next to it.
+- Pull model: the platform watches the repository and deploys only after the GitHub checks pass, so CI holds no
+  deploy credentials and never sees the database.
+- Zero-downtime switch driven by a health check path (the readiness probe).
+
+## Considered Options
+- **Google Cloud Run + Neon Postgres** — pros: real blue-green with traffic split, generous free tiers, Neon does not
+  expire. Cons: Cloud Run needs a billing account with a card; the deploy is pushed from Actions with a service
+  account key (CI holds a deploy credential); two providers to set up.
+- **Fly.io (+ Fly Postgres)** — pros: Docker-native, `release_command` for migrations. Cons: a payment card is
+  required even for the free allowance; deploy is `flyctl deploy` from Actions with an API token.
+- **Render (free web service + free Postgres)** — pros: no card; Blueprint `render.yaml` in the repository;
+  `autoDeployTrigger: checksPass`; `healthCheckPath` keeps the old instance serving until the new one answers 2xx;
+  internal DB URL injected as `DATABASE_URL`. Cons: free Postgres expires 30 days after creation; the service sleeps
+  after 15 min idle (cold start up to ~1 min); one instance; no Shell, one-off jobs or `preDeployCommand` on free.
+
+## Decision
+Render: `render.yaml` with a Docker web service on `main` (`autoDeployTrigger: checksPass`,
+`healthCheckPath: /api/ready`) and a free Postgres closed to the internet. Steps for the account — `docs/deploy.md`.
+
+## Consequences
+- CD depends on CI: a red check on `main` means no deploy (the old version keeps running).
+- The database must be recreated every 30 days (Blueprint sync, migrations run on start, `seed` again); staging data
+  is disposable.
+- `seed`, `create-indexes`, `update-data` are run by hand from the student's machine with the same image (free plan:
+  no jobs/shell); never from CI.
+- Revisit for prod: a paid instance (no sleep, `preDeployCommand`, more than one instance) or Cloud Run if a billing
+  account becomes available.

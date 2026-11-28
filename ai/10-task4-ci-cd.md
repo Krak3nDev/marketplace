@@ -1,0 +1,31 @@
+# 10 — Task 4: CI/CD and deployment
+
+## My prompts (lightly edited)
+
+## My answers to the AI's questions
+- **Hosting** (on where to host staging): «Что нам подойдёт, и говорил ли преподаватель, где это можно
+  взять?» — AI checked the assignment texts, the course intro, the announcements and the teacher's showcase repository:
+  no provider is named. It compared Render, Cloud Run + Neon and Fly.io (the last two need a payment card) and
+  recommended Render — `adr/0014`.
+- **Repository visibility** (free-plan branch protection needs a public repository): «Сделать публичным».
+
+## Spec
+`tasks/task4/spec.md` — from the assignment text, as I said above; my words are quoted in its «Намір».
+
+## How the AI worked
+- Separate session (git worktree, branch `task4/ci-cd` on top of Task 3), in parallel with Tasks 2 and 3; a critic
+  session checks the result against the assignment and the DoD.
+- Checked the hosting's facts in its docs before writing `render.yaml` (`autoDeployTrigger: checksPass`,
+  `healthCheckPath`, free-plan limits: no Shell / jobs / `preDeployCommand`, DB expires after 30 days) and validated the
+  Blueprint against Render's JSON schema.
+- Found that the image did not start the API at all (`CMD ["marketplace"]` printed "Hello from marketplace!") and that
+  `alembic.ini` is not in the image, so migrations are configured in code.
+- Found a blue-green trap before writing `/ready`: "ready only at this version's head" would turn the old instance
+  unhealthy the moment the new one migrates; ready = at head or database ahead (`adr/0015`).
+- Ran the image against PostgreSQL (first start migrates, a restart does nothing, DB stopped → `/api/ready` 503) —
+  `docs/evidence/task4-container-start.txt`; dry-ran the break-demo branches locally —
+  `docs/evidence/task4-ci-break-demo.txt`.
+
+## Not done here (needs my accounts)
+- Creating the Render account and applying the Blueprint (`docs/deploy.md`), branch protection on `main`, pushing the
+  break-demo branches and opening their PRs; `DEFENSE.md` (mine).
