@@ -1,12 +1,9 @@
-from abc import abstractmethod
 from typing import Protocol
 
-from marketplace.domain.entities.user.user import User
+__all__ = ["IdProvider"]
 
 
 class IdProvider(Protocol):
-    @abstractmethod
-    async def get_current_user_id(self) -> int: ...
-
-    @abstractmethod
-    async def get_user(self) -> User: ...
+    async def get_current_user_id(self) -> int:
+        """The signed-in user's id; raises UnauthenticatedException (401) when there is no live session."""
+        ...

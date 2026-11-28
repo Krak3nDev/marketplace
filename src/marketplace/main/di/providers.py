@@ -31,16 +31,17 @@ from marketplace.application.seller.create import CreateSeller
 from marketplace.application.seller.get import GetSeller
 from marketplace.application.seller.list import ListSellers
 from marketplace.application.seller.update import UpdateSeller
+from marketplace.application.user.log_in import LogInCommand
+from marketplace.application.user.log_out import LogOutCommand
 from marketplace.application.user.register import RegisterUserCommand
 from marketplace.domain.entities.category.repository import CategoryRepository
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.entities.product.repository import ProductRepository
 from marketplace.domain.entities.seller.factory import SellerFactory
 from marketplace.domain.entities.seller.repository import SellerRepository
-from marketplace.domain.entities.user.factory import UserFactory
+from marketplace.domain.entities.session_repository import SessionRepository
 from marketplace.domain.entities.user.hasher import PasswordHasher
 from marketplace.domain.entities.user.repository import UserRepository
-from marketplace.infrastructure.auth import Auther
 from marketplace.infrastructure.hasher import Hasher
 from marketplace.infrastructure.persistence.category_repo import (
     SQLCategoryRepository,
@@ -70,10 +71,6 @@ from marketplace.infrastructure.session_id_provider import (
     HTTPIdentityProvider,
     SessionIDGetter,
 )
-from marketplace.infrastructure.session_manager import (
-    FastAPISessionManager,
-    HTTPSessionManager,
-)
 from marketplace.main.config import DbConfig
 
 
@@ -83,24 +80,17 @@ class UserProvider(Provider):
         source=SQLUserRepository,
         provides=AnyOf[UserRepository, SQLUserRepository],
     )
-    hasher = provide(
-        scope=Scope.APP,
-        source=Hasher,
-        provides=PasswordHasher,
-    )
-    factory = provide(scope=Scope.REQUEST, source=UserFactory)
+    hasher = provide(scope=Scope.APP, source=Hasher, provides=PasswordHasher)
     register = provide(scope=Scope.REQUEST, source=RegisterUserCommand)
-    auther = provide(scope=Scope.REQUEST, source=Auther)
+    log_in = provide(scope=Scope.REQUEST, source=LogInCommand)
+    log_out = provide(scope=Scope.REQUEST, source=LogOutCommand)
     http_identity_provider = provide(source=HTTPIdentityProvider, provides=IdProvider, scope=Scope.REQUEST)
-    session_id_getter = provide(
-        source=FastAPISessionIDGetter,
-        provides=SessionIDGetter,
+    session_id_getter = provide(source=FastAPISessionIDGetter, provides=SessionIDGetter, scope=Scope.REQUEST)
+    session_repo = provide(
         scope=Scope.REQUEST,
+        source=SQLSessionRepository,
+        provides=AnyOf[SessionRepository, SQLSessionRepository],
     )
-    session_repo = provide(source=SQLSessionRepository, scope=Scope.REQUEST)
-
-    http_session_manager = provide(source=HTTPSessionManager, scope=Scope.REQUEST)
-    fastapi_session_manager = provide(source=FastAPISessionManager, scope=Scope.REQUEST)
 
 
 class DbProvider(Provider):

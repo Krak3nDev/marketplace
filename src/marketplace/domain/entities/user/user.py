@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from marketplace.domain.entities.user.value_objects import PasswordHash
 from marketplace.domain.value_objects import Email, PersonName, Phone
 
 
@@ -10,7 +11,7 @@ class User:
     first_name: PersonName
     last_name: PersonName
     email: Email
-    hashed_password: str
+    hashed_password: PasswordHash
     phone: Phone
     registered_at: datetime
 

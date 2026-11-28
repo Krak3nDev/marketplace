@@ -10,6 +10,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import composite
 
 from marketplace.domain.entities.user.user import User
+from marketplace.domain.entities.user.value_objects import PasswordHash
 from marketplace.domain.value_objects import (
     EMAIL_MAX_LENGTH,
     NAME_MAX_LENGTH,
@@ -29,7 +30,7 @@ users_table = Table(
     Column("first_name", String(length=NAME_MAX_LENGTH), nullable=False, key="first_name_value"),
     Column("last_name", String(length=NAME_MAX_LENGTH), nullable=False, key="last_name_value"),
     Column("email", String(length=EMAIL_MAX_LENGTH), nullable=False, unique=True, key="email_value"),
-    Column("hashed_password", String(HASHED_PASSWORD_LENGTH), nullable=False),
+    Column("hashed_password", String(HASHED_PASSWORD_LENGTH), nullable=False, key="hashed_password_value"),
     Column(
         "phone",
         String(length=PHONE_MAX_LENGTH),
@@ -53,7 +54,7 @@ mapper_registry.map_imperatively(
         "first_name": composite(PersonName, users_table.c.first_name_value),
         "last_name": composite(PersonName, users_table.c.last_name_value),
         "email": composite(Email, users_table.c.email_value),
-        "hashed_password": users_table.c.hashed_password,
+        "hashed_password": composite(PasswordHash, users_table.c.hashed_password_value),
         "phone": composite(Phone, users_table.c.phone_value),
         "registered_at": users_table.c.registered_at,
     },

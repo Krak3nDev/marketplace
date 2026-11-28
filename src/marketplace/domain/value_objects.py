@@ -2,7 +2,8 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
-from marketplace.domain.exceptions import InvalidValue
+from marketplace.common.error_codes import ErrorCode
+from marketplace.common.exceptions import InvalidValue
 
 __all__ = [
     "EMAIL_MAX_LENGTH",
@@ -31,9 +32,11 @@ class Email:
     def __post_init__(self) -> None:
         trimmed = self.value.strip()
         if len(trimmed) > EMAIL_MAX_LENGTH:
-            raise InvalidValue(f"Email must be at most {EMAIL_MAX_LENGTH} characters")
+            raise InvalidValue(
+                code=ErrorCode.DOMAIN_EMAIL_INVALID, message=f"Email must be at most {EMAIL_MAX_LENGTH} characters"
+            )
         if not EMAIL_PATTERN.match(trimmed):
-            raise InvalidValue("Email must look like name@domain.tld")
+            raise InvalidValue(code=ErrorCode.DOMAIN_EMAIL_INVALID, message="Email must look like name@domain.tld")
         local, domain = trimmed.rsplit("@", 1)
         object.__setattr__(self, "value", f"{local}@{domain.lower()}")
 
@@ -50,9 +53,11 @@ class PersonName:
     def __post_init__(self) -> None:
         trimmed = self.value.strip()
         if not trimmed:
-            raise InvalidValue("Name must not be empty")
+            raise InvalidValue(code=ErrorCode.DOMAIN_NAME_INVALID, message="Name must not be empty")
         if len(trimmed) > NAME_MAX_LENGTH:
-            raise InvalidValue(f"Name must be at most {NAME_MAX_LENGTH} characters")
+            raise InvalidValue(
+                code=ErrorCode.DOMAIN_NAME_INVALID, message=f"Name must be at most {NAME_MAX_LENGTH} characters"
+            )
         object.__setattr__(self, "value", trimmed)
 
     def __str__(self) -> str:
@@ -68,7 +73,9 @@ class Phone:
     def __post_init__(self) -> None:
         trimmed = self.value.strip()
         if not PHONE_PATTERN.match(trimmed):
-            raise InvalidValue("Phone must contain 8-20 digits; optional leading +")
+            raise InvalidValue(
+                code=ErrorCode.DOMAIN_PHONE_INVALID, message="Phone must contain 8-20 digits; optional leading +"
+            )
         object.__setattr__(self, "value", trimmed)
 
     def __str__(self) -> str:

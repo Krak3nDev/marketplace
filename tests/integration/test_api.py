@@ -449,3 +449,21 @@ def test_alembic_upgrade_head_on_empty_database(postgres_container: PostgresCont
         check=False,
     )
     assert result.returncode == 0, result.stderr[-3000:]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_login_failures_are_one_401_and_email_taken_is_409(
+    anon_client: httpx.AsyncClient, http_client: httpx.AsyncClient
+) -> None:
+    email = _unique_email("creds")
+    await register_user(http_client, email)
+    wrong_password = await anon_client.post("/auth/login", json={"email": email, "password": "wrong-password"})
+    unknown_email = await anon_client.post(
+        "/auth/login", json={"email": _unique_email("ghost"), "password": "supersecret"}
+    )
+    for resp in (wrong_password, unknown_email):  # unknown email used to be a 500
+        assert resp.status_code == 401, resp.text
+        assert resp.json()["code"] == "APP_INVALID_CREDENTIALS"
+    taken = await anon_client.post("/users/", json={**VALID_USER, "email": email})
+    assert taken.status_code == 409, taken.text
+    assert taken.json()["code"] == "DOMAIN_EMAIL_TAKEN"
