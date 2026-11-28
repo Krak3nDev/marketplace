@@ -50,6 +50,9 @@ class LogInCommand:
 
     async def execute(self, *, request: LogInRequest) -> LoggedIn | InvalidCredentials:
         user = await self._users.by_email(request.email)
+        # end the read before the ~0.2 s hash: an open transaction keeps a pooled connection idle all that time
+        # (at 3x the load, 20 of 20 were "idle in transaction" and every other request timed out in the pool)
+        await self._transaction_manager.commit()
         if user is None or not await self._hasher.verify(request.password, user.hashed_password):
             return InvalidCredentials()
         session = Session.open(

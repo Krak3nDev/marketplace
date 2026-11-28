@@ -39,13 +39,15 @@ class RegisterUserCommand:
         self._transaction_manager = transaction_manager
 
     async def execute(self, *, request: RegisterUserRequest) -> Registered | EmailTaken:
+        # hashed before the first query: no pooled connection waits idle in a transaction during the ~0.2 s hash
+        hashed_password = await self._hasher.hash(request.password)
         if not await self._users.is_email_unique(request.email):
             return EmailTaken(email=request.email)
         user = User(
             first_name=request.first_name,
             last_name=request.last_name,
             email=request.email,
-            hashed_password=await self._hasher.hash(request.password),
+            hashed_password=hashed_password,
             phone=request.phone,
             registered_at=datetime.now(UTC),
         )
