@@ -1,5 +1,6 @@
 """The shipped logging.json tags every physical line, also of a multi-line record (a traceback uvicorn logs)."""
 
+import contextvars
 import logging
 
 from asgi_correlation_id import correlation_id
@@ -27,5 +28,6 @@ def test_every_physical_line_of_a_record_carries_the_business_process_id() -> No
 
 def test_a_line_outside_any_request_says_so() -> None:
     with shipped_log_output() as output:
-        logging.getLogger("uvicorn.error").info("Started server process")
+        # a fresh context, as uvicorn's own server code has: no business process set in it
+        contextvars.Context().run(logging.getLogger("uvicorn.error").info, "Started server process")
     assert formatted_lines(output)[0].count("[bp=-]") == 1
