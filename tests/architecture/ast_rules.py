@@ -26,6 +26,9 @@ ending in `Command`. Rules:
    never each other or `main`; `main` (the composition root) may import anything.
 10. No SQL outside the storage: `domain/`, `common/` and `presentation/` (the routes) import neither SQLAlchemy nor
     the driver; with rules 1 and 9, SQL lives only in `infrastructure/` and the `*Query` modules.
+11. A library under `packages/` (Task 5, adr/0019) imports nothing from `marketplace`, and its base modules know no
+    implementation: they import only the standard library and the library itself; a third-party package (an
+    algorithm such as bcrypt) only in the adapter modules listed in LIBRARY_ADAPTERS.
 
 Modeled on Krak3nDev/ad-product backend/tests/architecture/ast_rules.py.
 """
@@ -446,6 +449,46 @@ def sql_free_layer_violations(*, source: str, path: str) -> list[Violation]:
         for package in SQL_PACKAGES
         if _imports_from(node, package=package)
     ]
+
+
+# ---------- rule 11: a library knows neither the application nor, in its base, its implementations ----------
+
+LIBRARIES_ROOT: Final = Path(__file__).resolve().parents[2] / "packages"
+# library import name -> the modules that may import a third-party implementation
+LIBRARY_ADAPTERS: Final = {"password_hashing": frozenset({"bcrypt_algorithm.py"})}
+
+
+def library_files() -> Iterator[tuple[str, str, Path]]:
+    """(library, path inside the library, file) of every module of every library in packages/*/src."""
+    for package_dir in sorted(LIBRARIES_ROOT.glob("*/src/*")):
+        if package_dir.is_dir():
+            for path in sorted(package_dir.rglob("*.py")):
+                yield package_dir.name, path.relative_to(package_dir).as_posix(), path
+
+
+def library_import_violations(*, source: str, path: str, library: str) -> list[Violation]:
+    adapters = LIBRARY_ADAPTERS.get(library, frozenset())
+    violations: list[Violation] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ImportFrom):
+            modules = [] if node.level else [node.module or ""]
+        elif isinstance(node, ast.Import):
+            modules = [alias.name for alias in node.names]
+        else:
+            continue
+        for module in modules:
+            top = module.split(".")[0]
+            if top == PACKAGE:
+                violations.append(Violation(f"{library}/{path}", node.lineno, f"imports the application: {module}"))
+            elif top != library and top not in sys.stdlib_module_names and path not in adapters:
+                violations.append(
+                    Violation(
+                        f"{library}/{path}",
+                        node.lineno,
+                        f"base module imports {module}: implementations belong to the adapter modules",
+                    )
+                )
+    return violations
 
 
 # ---------- helpers ----------
