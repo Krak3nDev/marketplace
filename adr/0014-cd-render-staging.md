@@ -19,8 +19,8 @@ is named.
 
 ## Considered Options
 - **Google Cloud Run + Neon Postgres** — pros: real blue-green with traffic split, generous free tiers, Neon does not
-  expire. Cons: Cloud Run needs a billing account with a card; the deploy is pushed from Actions with a service
-  account key (CI holds a deploy credential); two providers to set up.
+  expire, deploy from the repository via Cloud Build triggers. Cons: Cloud Run needs a billing account with a card
+  for the free tier; two providers and two accounts to set up.
 - **Fly.io (+ Fly Postgres)** — pros: Docker-native, `release_command` for migrations. Cons: a payment card is
   required even for the free allowance; deploy is `flyctl deploy` from Actions with an API token.
 - **Render (free web service + free Postgres)** — pros: no card; Blueprint `render.yaml` in the repository;
