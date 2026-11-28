@@ -14,7 +14,7 @@ name is the required status check on `main`.
 | Architecture | `Architecture` | `uv run pytest tests/architecture` (`make arch`) | the AST rules below |
 | Smoke | (in `Tests`) | `uv run pytest tests/test_smoke.py` | the app not assembling or an endpoint not routed |
 | Build | `Build` | `uv build` | a package that does not build |
-| Tests | `Tests` | `uv run pytest` (`make check`) | unit, integration (PostgreSQL in Docker), migration (`alembic upgrade head` + `alembic check`), deploy steps, data-change trace |
+| Tests | `Tests` | `uv run pytest` (`make check`; in CI without `tests/architecture`, which has its own job) | unit, integration (PostgreSQL in Docker), migration (`alembic upgrade head` + `alembic check`), deploy steps, data-change trace |
 | Image | `Docker` | `docker build` + run against an empty PostgreSQL (`make image`) | an image that does not build, migrate, reach `/api/ready` or report this commit at `/api/version` |
 | Commits | `Commits` (PRs) | `python3 scripts/check_commits.py` (`make commits`; hook: `--file`) | a commit subject that is not `type(scope): description` (Conventional Commits) |
 

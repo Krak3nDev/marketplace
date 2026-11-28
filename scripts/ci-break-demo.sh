@@ -41,25 +41,27 @@ make_case() {
     echo "FAIL  $branch: '$check' passed locally, the violation is not caught" >&2
     exit 1
   fi
-  # one violation per branch: every other fast gate must stay green
+  # one violation per branch: every other gate (but Docker, which CI builds) must stay green
   local gate
-  for gate in "${FAST_GATES[@]}"; do
+  for gate in "${OTHER_GATES[@]}"; do
     [[ "$gate" == "$check" ]] && continue
     if ! bash -c "$gate" >/dev/null 2>&1; then
       echo "FAIL  $branch: '$gate' fails too; the branch must break one gate only" >&2
       exit 1
     fi
   done
-  echo "ok    $branch  ->  red: $job  (locally: '$check' fails, the other fast gates pass)"
+  echo "ok    $branch  ->  red: $job  (locally: '$check' fails, the other gates pass)"
   BRANCHES+=("$branch|$job")
 }
 
-FAST_GATES=(
+TESTS_GATE="uv run pytest -q --ignore=tests/architecture"  # the Tests job (PostgreSQL via testcontainers)
+OTHER_GATES=(
   "uv run ruff format --check ."
   "uv run ruff check ."
   "uv run mypy src tests"
   "uv run pytest -q tests/architecture"
   "python3 scripts/check_commits.py --range origin/$BASE..HEAD"
+  "$TESTS_GATE"
 )
 
 write() { mkdir -p "$(dirname "$1")"; printf '%s\n' "$2" >"$1"; }
@@ -78,7 +80,7 @@ make_case architecture Architecture "feat: demo of presentation importing infras
   write src/marketplace/presentation/web/ci_demo.py $'from marketplace.infrastructure.config import DbConfig\n\n__all__ = ["DbConfig"]'
 
 make_case tests Tests "fix(config): demo of a regression a test catches" \
-  "uv run pytest -q tests/infrastructure/test_db_config.py" -- \
+  "$TESTS_GATE" -- \
   sed -i.bak 's/port=url.port or 5432,/port=url.port or 5433,/' src/marketplace/infrastructure/config.py
 rm -f src/marketplace/infrastructure/config.py.bak
 

@@ -77,8 +77,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/python-env
+      # tests/architecture is its own job: one violation, one red check
       - name: pytest (unit + integration; PostgreSQL via testcontainers on the runner's Docker)
-        run: uv run pytest
+        run: uv run pytest --ignore=tests/architecture
 
   build:
     name: Build
