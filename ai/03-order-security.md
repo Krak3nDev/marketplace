@@ -1,7 +1,7 @@
 # 03 — Order security: catalog prices, provider-confirmed payment, seller-only fulfil and stats
 
-## My prompt (lightly edited)
-> Отправь агента исправлять эти ошибки:
+## My prompt (spelling corrected)
+> Также отправь агенту исправлять эти ошибки:
 > 1. Клиент сам задаёт цену (серьёзно). В presentation/web/order.py:47 при checkout цена price_at_purchase и title берутся из запроса. Можно купить товар за 0.01. Цена и название должны браться из БД по product_id с проверкой, что товар активен и есть на складе.
 > 2. Оплату подтверждает сам клиент (серьёзно). POST /orders/{id}/pay принимает любой transaction_id и помечает заказ оплаченным. Подтверждение должно приходить от платёжного провайдера (вебхук или проверка через его API). У pay и /fulfill тоже нет проверки, что заказ твой и что ты продавец.
 > 3. Статистика без прав (средне). /orders/stats/statuses и /orders/stats/daily-revenue (infrastructure/queries/order_queries.py) отдают выручку по всем заказам любому пользователю. Нужна роль админа или фильтр по пользователю или продавцу.

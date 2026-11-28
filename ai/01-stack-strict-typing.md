@@ -1,7 +1,7 @@
 # 01 — Stack: uv + ruff + strict mypy
 
-## My prompt (lightly edited)
-> По стеку мне нужны uv, ruff, strict mypy. [...] Код я буду ревьюить. Идём постепенно: сначала мигрируем то, что есть, и начинаем первое задание.
+## My prompt (spelling corrected)
+> По стеку мне нужны uv, ruff, strict mypy. [...] Плюс код я буду ревьюить. Давай будем идти потихоньку: сначала мигрируем то, что есть, и начнём выполнение первого задания.
 
 ## What "strict" means here (acceptance criteria)
 - `mypy --strict` over `src/` **and** `tests/`, no global escape hatches
