@@ -37,7 +37,8 @@ def create_engine(db: DbConfig) -> AsyncEngine:
         pool_size=20,
         max_overflow=200,
         echo=False,
-        # bound values never reach an exception's text, so no traceback or log line can carry them
+        # SQLAlchemy leaves the bound values out of its error text; the driver's own message can still repeat one
+        # (a unique violation's DETAIL), which is why no log line prints exception messages (main/web_errors.py)
         hide_parameters=True,
         # a connection the server dropped (e.g. a restart) is replaced instead of failing the next request
         pool_pre_ping=True,
@@ -106,7 +107,7 @@ def _log_database_operations(engine: AsyncEngine) -> None:
         db_logger.debug("db %s -> rows=%s in %.1f ms", describe_statement(statement), cursor.rowcount, elapsed_ms)
 
     def failed(context: ExceptionContext) -> None:
-        operation = describe_statement(context.statement) if context.statement else "connect"
+        operation = describe_statement(context.statement) if context.statement else "connection"
         db_logger.warning("db %s failed: %s", operation, type(context.original_exception).__name__)
 
     def committed(conn: Connection) -> None:

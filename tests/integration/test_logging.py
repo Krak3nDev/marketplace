@@ -179,10 +179,15 @@ async def test_a_failed_statement_logs_no_values_and_the_500_carries_the_id(
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_database_errors_never_carry_bound_parameters(container: AsyncContainer) -> None:
+async def test_bound_parameters_are_hidden_but_a_driver_message_can_repeat_a_value(container: AsyncContainer) -> None:
+    """Why the 500 line logs types only: hide_parameters drops SQLAlchemy's parameter list, not the driver's DETAIL."""
     engine = await container.get(AsyncEngine)
+    sentinel = f"repeat-{os.urandom(4).hex()}@example.com"
     with pytest.raises(DBAPIError) as failure:
-        async with engine.connect() as connection:
-            await connection.execute(text("SELECT 1 FROM no_such_table WHERE x = :secret"), {"secret": "s3cr3t-value"})
-    assert "[SQL parameters hidden due to hide_parameters=True]" in str(failure.value)
-    assert "s3cr3t-value" not in str(failure.value)
+        async with engine.begin() as connection:
+            await connection.execute(text("CREATE TEMPORARY TABLE probe (email text UNIQUE)"))
+            for _ in range(2):
+                await connection.execute(text("INSERT INTO probe VALUES (:email)"), {"email": sentinel})
+    message = str(failure.value)
+    assert "[SQL parameters hidden due to hide_parameters=True]" in message and "[parameters:" not in message
+    assert f"Key (email)=({sentinel}) already exists" in message  # PostgreSQL's own text: never logged
