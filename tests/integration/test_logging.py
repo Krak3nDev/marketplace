@@ -29,7 +29,7 @@ from marketplace.main.di.setup import setup_ioc_container
 from marketplace.main.log import setup_logging
 from marketplace.main.web_entrypoint import create_app
 from tests.integration.pg import create_schema, postgres, postgres_config
-from tests.integration.test_api import _client, _open_shop, _sign_in, register_user
+from tests.integration.test_api import _client, _open_shop, _sign_in
 from tests.log_capture import formatted_lines, shipped_log_output
 
 BP_HEADER: Final = "X-Business-Process-Id"
@@ -142,13 +142,17 @@ async def test_a_failed_statement_logs_no_values_and_the_500_carries_the_id(
     app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sentinel = f"leak-{os.urandom(4).hex()}@example.com"
-    async with _client(app) as first:
-        await register_user(first, sentinel)
 
-    async def always_unique(self: SQLUserRepository, email: Email) -> bool:
-        return True  # the check-then-insert race, made certain: the unique index refuses the second row
+    async def failing_check(self: SQLUserRepository, email: Email) -> bool:
+        # a statement PostgreSQL refuses with the bound value in its own message (any 500 from the database)
+        try:
+            await self._session.execute(text("SELECT CAST(:email AS integer)"), {"email": email.value})
+        except DBAPIError as refused:
+            assert sentinel in str(refused)  # the driver's message repeats the value: it must not be logged
+            raise
+        raise AssertionError("PostgreSQL accepted an email as an integer")
 
-    monkeypatch.setattr(SQLUserRepository, "is_email_unique", always_unique)
+    monkeypatch.setattr(SQLUserRepository, "is_email_unique", failing_check)
     process = str(uuid.uuid4())
     with shipped_log_output() as output:
         async with _client(app) as second:
@@ -170,9 +174,9 @@ async def test_a_failed_statement_logs_no_values_and_the_500_carries_the_id(
     lines = formatted_lines(output)
     assert lines and all(f"[bp={process}]" in line for line in lines), lines  # no traceback continuation lines
     logged = "\n".join(lines)
-    assert "db INSERT users failed: UniqueViolation" in logged
+    assert "db SELECT failed: InvalidTextRepresentation" in logged
     assert (
-        "unexpected error on POST /api/users/: IntegrityError (psycopg.errors.UniqueViolation) in db INSERT users"
+        "unexpected error on POST /api/users/: DataError (psycopg.errors.InvalidTextRepresentation) in db SELECT"
         in logged
     )
     assert sentinel not in logged and "sentinel-password" not in logged and "Traceback" not in logged
