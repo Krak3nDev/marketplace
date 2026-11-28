@@ -554,16 +554,16 @@ async def test_read_models_match_legacy_sql(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_pay_and_fulfill_persist_payment_and_delivery(
-    http_client: httpx.AsyncClient, container_factory: AsyncContainer, shop: Shop, provider: FakePaymentProvider
+    app: FastAPI, container_factory: AsyncContainer, provider: FakePaymentProvider
 ) -> None:
-    email = _unique_email("persist")
-    await register_user(http_client, email)
-    await login(http_client, email, "supersecret")
-    order_id = await _checkout_items(http_client, [(shop.product_ids[0], 1)])
-    tx = f"tx-persist-{order_id}"
-    assert (await provider.payment_succeeded(order_id, amount="9.99", transaction_id=tx)).status_code == 204
-    fulfil = await http_client.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "TRK-1"})
-    assert fulfil.status_code == 204, fulfil.text
+    async with _client(app) as seller, _client(app) as buyer:
+        (product,) = (await _open_shop(seller, [("9.99", 0, 5)])).product_ids
+        await _sign_in(buyer, "persist")
+        order_id = await _checkout_items(buyer, [(product, 1)])
+        tx = f"tx-persist-{order_id}"
+        assert (await provider.payment_succeeded(order_id, amount="9.99", transaction_id=tx)).status_code == 204
+        fulfil = await seller.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "TRK-1"})
+        assert fulfil.status_code == 204, fulfil.text
     row = await _oracle(
         container_factory,
         "SELECT json_build_object('payment', payment_status, 'tx', transaction_id, 'paid', paid_at IS NOT NULL,"
@@ -662,3 +662,47 @@ async def test_webhook_for_unknown_order_or_malformed_body(provider: FakePayment
     for body in [b"not json", b"[]", b'{"order_id": 1, "transaction_id": "t", "amount": 1.5}']:
         resp = await provider.send(body, provider.sign(body))
         assert resp.status_code == 422, resp.text
+
+
+# ---------- Only the order's seller fulfils; others' orders look missing ----------
+
+
+def _not_found(order_id: int) -> dict[str, str]:
+    return {"detail": f"order_id with ID {order_id} not found"}
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_only_the_seller_of_the_order_fulfils(
+    app: FastAPI, container_factory: AsyncContainer, provider: FakePaymentProvider
+) -> None:
+    async with _client(app) as seller, _client(app) as rival, _client(app) as buyer, _client(app) as anonymous:
+        (product,) = (await _open_shop(seller, [("3.00", 0, 5)])).product_ids
+        await _open_shop(rival, [("3.00", 0, 5)])
+        await _sign_in(buyer, "fulfil")
+        order_id = await _checkout_items(buyer, [(product, 1)])
+        assert (await provider.payment_succeeded(order_id, amount="3.00")).status_code == 204
+
+        for stranger in (buyer, rival):
+            resp = await stranger.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "FAKE"})
+            assert (resp.status_code, resp.json()) == (404, _not_found(order_id)), resp.text
+        anon = await anonymous.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "FAKE"})
+        assert anon.status_code == 401, anon.text
+        shipped = "SELECT delivery_status FROM orders WHERE order_id = :order_id"
+        assert await _oracle(container_factory, shipped, order_id=order_id) == "PENDING"
+
+        missing = await seller.post("/orders/2000000000/fulfill", json={})
+        assert (missing.status_code, missing.json()) == (404, _not_found(2_000_000_000))
+        assert (await seller.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "T"})).status_code == 204
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_others_cannot_cancel_an_order(app: FastAPI, container_factory: AsyncContainer, shop: Shop) -> None:
+    async with _client(app) as owner, _client(app) as stranger:
+        await _sign_in(owner, "owner")
+        await _sign_in(stranger, "stranger")
+        order_id = await _checkout(owner, shop)
+        resp = await stranger.post(f"/orders/{order_id}/cancel")
+        assert (resp.status_code, resp.json()) == (404, _not_found(order_id)), resp.text
+        missing = await stranger.post("/orders/2000000000/cancel")
+        assert (missing.status_code, missing.json()) == (404, _not_found(2_000_000_000))
+    assert await _payment(container_factory, order_id) == UNPAID
