@@ -120,14 +120,15 @@ class Order:
         self.status = OrderStatus.PENDING_PAYMENT
         self.updated_at = datetime.now(timezone.utc)
 
+    @property
+    def is_payable(self) -> bool:
+        return self.status in (OrderStatus.PENDING_PAYMENT, OrderStatus.DRAFT)
+
     def mark_paid(self, transaction_id: str, *, amount: Decimal) -> None:
         """Record a payment the provider confirmed; it must cover exactly the order total."""
         if not transaction_id or len(transaction_id) > TRANSACTION_ID_MAX_LENGTH:
             raise InvalidValue(f"Transaction id must be 1-{TRANSACTION_ID_MAX_LENGTH} characters")
-        if self.status not in (
-            OrderStatus.PENDING_PAYMENT,
-            OrderStatus.DRAFT,
-        ):
+        if not self.is_payable:
             raise DomainError("Order is not payable in current status")
         if amount != self.total_amount:
             raise DomainError(f"Paid amount {amount} does not match order total {self.total_amount}")
