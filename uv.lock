@@ -7,6 +7,12 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 
+[manifest]
+members = [
+    "marketplace",
+    "password-hashing",
+]
+
 [[package]]
 name = "alembic"
 version = "1.17.2"
@@ -633,12 +639,12 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "asgi-correlation-id" },
-    { name = "bcrypt" },
     { name = "colorlog" },
     { name = "dishka" },
     { name = "fastapi" },
     { name = "greenlet" },
     { name = "orjson" },
+    { name = "password-hashing", extra = ["bcrypt"] },
     { name = "psycopg", extra = ["binary"] },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
@@ -661,12 +667,12 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.17.2" },
     { name = "asgi-correlation-id", specifier = ">=5.0.1" },
-    { name = "bcrypt", specifier = ">=5.0.0" },
     { name = "colorlog", specifier = ">=6.10.1" },
     { name = "dishka", specifier = ">=1.7.2" },
     { name = "fastapi", specifier = ">=0.124.4" },
     { name = "greenlet", specifier = ">=3.0.0" },
     { name = "orjson", specifier = ">=3.11.5" },
+    { name = "password-hashing", extras = ["bcrypt"], editable = "packages/password-hashing" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.2" },
     { name = "sqlalchemy", specifier = ">=2.0.45" },
     { name = "uvicorn", specifier = ">=0.38.0" },
@@ -889,6 +895,20 @@ sdist = { url = "https://files.pythonhosted.org/packages/a1/d4/1fc4078c65507b51b
 wheels = [
     { url = "https://files.pythonhosted.org/packages/20/12/38679034af332785aac8774540895e234f4d07f7545804097de4b666afd8/packaging-25.0-py3-none-any.whl", hash = "sha256:29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484", size = 66469, upload-time = "2025-04-19T11:48:57.875Z" },
 ]
+
+[[package]]
+name = "password-hashing"
+version = "0.1.0"
+source = { editable = "packages/password-hashing" }
+
+[package.optional-dependencies]
+bcrypt = [
+    { name = "bcrypt" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "bcrypt", marker = "extra == 'bcrypt'", specifier = ">=5.0.0" }]
+provides-extras = ["bcrypt"]
 
 [[package]]
 name = "pathspec"

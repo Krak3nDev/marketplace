@@ -12,7 +12,7 @@ pre-commit:
       run: uv run ruff check --force-exclude {staged_files}
     mypy:
       glob: "*.py"
-      run: uv run mypy src tests perf
+      run: uv run mypy src tests perf packages
     architecture:
       glob: "*.py"
       run: uv run pytest -q tests/architecture

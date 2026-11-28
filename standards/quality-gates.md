@@ -10,7 +10,7 @@ name is the required status check on `main`.
 |---|---|---|---|
 | Format | `Format` | `uv run ruff format --check` | unformatted code (line length 120) |
 | Lint | `Lint` | `uv run ruff check` | lint errors, unused imports, import order |
-| Types | `Types` | `uv run mypy src tests perf` | anything strict mypy rejects, explicit `Any`, untyped imports (`disallow_any_explicit/decorated/unimported`), `# type: ignore` without a code |
+| Types | `Types` | `uv run mypy src tests perf packages` | anything strict mypy rejects, explicit `Any`, untyped imports (`disallow_any_explicit/decorated/unimported`), `# type: ignore` without a code |
 | Architecture | `Architecture` | `uv run pytest tests/architecture` (`make arch`) | the AST rules below |
 | Smoke | (in `Tests`) | `uv run pytest tests/test_smoke.py` | the app not assembling or an endpoint not routed |
 | Build | `Build` | `uv build` | a package that does not build |

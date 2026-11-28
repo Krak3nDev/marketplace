@@ -79,7 +79,7 @@ format-check:
 	$(UV) ruff format --check .
 
 mypy:
-	$(UV) mypy src tests perf
+	$(UV) mypy src tests perf packages
 
 test:
 	$(UV) pytest
