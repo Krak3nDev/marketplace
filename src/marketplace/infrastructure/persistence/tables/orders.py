@@ -5,7 +5,6 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
-    Numeric,
     String,
     Table,
     text,
@@ -25,6 +24,7 @@ from marketplace.domain.entities.order.order import (
 )
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
+from marketplace.infrastructure.persistence.types import MoneyType
 
 orders_table = Table(
     "orders",
@@ -77,7 +77,7 @@ order_items_table = Table(
     Column("product_id", Integer, primary_key=True),
     Column("title", String(255), nullable=False),
     Column("quantity", Integer, nullable=False),
-    Column("price_at_purchase", Numeric(10, 2), nullable=False),
+    Column("price_at_purchase", MoneyType(), nullable=False),
     # NULL only on rows written before checkout read the catalog (their price came from the client)
     Column("seller_id", Integer, ForeignKey("seller_profiles.seller_id"), nullable=True, index=True),
 )

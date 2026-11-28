@@ -1,5 +1,6 @@
 import re
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
 
 from marketplace.common.error_codes import ErrorCode
@@ -9,7 +10,9 @@ __all__ = [
     "EMAIL_MAX_LENGTH",
     "NAME_MAX_LENGTH",
     "PHONE_MAX_LENGTH",
+    "MONEY_MAX",
     "Email",
+    "Money",
     "PersonName",
     "Phone",
 ]
@@ -80,3 +83,38 @@ class Phone:
 
     def __str__(self) -> str:
         return self.value
+
+
+CENT: Final = Decimal("0.01")
+MONEY_MAX: Final = Decimal("99999999.99")  # what a Numeric(10, 2) column holds
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class Money:
+    """A non-negative amount in whole cents that fits Numeric(10, 2). No rounding happens implicitly."""
+
+    amount: Decimal
+
+    def __post_init__(self) -> None:
+        if not self.amount.is_finite() or not 0 <= self.amount <= MONEY_MAX:
+            raise InvalidValue(code=ErrorCode.DOMAIN_MONEY_INVALID, message=f"Amount must be 0-{MONEY_MAX}")
+        if self.amount != self.amount.quantize(CENT):
+            raise InvalidValue(code=ErrorCode.DOMAIN_MONEY_INVALID, message="Amount must be in whole cents")
+        object.__setattr__(self, "amount", self.amount.quantize(CENT))  # 9.9 -> 9.90
+
+    @classmethod
+    def zero(cls) -> "Money":
+        return cls(Decimal(0))
+
+    def __add__(self, other: "Money") -> "Money":
+        return Money(self.amount + other.amount)
+
+    def times(self, quantity: int) -> "Money":
+        return Money(self.amount * quantity)
+
+    def minus_percent(self, percent: int) -> "Money":
+        """Price after a discount; the only place money is rounded (half-up to cents)."""
+        return Money((self.amount * (100 - percent) / 100).quantize(CENT, rounding=ROUND_HALF_UP))
+
+    def __str__(self) -> str:
+        return str(self.amount)

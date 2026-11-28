@@ -1,10 +1,10 @@
 from abc import abstractmethod
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Protocol
 
 from marketplace.common.error_codes import ErrorCode
 from marketplace.common.exceptions import UnauthenticatedException
+from marketplace.domain.value_objects import Money
 
 
 @dataclass(frozen=True, slots=True)
@@ -13,7 +13,7 @@ class PaymentConfirmation:
 
     order_id: int
     transaction_id: str
-    amount: Decimal
+    amount: Money
 
 
 class PaymentNotificationRejected(UnauthenticatedException):

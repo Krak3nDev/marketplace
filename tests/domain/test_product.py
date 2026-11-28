@@ -4,6 +4,7 @@ import pytest
 
 from marketplace.domain.entities.product.product import Product
 from marketplace.domain.exceptions import DomainError
+from marketplace.domain.value_objects import Money
 
 
 def make_product(*, price: str = "10.00", discount: int = 0, stock: int = 5, active: bool = True) -> Product:
@@ -24,7 +25,7 @@ def make_product(*, price: str = "10.00", discount: int = 0, stock: int = 5, act
     [("10.00", 0, "10.00"), ("50.00", 20, "40.00"), ("9.99", 15, "8.49"), ("0.05", 50, "0.03"), ("5.00", 100, "0.00")],
 )
 def test_sale_price_applies_percent_discount_rounded_half_up(price: str, discount: int, expected: str) -> None:
-    assert make_product(price=price, discount=discount).sale_price == Decimal(expected)
+    assert make_product(price=price, discount=discount).sale_price == Money(Decimal(expected))
 
 
 def test_only_active_products_with_a_price_are_purchasable() -> None:

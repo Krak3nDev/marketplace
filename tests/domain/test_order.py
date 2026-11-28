@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+from marketplace.common.exceptions import InvalidValue as CodedInvalidValue
 from marketplace.domain.entities.order.order import (
     CancelledOrder,
     DraftOrder,
@@ -14,6 +15,7 @@ from marketplace.domain.entities.order.order import (
 )
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.domain.exceptions import DomainError, InvalidValue
+from marketplace.domain.value_objects import Money
 
 T0 = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
 T1 = T0 + timedelta(minutes=5)
@@ -22,7 +24,11 @@ T2 = T0 + timedelta(minutes=10)
 
 def _line(product_id: int = 1, quantity: int = 2, price: str = "2.50", seller_id: int = 7) -> OrderItem:
     return OrderItem(
-        product_id=product_id, quantity=quantity, price_at_purchase=Decimal(price), title="X", seller_id=seller_id
+        product_id=product_id,
+        quantity=quantity,
+        price_at_purchase=Money(Decimal(price)),
+        title="X",
+        seller_id=seller_id,
     )
 
 
@@ -44,7 +50,7 @@ def test_draft_merges_the_same_product_and_totals() -> None:
     draft.add_item(_line(quantity=1, price="5.00"))
     draft.add_item(_line(quantity=2, price="5.00"))
     assert [(item.quantity, item.seller_id) for item in draft.items] == [(3, 7)]
-    assert draft.total_amount == Decimal("15.00")
+    assert draft.total_amount == Money(Decimal("15.00"))
 
 
 def test_draft_holds_products_of_one_seller() -> None:
@@ -60,26 +66,26 @@ def test_empty_draft_cannot_be_submitted() -> None:
 
 
 def test_pay_returns_a_paid_order_with_the_same_id() -> None:
-    paid = _pending().pay(transaction_id="tx-1", amount=Decimal("5.00"), now=T1)
+    paid = _pending().pay(transaction_id="tx-1", amount=Money(Decimal("5.00")), now=T1)
     assert isinstance(paid, PaidOrder)
     assert (paid.id, paid.transaction_id, paid.paid_at, paid.updated_at) == (42, "tx-1", T1, T1)
 
 
 @pytest.mark.parametrize("amount", ["4.99", "5.01", "0.01"])
 def test_pay_requires_the_exact_total(amount: str) -> None:
-    assert _pending().pay(transaction_id="tx-1", amount=Decimal(amount), now=T1) == WrongAmount(
-        expected=Decimal("5.00"), paid=Decimal(amount)
+    assert _pending().pay(transaction_id="tx-1", amount=Money(Decimal(amount)), now=T1) == WrongAmount(
+        expected=Money(Decimal("5.00")), paid=Money(Decimal(amount))
     )
 
 
 @pytest.mark.parametrize("transaction_id", ["", "x" * 65])
 def test_pay_rejects_a_bad_transaction_id(transaction_id: str) -> None:
     with pytest.raises(InvalidValue):
-        _pending().pay(transaction_id=transaction_id, amount=Decimal("5.00"), now=T1)
+        _pending().pay(transaction_id=transaction_id, amount=Money(Decimal("5.00")), now=T1)
 
 
 def test_ship_keeps_the_payment() -> None:
-    paid = _pending().pay(transaction_id="tx-1", amount=Decimal("5.00"), now=T1)
+    paid = _pending().pay(transaction_id="tx-1", amount=Money(Decimal("5.00")), now=T1)
     assert isinstance(paid, PaidOrder)
     shipped = paid.ship(tracking_number="TRK-1", now=T2)
     assert (shipped.id, shipped.transaction_id, shipped.paid_at) == (42, "tx-1", T1)
@@ -98,3 +104,15 @@ def test_states_only_have_their_own_transitions() -> None:
     assert not hasattr(PendingPaymentOrder, "ship")
     assert not any(hasattr(CancelledOrder, name) for name in ("pay", "ship", "cancel"))
     assert not any(hasattr(FulfilledOrder, name) for name in ("pay", "ship", "cancel"))
+
+
+@pytest.mark.parametrize("amount", ["-0.01", "0.001", "100000000.00", "NaN", "Infinity"])
+def test_money_rejects_amounts_a_price_column_cannot_hold(amount: str) -> None:
+    with pytest.raises(CodedInvalidValue):
+        Money(Decimal(amount))
+
+
+def test_money_rounds_only_when_applying_a_discount() -> None:
+    assert Money(Decimal("9.9")) == Money(Decimal("9.90"))
+    assert Money(Decimal("10.00")).minus_percent(15) == Money(Decimal("8.50"))
+    assert Money(Decimal("0.05")).minus_percent(50) == Money(Decimal("0.03"))  # 0.025 -> half-up

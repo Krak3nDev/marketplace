@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from marketplace.domain.exceptions import DomainError
+from marketplace.domain.value_objects import Money
 
 
 @dataclass
@@ -43,14 +44,13 @@ class Product:
         self.category_id = category_id
 
     @property
-    def sale_price(self) -> Decimal:
+    def sale_price(self) -> Money:
         """Unit price a buyer pays: `price` minus `discount` percent, rounded half-up to cents."""
-        discounted = Decimal(self.price) * (100 - self.discount) / 100
-        return discounted.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return Money(Decimal(self.price)).minus_percent(self.discount)
 
     @property
     def is_purchasable(self) -> bool:
-        return self.is_active and self.sale_price > 0
+        return self.is_active and self.sale_price > Money.zero()
 
     def take_from_stock(self, quantity: int) -> None:
         """Reserve units for an order; checkout calls it with the product row locked."""
