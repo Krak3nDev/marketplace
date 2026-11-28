@@ -14,3 +14,4 @@ clarifying questions. Review feedback lives in PR comments.
 | `04-errors-as-types-and-audit-fixes.md` | Errors as types, sum types, audit bug fixes |
 | `05-order-states-sum-type.md` | Order states as a sum type (single-table inheritance) |
 | `06-catalog-value-objects.md` | Catalog: value objects, typed outcomes, CQRS reads |
+| `07-task1-standards-adr-audit.md` | Task 1: standards, ADRs, dependency audit, smoke test |
