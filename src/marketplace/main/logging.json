@@ -4,7 +4,7 @@
   "formatters": {
     "colored": {
       "()": "colorlog.ColoredFormatter",
-      "format": "%(log_color)s%(asctime)s %(levelname)-8s %(name)s:%(lineno)d - %(message)s%(reset)s",
+      "format": "%(log_color)s%(asctime)s %(levelname)-8s [bp=%(correlation_id)s] %(name)s:%(lineno)d - %(message)s%(reset)s",
       "log_colors": {
         "DEBUG": "cyan",
         "INFO": "green",
@@ -18,21 +18,32 @@
     "console": {
       "class": "logging.StreamHandler",
       "formatter": "colored",
-      "level": "DEBUG"
+      "level": "DEBUG",
+      "filters": [
+        "business_process"
+      ]
     }
   },
   "root": {
     "level": "DEBUG",
-    "handlers": ["console"]
+    "handlers": [
+      "console"
+    ]
   },
   "loggers": {
-    "myapp": {
+    "marketplace": {
       "level": "DEBUG",
       "propagate": true
     },
-    "__main__": {
-      "level": "DEBUG",
+    "sqlalchemy.engine": {
+      "level": "WARNING",
       "propagate": true
+    }
+  },
+  "filters": {
+    "business_process": {
+      "()": "asgi_correlation_id.CorrelationIdFilter",
+      "default_value": "-"
     }
   }
 }

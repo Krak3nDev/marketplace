@@ -1,3 +1,4 @@
+from asgi_correlation_id import CorrelationIdMiddleware
 from dishka import AsyncContainer
 from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
@@ -10,6 +11,8 @@ from marketplace.main.init_routers import init_routers
 from marketplace.main.log import setup_logging
 from marketplace.main.web_errors import register_exception_handlers
 
+BUSINESS_PROCESS_HEADER = "X-Business-Process-Id"
+
 
 def create_app(container: AsyncContainer) -> FastAPI:
     app = FastAPI(default_response_class=ORJSONResponse, root_path="/api")
@@ -19,7 +22,10 @@ def create_app(container: AsyncContainer) -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=[BUSINESS_PROCESS_HEADER],
     )
+    # added last = outermost: every log line of the request, down to SQL, carries this id (logging.json filter)
+    app.add_middleware(CorrelationIdMiddleware, header_name=BUSINESS_PROCESS_HEADER)
 
     init_routers(app)
     register_exception_handlers(app)

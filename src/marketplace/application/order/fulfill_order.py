@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import assert_never
@@ -17,6 +18,8 @@ from marketplace.domain.entities.order.order import (
 )
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.entities.seller.repository import SellerRepository
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -63,6 +66,7 @@ class FulfillOrderCommand:
         match order:
             case PaidOrder():
                 await self._order_repo.save(order.ship(tracking_number=request.tracking_number, now=datetime.now(UTC)))
+                logger.info("order %s shipped", order.id)
                 await self._tm.commit()
                 return Fulfilled(order_id=order.id)
             case DraftOrder() | PendingPaymentOrder() | FulfilledOrder() | CancelledOrder():
