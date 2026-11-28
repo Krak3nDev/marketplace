@@ -1,7 +1,9 @@
 import logging
+import re
 import time
+from typing import Final
 
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.engine import Connection, ExceptionContext
 from sqlalchemy.engine.interfaces import DBAPICursor, ExecutionContext
 from sqlalchemy.ext.asyncio import (
@@ -13,10 +15,19 @@ from sqlalchemy.ext.asyncio import (
 
 from marketplace.infrastructure.config import DbConfig
 
-__all__ = ["create_engine", "create_session_pool"]
+__all__ = ["check_database", "create_engine", "create_session_pool", "describe_statement"]
 
 db_logger = logging.getLogger("marketplace.db")
 STARTED_AT = "marketplace_started_at"
+CONNECT_TIMEOUT_SECONDS: Final = 5
+
+# a table after FROM / JOIN; not a subquery `(SELECT ...` and not a function call `extract(epoch FROM max(...))`
+_READ_TABLE: Final = re.compile(r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)\b(?!\s*\()", re.IGNORECASE)
+_WRITE_TABLE: Final = {
+    "INSERT": re.compile(r"\bINTO\s+([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE),
+    "UPDATE": re.compile(r"\bUPDATE\s+([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE),
+    "DELETE": re.compile(r"\bFROM\s+([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE),
+}
 
 
 def create_engine(db: DbConfig) -> AsyncEngine:
@@ -26,6 +37,11 @@ def create_engine(db: DbConfig) -> AsyncEngine:
         pool_size=20,
         max_overflow=200,
         echo=False,
+        # bound values never reach an exception's text, so no traceback or log line can carry them
+        hide_parameters=True,
+        # a connection the server dropped (e.g. a restart) is replaced instead of failing the next request
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": CONNECT_TIMEOUT_SECONDS},
     )
     _log_database_operations(engine)
     return engine
@@ -38,20 +54,35 @@ def create_session_pool(
     return session_pool
 
 
-def _operation(statement: str) -> str:
-    """The SQL verb and its table, e.g. 'UPDATE orders' (no values: they may be personal data)."""
-    words = statement.split()
+async def check_database(engine: AsyncEngine) -> None:
+    """Open the pool's first connection and ask the server for its time: an unreachable database fails here."""
+    async with engine.connect() as connection:
+        server_time = (await connection.execute(text("SELECT now()"))).scalar_one()
+    db_logger.info("database ready, server time %s", server_time)
+
+
+def describe_statement(statement: str) -> str:
+    """The SQL verb and the tables it touches, e.g. 'UPDATE orders' or 'SELECT orders,order_items'.
+
+    Never the values: they may be personal data.
+    """
+    words = statement.split(maxsplit=1)
     verb = words[0].upper() if words else "?"
-    keyword = {"SELECT": "FROM", "INSERT": "INTO", "UPDATE": "UPDATE", "DELETE": "FROM"}.get(verb)
-    if keyword is None:
+    write_table = _WRITE_TABLE.get(verb)
+    if write_table is not None:
+        found = write_table.search(statement)
+        return f"{verb} {found.group(1) if found else '?'}"
+    if verb != "SELECT":
         return verb
-    upper = [word.upper() for word in words]
-    table = words[upper.index(keyword) + 1] if keyword in upper[:-1] else "?"
-    return f"{verb} {table.strip('()')}"
+    tables = list(dict.fromkeys(match.group(1) for match in _READ_TABLE.finditer(statement)))
+    return f"SELECT {','.join(tables)}" if tables else "SELECT"
 
 
 def _log_database_operations(engine: AsyncEngine) -> None:
-    """Every SQL statement and its result is logged; the business-process id comes from the log filter."""
+    """Every SQL statement and its result, and every COMMIT / ROLLBACK, is logged.
+
+    The business-process id is added by the log filter (logging.json), not here.
+    """
 
     def started(
         conn: Connection,
@@ -72,12 +103,20 @@ def _log_database_operations(engine: AsyncEngine) -> None:
         executemany: bool,
     ) -> None:
         elapsed_ms = (time.perf_counter() - conn.info.pop(STARTED_AT, time.perf_counter())) * 1000
-        db_logger.debug("db %s -> rows=%s in %.1f ms", _operation(statement), cursor.rowcount, elapsed_ms)
+        db_logger.debug("db %s -> rows=%s in %.1f ms", describe_statement(statement), cursor.rowcount, elapsed_ms)
 
     def failed(context: ExceptionContext) -> None:
-        statement = context.statement or ""
-        db_logger.warning("db %s failed: %s", _operation(statement), type(context.original_exception).__name__)
+        operation = describe_statement(context.statement) if context.statement else "connect"
+        db_logger.warning("db %s failed: %s", operation, type(context.original_exception).__name__)
+
+    def committed(conn: Connection) -> None:
+        db_logger.debug("db COMMIT")
+
+    def rolled_back(conn: Connection) -> None:
+        db_logger.debug("db ROLLBACK")
 
     event.listen(engine.sync_engine, "before_cursor_execute", started)
     event.listen(engine.sync_engine, "after_cursor_execute", finished)
     event.listen(engine.sync_engine, "handle_error", failed)
+    event.listen(engine.sync_engine, "commit", committed)
+    event.listen(engine.sync_engine, "rollback", rolled_back)
