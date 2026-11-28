@@ -1,4 +1,4 @@
-.PHONY: help hooks arch mutation ruff ruff-fix format format-check mypy test check
+.PHONY: help hooks arch e2e mutation ruff ruff-fix format format-check mypy test check
 
 UV := uv run
 
@@ -6,13 +6,14 @@ help:
 	@echo "Available targets:"
 	@echo "  hooks      - install git hooks (lefthook)"
 	@echo "  arch       - architecture rules (AST checks for queries)"
+	@echo "  e2e        - end-to-end: the service as a separate process on a migrated PostgreSQL, over real HTTP"
 	@echo "  mutation   - mutation testing (mutmut) on one PostgreSQL in Docker; results in mutants/"
 	@echo "  ruff       - run ruff lint"
 	@echo "  ruff-fix   - run ruff lint with autofix"
 	@echo "  format     - format code with ruff (rewrites files)"
 	@echo "  format-check - check formatting without changing files"
 	@echo "  mypy       - type-check src/ and tests/ with strict mypy"
-	@echo "  test       - run pytest"
+	@echo "  test       - all tests: unit, integration and e2e (Docker: PostgreSQL, migrations, the service)"
 	@echo "  check      - format check + lint + mypy + pytest"
 
 hooks:
@@ -20,6 +21,9 @@ hooks:
 
 arch:
 	$(UV) pytest -q tests/architecture
+
+e2e:
+	$(UV) pytest -m e2e
 
 MUTATION_DB ?= marketplace-mutation-db
 MUTATION_PORT ?= 55432
