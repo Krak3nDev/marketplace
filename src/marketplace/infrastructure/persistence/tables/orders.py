@@ -76,6 +76,8 @@ order_items_table = Table(
     Column("title", String(255), nullable=False),
     Column("quantity", Integer, nullable=False),
     Column("price_at_purchase", Numeric(10, 2), nullable=False),
+    # NULL only on rows written before checkout read the catalog (their price came from the client)
+    Column("seller_id", Integer, ForeignKey("seller_profiles.seller_id"), nullable=True, index=True),
 )
 
 mapper_registry.map_imperatively(

@@ -150,6 +150,7 @@ async def _sign_in(client: httpx.AsyncClient, prefix: str) -> int:
 class Shop:
     seller_id: int
     product_ids: list[int]
+    product_names: list[str]
 
 
 async def _open_shop(client: httpx.AsyncClient, products: list[tuple[str, int, int]]) -> Shop:
@@ -169,11 +170,12 @@ async def _open_shop(client: httpx.AsyncClient, products: list[tuple[str, int, i
     category = await client.post("/categories/", json={"name": f"Cat {user_id}"})
     assert category.status_code == 201, category.text
     product_ids: list[int] = []
-    for index, (price, discount, stock) in enumerate(products):
+    product_names = [f"Product {index} of {user_id}" for index in range(len(products))]
+    for name, (price, discount, stock) in zip(product_names, products):
         created = await client.post(
             "/products/",
             json={
-                "name": f"Product {index} of {user_id}",
+                "name": name,
                 "description": None,
                 "price": price,
                 "discount": discount,
@@ -183,7 +185,7 @@ async def _open_shop(client: httpx.AsyncClient, products: list[tuple[str, int, i
         )
         assert created.status_code == 201, created.text
         product_ids.append(created.json()["id"])
-    return Shop(seller_id=seller.json()["id"], product_ids=product_ids)
+    return Shop(seller_id=seller.json()["id"], product_ids=product_ids, product_names=product_names)
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -212,40 +214,32 @@ async def test_login_sets_session_cookie(
     assert "session_id" in http_client.cookies
 
 
-async def _checkout(client: httpx.AsyncClient) -> int:
-    checkout_payload = {
-        "items": [
-            {
-                "product_id": 1,
-                "quantity": 2,
-                "price_at_purchase": "9.99",
-                "title": "Widget",
-            }
-        ]
-    }
-    resp = await client.post("/orders/checkout", json=checkout_payload)
-    assert resp.status_code == 201, resp.text
-    created_id: int = resp.json()["id"]
-    return created_id
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
+async def shop(app: FastAPI) -> AsyncIterator[Shop]:
+    """A seller with plenty of stock, for tests that only need something to buy."""
+    async with _client(app) as seller:
+        yield await _open_shop(seller, [("9.99", 0, 10_000), ("100.50", 0, 10_000), ("0.10", 0, 10_000)])
+
+
+async def _checkout(client: httpx.AsyncClient, shop: Shop) -> int:
+    return await _checkout_items(client, [(shop.product_ids[0], 2)])
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_checkout_creates_order(http_client: httpx.AsyncClient) -> None:
+async def test_checkout_creates_order(http_client: httpx.AsyncClient, shop: Shop) -> None:
     email = _unique_email("checkout")
     await register_user(http_client, email)
     await login(http_client, email, "supersecret")
-    order_id = await _checkout(http_client)
+    order_id = await _checkout(http_client, shop)
     assert isinstance(order_id, int)
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_orders_me_returns_orders(
-    http_client: httpx.AsyncClient,
-) -> None:
+async def test_orders_me_returns_orders(http_client: httpx.AsyncClient, shop: Shop) -> None:
     email = _unique_email("ordersme")
     await register_user(http_client, email)
     await login(http_client, email, "supersecret")
-    order_id = await _checkout(http_client)
+    order_id = await _checkout(http_client, shop)
 
     resp = await http_client.get("/orders/me")
     assert resp.status_code == 200, resp.text
@@ -254,13 +248,11 @@ async def test_orders_me_returns_orders(
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_status_stats_returns_dict(
-    http_client: httpx.AsyncClient,
-) -> None:
+async def test_status_stats_returns_dict(http_client: httpx.AsyncClient, shop: Shop) -> None:
     email = _unique_email("stats")
     await register_user(http_client, email)
     await login(http_client, email, "supersecret")
-    await _checkout(http_client)
+    await _checkout(http_client, shop)
 
     resp = await http_client.get("/orders/stats/statuses")
     assert resp.status_code == 200, resp.text
@@ -270,13 +262,11 @@ async def test_status_stats_returns_dict(
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_daily_revenue_returns_list(
-    http_client: httpx.AsyncClient,
-) -> None:
+async def test_daily_revenue_returns_list(http_client: httpx.AsyncClient, shop: Shop) -> None:
     email = _unique_email("revenue")
     await register_user(http_client, email)
     await login(http_client, email, "supersecret")
-    await _checkout(http_client)
+    await _checkout(http_client, shop)
 
     resp = await http_client.get("/orders/stats/daily-revenue")
     assert resp.status_code == 200, resp.text
@@ -323,16 +313,111 @@ async def test_register_normalizes_email_domain_and_trims_names(http_client: htt
 
 
 @pytest.mark.asyncio(loop_scope="session")
-@pytest.mark.parametrize(("quantity", "price"), [(0, "9.99"), (-1, "9.99"), (1, "0"), (1, "-5.00")])
-async def test_checkout_rejects_non_positive_quantity_or_price(
-    http_client: httpx.AsyncClient, quantity: int, price: str
-) -> None:
-    email = _unique_email(f"bounds{quantity}{price}")
-    await register_user(http_client, email)
-    await login(http_client, email, "supersecret")
-    item = {"product_id": 1, "quantity": quantity, "price_at_purchase": price, "title": "Widget"}
-    resp = await http_client.post("/orders/checkout", json={"items": [item]})
+@pytest.mark.parametrize("quantity", [0, -1])
+async def test_checkout_rejects_non_positive_quantity(app: FastAPI, shop: Shop, quantity: int) -> None:
+    async with _client(app) as buyer:
+        await _sign_in(buyer, "bounds")
+        item = {"product_id": shop.product_ids[0], "quantity": quantity}
+        resp = await buyer.post("/orders/checkout", json={"items": [item]})
     assert resp.status_code == 422, resp.text
+
+
+# ---------- Checkout reads price, title and stock from the catalog ----------
+
+
+async def _execute(container: AsyncContainer, sql: str, **params: object) -> None:
+    async with container() as scope:
+        engine = await scope.get(AsyncEngine)
+    async with engine.begin() as conn:
+        await conn.execute(text(sql), params)
+
+
+async def _stock(container: AsyncContainer, product_id: int) -> object:
+    return await _oracle(
+        container, "SELECT stock_quantity FROM products WHERE product_id = :product_id", product_id=product_id
+    )
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_checkout_ignores_client_price_and_title(app: FastAPI, container_factory: AsyncContainer) -> None:
+    async with _client(app) as seller, _client(app) as buyer:
+        shop = await _open_shop(seller, [("50.00", 20, 10)])
+        await _sign_in(buyer, "tamper")
+        tampered = {"product_id": shop.product_ids[0], "quantity": 2, "price_at_purchase": "0.01", "title": "free"}
+        resp = await buyer.post("/orders/checkout", json={"items": [tampered]})
+        assert resp.status_code == 201, resp.text
+        order_id = resp.json()["id"]
+        my_orders = (await buyer.get("/orders/me")).json()
+
+    line = await _oracle(
+        container_factory,
+        "SELECT json_build_object('price', price_at_purchase, 'title', title, 'seller', seller_id)"
+        " FROM order_items WHERE order_id = :order_id",
+        order_id=order_id,
+    )
+    # 50.00 with a 20 % discount
+    assert line == {"price": 40.0, "title": shop.product_names[0], "seller": shop.seller_id}
+    assert [o["total_amount"] for o in my_orders if o["id"] == order_id] == [80.0]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_checkout_rejects_missing_inactive_and_unpriced_products(
+    app: FastAPI, container_factory: AsyncContainer
+) -> None:
+    async with _client(app) as seller, _client(app) as buyer:
+        on_sale, withdrawn, free = (
+            await _open_shop(seller, [("5.00", 0, 10), ("5.00", 0, 10), ("5.00", 100, 10)])
+        ).product_ids
+        assert (await seller.delete(f"/products/{withdrawn}")).status_code == 204  # deactivates it
+        await _sign_in(buyer, "unavailable")
+
+        missing = await buyer.post("/orders/checkout", json={"items": [{"product_id": 2_000_000_000, "quantity": 1}]})
+        assert missing.status_code == 404, missing.text
+        for product_id in (withdrawn, free):
+            resp = await buyer.post("/orders/checkout", json={"items": [{"product_id": product_id, "quantity": 1}]})
+            assert resp.status_code == 409, resp.text
+        assert (await buyer.get("/orders/me")).json() == []
+    assert await _stock(container_factory, on_sale) == 10
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_checkout_reserves_stock_and_rejects_more_than_left(
+    app: FastAPI, container_factory: AsyncContainer
+) -> None:
+    async with _client(app) as seller, _client(app) as buyer:
+        (product,) = (await _open_shop(seller, [("2.00", 0, 3)])).product_ids
+        await _sign_in(buyer, "stock")
+        # the same product twice counts in total: 2 + 2 > 3
+        twice = await buyer.post(
+            "/orders/checkout",
+            json={"items": [{"product_id": product, "quantity": 2}, {"product_id": product, "quantity": 2}]},
+        )
+        assert twice.status_code == 409, twice.text
+        assert await _stock(container_factory, product) == 3
+
+        order_id = await _checkout_items(buyer, [(product, 3)])
+        assert await _stock(container_factory, product) == 0
+        sold_out = await buyer.post("/orders/checkout", json={"items": [{"product_id": product, "quantity": 1}]})
+        assert sold_out.status_code == 409, sold_out.text
+
+        assert (await buyer.post(f"/orders/{order_id}/cancel")).status_code == 204
+        assert await _stock(container_factory, product) == 3
+        # cancelling twice must not give the stock back twice
+        assert (await buyer.post(f"/orders/{order_id}/cancel")).status_code == 409
+    assert await _stock(container_factory, product) == 3
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_checkout_rejects_products_of_two_sellers(app: FastAPI) -> None:
+    async with _client(app) as first, _client(app) as second, _client(app) as buyer:
+        (mine,) = (await _open_shop(first, [("1.00", 0, 5)])).product_ids
+        (theirs,) = (await _open_shop(second, [("1.00", 0, 5)])).product_ids
+        await _sign_in(buyer, "mixed")
+        resp = await buyer.post(
+            "/orders/checkout",
+            json={"items": [{"product_id": mine, "quantity": 1}, {"product_id": theirs, "quantity": 1}]},
+        )
+    assert resp.status_code == 409, resp.text
 
 
 # ---------- Read-model parity: endpoints vs. the original raw SQL (oracle) ----------
@@ -417,13 +502,9 @@ async def _oracle(container: AsyncContainer, sql: str, **params: object) -> obje
     return json.loads(json.dumps(value))
 
 
-async def _checkout_items(client: httpx.AsyncClient, items: list[tuple[int, int, str]]) -> int:
-    payload = {
-        "items": [
-            {"product_id": product_id, "quantity": quantity, "price_at_purchase": price, "title": f"P{product_id}"}
-            for product_id, quantity, price in items
-        ]
-    }
+async def _checkout_items(client: httpx.AsyncClient, items: list[tuple[int, int]]) -> int:
+    """Check out (product_id, quantity) lines."""
+    payload = {"items": [{"product_id": product_id, "quantity": quantity} for product_id, quantity in items]}
     resp = await client.post("/orders/checkout", json=payload)
     assert resp.status_code == 201, resp.text
     order_id: int = resp.json()["id"]
@@ -431,13 +512,19 @@ async def _checkout_items(client: httpx.AsyncClient, items: list[tuple[int, int,
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_read_models_match_legacy_sql(http_client: httpx.AsyncClient, container_factory: AsyncContainer) -> None:
+async def test_read_models_match_legacy_sql(
+    app: FastAPI, http_client: httpx.AsyncClient, container_factory: AsyncContainer
+) -> None:
+    async with _client(app) as seller:
+        widget, gadget, pin, cap = (
+            await _open_shop(seller, [("9.99", 0, 100), ("100.50", 0, 100), ("0.10", 0, 100), ("5.00", 0, 100)])
+        ).product_ids
     email = _unique_email("parity")
     user_id = await register_user(http_client, email)
     await login(http_client, email, "supersecret")
-    paid = await _checkout_items(http_client, [(1, 2, "9.99"), (2, 1, "100.50")])
-    await _checkout_items(http_client, [(3, 3, "0.10")])
-    cancelled = await _checkout_items(http_client, [(4, 1, "5.00")])
+    paid = await _checkout_items(http_client, [(widget, 2), (gadget, 1)])
+    await _checkout_items(http_client, [(pin, 3)])
+    cancelled = await _checkout_items(http_client, [(cap, 1)])
     assert (await http_client.post(f"/orders/{paid}/pay", json={"transaction_id": "tx-parity"})).status_code == 204
     assert (await http_client.post(f"/orders/{cancelled}/cancel")).status_code == 204
 
@@ -457,12 +544,12 @@ async def test_read_models_match_legacy_sql(http_client: httpx.AsyncClient, cont
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_pay_and_fulfill_persist_payment_and_delivery(
-    http_client: httpx.AsyncClient, container_factory: AsyncContainer
+    http_client: httpx.AsyncClient, container_factory: AsyncContainer, shop: Shop
 ) -> None:
     email = _unique_email("persist")
     await register_user(http_client, email)
     await login(http_client, email, "supersecret")
-    order_id = await _checkout_items(http_client, [(1, 1, "3.00")])
+    order_id = await _checkout_items(http_client, [(shop.product_ids[0], 1)])
     assert (await http_client.post(f"/orders/{order_id}/pay", json={"transaction_id": "tx-1"})).status_code == 204
     fulfil = await http_client.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "TRK-1"})
     assert fulfil.status_code == 204, fulfil.text

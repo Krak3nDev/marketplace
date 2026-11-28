@@ -75,6 +75,8 @@ class Order:
     def add_item(self, item: OrderItem) -> None:
         if self.status in (OrderStatus.PAID, OrderStatus.FULFILLED):
             raise DomainError("Cannot modify a paid or fulfilled order")
+        if self.items and item.seller_id != self.items[0].seller_id:
+            raise DomainError("An order holds products of one seller; check out each seller separately")
         existing = next(
             (i for i in self.items if i.product_id == item.product_id),
             None,
@@ -88,6 +90,7 @@ class Order:
                 quantity=new_qty,
                 price_at_purchase=item.price_at_purchase,
                 title=item.title,
+                seller_id=item.seller_id,
             )
             self.items.append(merged)
         else:
@@ -99,6 +102,11 @@ class Order:
             raise DomainError("Cannot modify a paid or fulfilled order")
         self.items = [i for i in self.items if i.product_id != product_id]
         self.updated_at = datetime.now(timezone.utc)
+
+    @property
+    def seller_id(self) -> int | None:
+        """The one seller of every line (add_item keeps orders single-seller); None for an empty or legacy order."""
+        return self.items[0].seller_id if self.items else None
 
     @property
     def total_amount(self) -> Decimal:
@@ -130,5 +138,7 @@ class Order:
     def cancel(self) -> None:
         if self.status in (OrderStatus.PAID, OrderStatus.FULFILLED):
             raise DomainError("Cannot cancel paid or fulfilled order")
+        if self.status == OrderStatus.CANCELLED:
+            raise DomainError("Order is already cancelled")
         self.status = OrderStatus.CANCELLED
         self.updated_at = datetime.now(timezone.utc)
