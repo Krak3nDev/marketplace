@@ -29,6 +29,7 @@ from marketplace.application.product.get import GetProduct
 from marketplace.application.product.list import ListProducts
 from marketplace.application.product.update import UpdateProduct
 from marketplace.application.seller.create import CreateSeller
+from marketplace.application.seller.current_shop import CurrentShopQuery
 from marketplace.application.seller.get import GetSeller
 from marketplace.application.seller.list import ListSellers
 from marketplace.application.seller.update import UpdateSeller
@@ -139,6 +140,7 @@ class SellerProvider(Provider):
     update_seller = provide(scope=Scope.REQUEST, source=UpdateSeller)
     get_seller = provide(scope=Scope.REQUEST, source=GetSeller)
     list_sellers = provide(scope=Scope.REQUEST, source=ListSellers)
+    current_shop = provide(scope=Scope.REQUEST, source=CurrentShopQuery)
 
 
 class ProductProvider(Provider):

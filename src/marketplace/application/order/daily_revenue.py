@@ -5,12 +5,11 @@ from typing import Final, TypedDict
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from marketplace.application.common.id_provider import IdProvider
 from marketplace.application.common.json_shape import json_object
+from marketplace.application.seller.current_shop import CurrentShopQuery
 from marketplace.common.error_codes import ErrorCode
-from marketplace.common.exceptions import InvalidValue
+from marketplace.common.exceptions import AccessDeniedException, InvalidValue
 from marketplace.infrastructure.persistence.tables.orders import order_items_table, orders_table
-from marketplace.infrastructure.persistence.tables.sellers import seller_profiles_table
 
 __all__ = ["DailyRevenueQuery", "DailyRevenueRequest", "DailyRevenueView", "ReportDays"]
 
@@ -42,15 +41,16 @@ class DailyRevenueView(TypedDict):
 
 
 class DailyRevenueQuery:
-    """Revenue of the current user's shop from its paid order lines; empty for a user who is not a seller."""
+    """Revenue of the current user's shop from its paid order lines; 403 for a user who is not a seller."""
 
-    def __init__(self, *, session: AsyncSession, id_provider: IdProvider) -> None:
+    def __init__(self, *, session: AsyncSession, current_shop: CurrentShopQuery) -> None:
         self._session = session
-        self._id_provider = id_provider
+        self._current_shop = current_shop
 
     async def execute(self, *, request: DailyRevenueRequest) -> list[DailyRevenueView]:
-        user_id = await self._id_provider.get_current_user_id()
-        my_shop = select(seller_profiles_table.c.seller_id).where(seller_profiles_table.c.user_id == user_id)
+        shop = await self._current_shop.execute()
+        if shop is None:
+            raise AccessDeniedException(code=ErrorCode.APP_NOT_A_SELLER, message="Only sellers see shop statistics")
         since = datetime.now(timezone.utc) - timedelta(days=request.days.value)
         day = func.date_trunc("day", orders_table.c.paid_at)
         daily = (
@@ -63,7 +63,7 @@ class DailyRevenueQuery:
             .where(
                 orders_table.c.paid_at.is_not(None),
                 orders_table.c.paid_at >= since,
-                order_items_table.c.seller_id == my_shop.scalar_subquery(),
+                order_items_table.c.seller_id == shop["seller_id"],
             )
             .group_by(day)
             .subquery("daily")

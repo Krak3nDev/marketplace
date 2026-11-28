@@ -283,10 +283,10 @@ async def test_stats_show_only_the_current_sellers_orders(
         assert revenue.status_code == 200, revenue.text
         assert [(day["revenue"], day["orders"]) for day in revenue.json()] == [(8.0, 1)]
 
-        # a buyer is not a seller: nothing of anyone's; without a session: 401
-        assert (await buyer.get("/orders/stats/statuses")).json() == NO_ORDERS
-        assert (await buyer.get("/orders/stats/daily-revenue")).json() == []
+        # a buyer is not a seller: 403 APP_NOT_A_SELLER; without a session: 401
         for path in ("/orders/stats/statuses", "/orders/stats/daily-revenue"):
+            denied = await buyer.get(path)
+            assert (denied.status_code, denied.json()["code"]) == (403, "APP_NOT_A_SELLER")
             assert (await anonymous.get(path)).status_code == 401
 
 
