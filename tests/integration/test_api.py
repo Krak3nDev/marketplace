@@ -19,6 +19,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.postgres import PostgresContainer
 
+from marketplace.application.common.transaction_manager import TransactionManager
+from marketplace.infrastructure.persistence.product_repo import SQLProductRepository
 from marketplace.infrastructure.persistence.tables import base as tables_base
 from marketplace.main.config import Config, load_config
 from marketplace.main.di.setup import setup_ioc_container
@@ -821,3 +823,18 @@ async def test_others_cannot_cancel_an_order(app: FastAPI, container_factory: As
         missing = await stranger.post("/orders/2000000000/cancel")
         assert (missing.status_code, missing.json()) == (404, _not_found(2_000_000_000))
     assert await _payment(container_factory, order_id) == UNPAID
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_product_repository_remove_deletes_the_product(app: FastAPI, container_factory: AsyncContainer) -> None:
+    # audit B6 (bug 7): remove() passed the class (self.model) to session.delete instead of the product
+    async with _client(app) as seller:
+        shop = await _open_shop(seller, [("10.00", 0, 1)])
+    product_id = shop.product_ids[0]
+    async with container_factory() as scope:
+        products = await scope.get(SQLProductRepository)
+        product = await products.by_id(product_id)
+        assert product is not None
+        await products.remove(product)
+        await (await scope.get(TransactionManager)).commit()
+    assert await _oracle(container_factory, "SELECT count(*) FROM products WHERE product_id = :id", id=product_id) == 0

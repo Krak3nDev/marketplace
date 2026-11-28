@@ -63,4 +63,4 @@ class SQLProductRepository(Repository[Product], ProductRepository):
         return list(result.scalars().all())
 
     async def remove(self, product: Product) -> None:
-        await self._session.delete(self.model)
+        await self._session.delete(product)
