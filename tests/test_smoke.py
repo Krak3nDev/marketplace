@@ -7,6 +7,9 @@ from fastapi.routing import APIRoute
 from marketplace.main.web_entrypoint import create_app
 
 EXPECTED_ROUTES = {
+    ("GET", "/health"),
+    ("GET", "/ready"),
+    ("GET", "/version"),
     ("POST", "/users/"),
     ("POST", "/auth/login"),
     ("POST", "/auth/logout"),

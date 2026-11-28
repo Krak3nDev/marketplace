@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from marketplace.main.probes import probe_router
 from marketplace.presentation.web.auth import auth_router
 from marketplace.presentation.web.category import category_router
 from marketplace.presentation.web.order import order_router
@@ -12,6 +13,7 @@ from marketplace.presentation.web.user import user_router
 
 def init_routers(app: FastAPI) -> None:
     app.include_router(root_router)
+    app.include_router(probe_router)
     app.include_router(user_router)
     app.include_router(auth_router)
     app.include_router(product_router)
