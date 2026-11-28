@@ -7,7 +7,8 @@ import sys
 from collections.abc import Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import AsyncIterator, Final, Iterator
 
@@ -22,7 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.postgres import PostgresContainer
 
 from marketplace.application.common.transaction_manager import TransactionManager
-from marketplace.domain.entities.order.order import DraftOrder
+from marketplace.domain.entities.order.order import DraftOrder, PaidOrder, PendingPaymentOrder
+from marketplace.domain.value_objects import Money
 from marketplace.infrastructure.persistence.order_repo import SQLOrderRepository
 from marketplace.infrastructure.persistence.product_repo import SQLProductRepository
 from marketplace.infrastructure.persistence.tables import base as tables_base
@@ -60,8 +62,26 @@ def _ensure_docker_host() -> None:
 _ensure_docker_host()
 
 
+@dataclass(frozen=True, slots=True)
+class Database:
+    host: str
+    port: int
+
+    def url(self, dbname: str = "marketplace") -> str:
+        return f"postgresql+psycopg://test:test@{self.host}:{self.port}/{dbname}"
+
+
+# host:port of an already running PostgreSQL (user/password "test", database "marketplace"); mutation testing
+# runs the suite once per mutant and must not start a container each time. Unset: a fresh testcontainer.
+EXTERNAL_TEST_DB: Final = os.environ.get("MARKETPLACE_TEST_DB")
+
+
 @pytest.fixture(scope="session")
-def postgres_container() -> Iterator[PostgresContainer]:
+def postgres_container() -> Iterator[Database]:
+    if EXTERNAL_TEST_DB:
+        host, port = EXTERNAL_TEST_DB.rsplit(":", 1)
+        yield Database(host=host, port=int(port))
+        return
     with PostgresContainer(
         image="postgres:16",
         username="test",
@@ -69,16 +89,13 @@ def postgres_container() -> Iterator[PostgresContainer]:
         dbname="marketplace",
         driver="psycopg",
     ) as pg:
-        yield pg
+        yield Database(host=pg.get_container_host_ip(), port=int(pg.get_exposed_port(5432)))
 
 
 @pytest.fixture(scope="session")
-def config(postgres_container: PostgresContainer) -> Config:
-    host = postgres_container.get_container_host_ip()
-    port = int(postgres_container.get_exposed_port(5432))
-
-    os.environ["POSTGRES_HOST"] = host
-    os.environ["POSTGRES_PORT"] = str(port)
+def config(postgres_container: Database) -> Config:
+    os.environ["POSTGRES_HOST"] = postgres_container.host
+    os.environ["POSTGRES_PORT"] = str(postgres_container.port)
     os.environ["POSTGRES_USER"] = "test"
     os.environ["POSTGRES_PASSWORD"] = "test"
     os.environ["POSTGRES_DB"] = "marketplace"
@@ -261,8 +278,9 @@ async def test_orders_me_returns_orders(http_client: httpx.AsyncClient, shop: Sh
 
     resp = await http_client.get("/orders/me")
     assert resp.status_code == 200, resp.text
-    data = resp.json()
-    assert any(o["id"] == order_id for o in data)
+    [order] = [o for o in resp.json() if o["id"] == order_id]
+    assert order["status"] == "PENDING_PAYMENT"
+    assert abs(datetime.fromisoformat(order["created_at"]) - datetime.now(UTC)) < timedelta(minutes=5)
 
 
 NO_ORDERS = {"DRAFT": 0, "PENDING_PAYMENT": 0, "PAID": 0, "FULFILLED": 0, "CANCELLED": 0}
@@ -292,7 +310,7 @@ async def test_stats_show_only_the_current_sellers_orders(
         # a buyer is not a seller: 403 APP_NOT_A_SELLER; without a session: 401
         for path in ("/orders/stats/statuses", "/orders/stats/daily-revenue"):
             denied = await buyer.get(path)
-            assert (denied.status_code, denied.json()["code"]) == (403, "APP_NOT_A_SELLER")
+            assert _problem(denied) == (403, "APP_NOT_A_SELLER", "Only sellers see shop statistics")
             assert (await anonymous.get(path)).status_code == 401
 
 
@@ -326,10 +344,11 @@ async def test_register_rejects_invalid_value(http_client: httpx.AsyncClient, fi
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_register_normalizes_email_domain_and_trims_names(http_client: httpx.AsyncClient) -> None:
-    payload = {**VALID_USER, "email": "Mixed.Case@EXAMPLE.COM", "first_name": "  Ann  "}
+    local = f"Mixed.Case.{os.urandom(4).hex()}"  # unique: the suite also runs repeatedly on one database
+    payload = {**VALID_USER, "email": f"{local}@EXAMPLE.COM", "first_name": "  Ann  "}
     assert (await http_client.post("/users/", json=payload)).status_code == 201
     login = await http_client.post(
-        "/auth/login", json={"email": "Mixed.Case@example.com", "password": VALID_USER["password"]}
+        "/auth/login", json={"email": f"{local}@example.com", "password": VALID_USER["password"]}
     )
     assert login.status_code < 300, login.text
 
@@ -394,10 +413,12 @@ async def test_checkout_rejects_missing_inactive_and_unpriced_products(
         await _sign_in(buyer, "unavailable")
 
         missing = await buyer.post("/orders/checkout", json={"items": [{"product_id": 2_000_000_000, "quantity": 1}]})
-        assert missing.status_code == 404, missing.text
+        assert _problem(missing) == (404, "DOMAIN_ENTITY_NOT_FOUND", "product_id with ID 2000000000 not found")
         for product_id in (withdrawn, free):
             resp = await buyer.post("/orders/checkout", json={"items": [{"product_id": product_id, "quantity": 1}]})
-            assert resp.status_code == 409, resp.text
+            assert _problem(resp) == (409, "DOMAIN_RULE_VIOLATED", f"Product {product_id} is not available")
+        empty = await buyer.post("/orders/checkout", json={"items": []})
+        assert _problem(empty) == (409, "DOMAIN_RULE_VIOLATED", "Order must contain at least one item")
         assert (await buyer.get("/orders/me")).json() == []
     assert await _stock(container_factory, on_sale) == 10
 
@@ -414,7 +435,8 @@ async def test_checkout_reserves_stock_and_rejects_more_than_left(
             "/orders/checkout",
             json={"items": [{"product_id": product, "quantity": 2}, {"product_id": product, "quantity": 2}]},
         )
-        assert twice.status_code == 409, twice.text
+        assert _problem(twice)[:2] == (409, "DOMAIN_RULE_VIOLATED"), twice.text
+        assert _problem(twice)[2].startswith("Only 3 of ") and _problem(twice)[2].endswith(" left in stock.")
         assert await _stock(container_factory, product) == 3
 
         order_id = await _checkout_items(buyer, [(product, 3)])
@@ -439,7 +461,11 @@ async def test_checkout_rejects_products_of_two_sellers(app: FastAPI) -> None:
             "/orders/checkout",
             json={"items": [{"product_id": mine, "quantity": 1}, {"product_id": theirs, "quantity": 1}]},
         )
-    assert resp.status_code == 409, resp.text
+    assert _problem(resp) == (
+        409,
+        "DOMAIN_RULE_VIOLATED",
+        "An order holds products of one seller; check out each seller separately",
+    )
 
 
 # ---------- Read-model parity: endpoints vs. the original raw SQL (oracle) ----------
@@ -642,9 +668,9 @@ async def test_no_session_is_401_problem(anon_client: httpx.AsyncClient, method:
     assert resp.json()["code"] == "APP_AUTH_REQUIRED"
 
 
-def test_alembic_upgrade_head_on_empty_database(postgres_container: PostgresContainer, config: Config) -> None:
+def test_alembic_upgrade_head_on_empty_database(postgres_container: Database, config: Config) -> None:
     name = f"migrations_{os.urandom(4).hex()}"
-    admin = create_engine(postgres_container.get_connection_url(), isolation_level="AUTOCOMMIT")
+    admin = create_engine(postgres_container.url(), isolation_level="AUTOCOMMIT")
     with admin.connect() as conn:
         conn.execute(text(f'CREATE DATABASE "{name}"'))
     admin.dispose()
@@ -870,9 +896,9 @@ async def test_order_created_with_column_defaults_can_be_loaded(
     assert isinstance(order, DraftOrder)  # the column default is a state the mapping can load
 
 
-def test_order_states_migration_converts_old_rows(postgres_container: PostgresContainer, config: Config) -> None:
+def test_order_states_migration_converts_old_rows(postgres_container: Database, config: Config) -> None:
     name = f"migrations_{os.urandom(4).hex()}"
-    admin = create_engine(postgres_container.get_connection_url(), isolation_level="AUTOCOMMIT")
+    admin = create_engine(postgres_container.url(), isolation_level="AUTOCOMMIT")
     with admin.connect() as conn:
         conn.execute(text(f'CREATE DATABASE "{name}"'))
 
@@ -888,7 +914,7 @@ def test_order_states_migration_converts_old_rows(postgres_container: PostgresCo
         assert result.returncode == 0, result.stderr[-3000:]
 
     alembic("upgrade", "5b1e0c7d2a91")  # the revision before order states
-    database = create_engine(postgres_container.get_connection_url().rsplit("/", 1)[0] + f"/{name}")
+    database = create_engine(postgres_container.url(name))
     with database.begin() as conn:
         conn.execute(
             text(
@@ -976,6 +1002,10 @@ async def test_categories_need_a_session_and_cannot_form_a_cycle(app: FastAPI, a
         for target, parent in ((root, child), (child, child)):
             cycle = await user.patch(f"/categories/{target}", json={"parent_category_id": parent})
             assert (cycle.status_code, cycle.json()["code"]) == (409, "DOMAIN_CATEGORY_CYCLE"), cycle.text
+        other = (await user.post("/categories/", json={"name": "Other root"})).json()["id"]
+        moved = await user.patch(f"/categories/{child}", json={"parent_category_id": other})
+        assert moved.status_code == 204, moved.text
+        assert (await user.get(f"/categories/{child}")).json()["parent_category_id"] == other
         renamed = await user.patch(f"/categories/{child}", json={"name": "Renamed", "make_root": True})
         assert renamed.status_code == 204, renamed.text
         assert (await user.get(f"/categories/{child}")).json() == {
@@ -1139,3 +1169,209 @@ async def test_data_changes_per_scenario(
         " updated_at: <time> -> <time>",
     ]
     assert logout == ["sessions: UPDATE revoked_at: None -> <time>"]
+
+
+# ---------- written after mutation testing: behaviour no test pinned down ----------
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_owner_updates_every_product_field_and_others_cannot(app: FastAPI) -> None:
+    async with _client(app) as seller, _client(app) as outsider:
+        shop = await _open_shop(seller, [("10.00", 0, 5)])
+        product_id = shop.product_ids[0]
+        other_category = (await seller.post("/categories/", json={"name": "Other"})).json()["id"]
+        changes = {
+            "name": "Renamed",
+            "description": "Now with a description",
+            "price": "12.50",
+            "discount": 10,
+            "stock_quantity": 7,
+            "category_id": other_category,
+        }
+        assert (await seller.patch(f"/products/{product_id}", json=changes)).status_code == 204
+        product = (await seller.get(f"/products/{product_id}")).json()
+        assert {key: product[key] for key in changes} == {**changes, "price": 12.5}
+
+        missing_category = await seller.patch(f"/products/{product_id}", json={"category_id": 2_000_000_000})
+        assert _problem(missing_category) == (404, "DOMAIN_CATEGORY_NOT_FOUND", "Category 2000000000 not found")
+
+        for request in (
+            seller.patch("/products/2000000000", json={"price": "1.00"}),
+            seller.delete("/products/2000000000"),
+        ):
+            assert _problem(await request) == (404, "DOMAIN_PRODUCT_NOT_FOUND", "Product 2000000000 not found")
+        rival_product = (await _open_shop(outsider, [("1.00", 0, 1)])).product_ids[0]  # someone else's shop
+        assert _problem(await seller.patch(f"/products/{rival_product}", json={"price": "9.00"}))[0] == 404
+        assert _problem(await seller.delete(f"/products/{rival_product}"))[0] == 404
+        async with _client(app) as shopless:
+            await _sign_in(shopless, "outsider")  # signed in, but no shop
+            for request in (
+                shopless.patch(f"/products/{product_id}", json={"price": "0.01"}),
+                shopless.delete(f"/products/{product_id}"),
+                outsider.patch(f"/products/{product_id}", json={"price": "0.01"}),  # another shop's owner
+                outsider.delete(f"/products/{product_id}"),
+            ):
+                assert _problem(await request) == (404, "DOMAIN_PRODUCT_NOT_FOUND", f"Product {product_id} not found")
+        assert (await seller.get(f"/products/{product_id}")).json()["price"] == 12.5
+        assert (await outsider.get(f"/products/{rival_product}")).json()["price"] == 1.0
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_catalog_listing_filters_and_pages(app: FastAPI) -> None:
+    async with _client(app) as seller:
+        shop = await _open_shop(seller, [("5.00", 0, 1), ("15.00", 0, 1), ("25.00", 0, 1)])
+        cheap, middle, dear = shop.product_ids
+        category = (await seller.get(f"/products/{cheap}")).json()["category_id"]
+
+        async def ids(**params: str | int) -> list[int]:
+            response = await seller.get("/products/", params={"category_id": category, **params})
+            return [product["id"] for product in response.json()]
+
+        # an UPDATE moves the row to the end of the table on disk: only ORDER BY keeps the id order
+        assert (await seller.patch(f"/products/{cheap}", json={"stock_quantity": 2})).status_code == 204
+        assert await ids() == [cheap, middle, dear]
+        unfiltered = (await seller.get("/products/", params={"min_price": "5.00", "limit": 100})).json()
+        assert unfiltered, "without category_id every category is listed"
+        assert await ids(min_price="15.00") == [middle, dear]
+        assert await ids(max_price="15.00") == [cheap, middle]
+        assert await ids(min_price="10.00", max_price="20.00") == [middle]
+        assert await ids(limit=1, offset=1) == [middle]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_sellers_and_categories_are_listed_in_id_order(app: FastAPI) -> None:
+    async with _client(app) as first, _client(app) as second:
+        shops = [(await _open_shop(client, [("1.00", 0, 1)])).seller_id for client in (first, second)]
+        # an UPDATE moves the row to the end of the table on disk: only ORDER BY keeps the id order
+        assert (await first.patch(f"/sellers/{shops[0]}", json={"contact_info": "moved"})).status_code == 204
+        listed = (await first.get("/sellers/", params={"limit": 100})).json()
+        ids = [seller["id"] for seller in listed]
+        assert ids == sorted(ids)
+        page = (await first.get("/sellers/", params={"limit": 1, "offset": ids.index(shops[1])})).json()
+        assert [seller["id"] for seller in page] == [shops[1]]
+        categories = [category["id"] for category in (await first.get("/categories/")).json()]
+        assert categories == sorted(categories) and categories
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_the_session_cookie_is_http_only_and_same_site(anon_client: httpx.AsyncClient) -> None:
+    email = _unique_email("cookie")
+    await register_user(anon_client, email)
+    resp = await anon_client.post("/auth/login", json={"email": email, "password": "supersecret"})
+    cookie = resp.headers["set-cookie"].lower()
+    assert cookie.startswith("session_id=")
+    assert "httponly" in cookie and "samesite=lax" in cookie
+    assert "max-age=7" in cookie  # about two hours: 7199 / 7200 seconds
+    assert "expires=" in cookie
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_an_unpaid_order_cannot_be_shipped(app: FastAPI) -> None:
+    async with _client(app) as seller, _client(app) as buyer:
+        shop = await _open_shop(seller, [("3.00", 0, 2)])
+        await _sign_in(buyer, "unpaid")
+        order_id = await _checkout_items(buyer, [(shop.product_ids[0], 1)])
+        resp = await seller.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "T"})
+        assert _problem(resp)[:2] == (409, "DOMAIN_ORDER_NOT_SHIPPABLE"), resp.text
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_shop_details_can_all_be_changed(app: FastAPI) -> None:
+    async with _client(app) as owner:
+        seller_id = (await _open_shop(owner, [("1.00", 0, 1)])).seller_id
+        changes = {"contact_info": "mail me", "return_policy": "30 days", "delivery_terms": "2 days"}
+        assert (await owner.patch(f"/sellers/{seller_id}", json=changes)).status_code == 204
+        shop = (await owner.get(f"/sellers/{seller_id}")).json()
+        assert {key: shop[key] for key in changes} == changes
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_saving_a_state_replaces_the_cached_object_in_the_same_session(
+    app: FastAPI, container_factory: AsyncContainer
+) -> None:
+    async with _client(app) as seller, _client(app) as buyer:
+        shop = await _open_shop(seller, [("2.00", 0, 2)])
+        await _sign_in(buyer, "same-session")
+        order_id = await _checkout_items(buyer, [(shop.product_ids[0], 1)])
+    async with container_factory() as scope:
+        orders = await scope.get(SQLOrderRepository)
+        pending = await orders.by_id(order_id)
+        assert isinstance(pending, PendingPaymentOrder)
+        paid = pending.pay(transaction_id=f"tx-same-{order_id}", amount=Money(Decimal("2.00")), now=datetime.now(UTC))
+        assert isinstance(paid, PaidOrder)
+        await orders.save(paid)
+        again = await orders.by_id(order_id)  # same unit of work: must not return the stale pending object
+        assert isinstance(again, PaidOrder)
+        assert again.transaction_id == f"tx-same-{order_id}"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_daily_revenue_covers_only_the_window_newest_day_first(
+    app: FastAPI, container_factory: AsyncContainer, provider: FakePaymentProvider
+) -> None:
+    async with _client(app) as seller, _client(app) as buyer:
+        (product,) = (await _open_shop(seller, [("10.00", 0, 10)])).product_ids
+        await _sign_in(buyer, "window")
+        today, three_days_ago, last_quarter = [await _checkout_items(buyer, [(product, 1)]) for _ in range(3)]
+        for order_id in (today, three_days_ago, last_quarter):
+            assert (await provider.payment_succeeded(order_id, amount="10.00")).status_code == 204
+        for order_id, days in ((three_days_ago, 3), (last_quarter, 90)):
+            await _execute(
+                container_factory,
+                "UPDATE orders SET paid_at = paid_at - make_interval(days => :days) WHERE order_id = :order_id",
+                days=days,
+                order_id=order_id,
+            )
+        revenue = (await seller.get("/orders/stats/daily-revenue", params={"days": 30})).json()
+        now = datetime.now(UTC)
+        assert revenue == [
+            {"day": now.strftime("%Y-%m-%d"), "revenue": 10.0, "orders": 1},
+            {"day": (now - timedelta(days=3)).strftime("%Y-%m-%d"), "revenue": 10.0, "orders": 1},
+        ]
+        statuses = (await seller.get("/orders/stats/statuses")).json()
+        assert statuses == {"DRAFT": 0, "PENDING_PAYMENT": 0, "PAID": 3, "FULFILLED": 0, "CANCELLED": 0}
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_category_problems_name_the_category_at_fault(app: FastAPI) -> None:
+    missing = 2_000_000_000
+    async with _client(app) as user:
+        await _sign_in(user, "cat-problems")
+        root = (await user.post("/categories/", json={"name": "Root"})).json()["id"]
+        child = (await user.post("/categories/", json={"name": "Child", "parent_category_id": root})).json()["id"]
+
+        def not_found(category_id: int) -> tuple[int, str, str]:
+            return (404, "DOMAIN_CATEGORY_NOT_FOUND", f"Category {category_id} not found")
+
+        assert _problem(await user.post("/categories/", json={"name": "X", "parent_category_id": missing})) == (
+            not_found(missing)
+        )
+        assert _problem(await user.patch(f"/categories/{missing}", json={"name": "X"})) == not_found(missing)
+        assert _problem(await user.patch(f"/categories/{child}", json={"parent_category_id": missing})) == (
+            not_found(missing)
+        )
+        assert _problem(await user.patch(f"/categories/{root}", json={"parent_category_id": child})) == (
+            409,
+            "DOMAIN_CATEGORY_CYCLE",
+            f"Category {child} is this category or one of its descendants",
+        )
+        assert _problem(await user.delete(f"/categories/{missing}")) == not_found(missing)
+        assert _problem(await user.delete(f"/categories/{root}")) == (
+            409,
+            "DOMAIN_CATEGORY_IN_USE",
+            "The category still has products or subcategories",
+        )
+        assert (await user.delete(f"/categories/{child}")).status_code == 204
+        assert (await user.delete(f"/categories/{root}")).status_code == 204
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_opening_a_second_shop_names_the_first(app: FastAPI) -> None:
+    async with _client(app) as owner:
+        seller_id = (await _open_shop(owner, [("1.00", 0, 1)])).seller_id
+        details = {"store_name": "S", "contact_info": "c", "return_policy": "r", "delivery_terms": "d"}
+        assert _problem(await owner.post("/sellers/", json=details)) == (
+            409,
+            "DOMAIN_ALREADY_A_SELLER",
+            f"You already have a shop ({seller_id})",
+        )

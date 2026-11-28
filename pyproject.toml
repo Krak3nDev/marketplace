@@ -107,4 +107,29 @@ dev = [
     "httpx>=0.27.0",
     "ruff>=0.14.9",
     "lefthook>=2.2.4",
+    "mutmut>=3.9.0",
 ]
+
+[tool.mutmut]
+# what matters most: domain and application logic, auth, and the adapters where a bug costs money or data
+source_paths = [
+    "src/marketplace/domain/",
+    "src/marketplace/application/",
+    "src/marketplace/infrastructure/session_id_provider.py",
+    "src/marketplace/infrastructure/hasher.py",
+    "src/marketplace/infrastructure/payment_provider.py",
+    "src/marketplace/infrastructure/persistence/order_repo.py",
+    "src/marketplace/infrastructure/persistence/types.py",
+    "src/marketplace/presentation/web/cookies.py",
+]
+# byte-identical copy of the module from my ad-product project, not this project's logic
+do_not_mutate = ["src/marketplace/application/common/json_shape.py"]
+also_copy = ["src/", "tests/", "alembic.ini"]
+# one shared database for every mutant (make mutation starts it): skip the tests that need a database of their own
+# architecture rules read the source and would flag mutmut's own trampolines: not part of mutation runs
+pytest_add_cli_args = ["-k", "not data_changes and not alembic and not migration", "-p", "no:cacheprovider"]
+pytest_add_cli_args_test_selection = ["tests/", "--ignore=tests/architecture"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["mutants", ".venv"]
