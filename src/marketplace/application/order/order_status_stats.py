@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from typing import TypedDict
 
 from sqlalchemy import func, select
@@ -8,12 +7,7 @@ from marketplace.application.common.json_shape import json_object
 from marketplace.domain.entities.order.enums import OrderStatus
 from marketplace.infrastructure.persistence.tables.orders import orders_table
 
-__all__ = ["OrderStatusStatsQuery", "OrderStatusStatsRequest", "OrderStatusStatsView"]
-
-
-@dataclass(frozen=True, kw_only=True)
-class OrderStatusStatsRequest:
-    """No parameters yet."""
+__all__ = ["OrderStatusStatsQuery", "OrderStatusStatsView"]
 
 
 class OrderStatusStatsView(TypedDict):
@@ -40,5 +34,5 @@ class OrderStatusStatsQuery:
     def __init__(self, *, session: AsyncSession) -> None:
         self._session = session
 
-    async def execute(self, *, request: OrderStatusStatsRequest) -> OrderStatusStatsView:
+    async def execute(self) -> OrderStatusStatsView:
         return (await self._session.scalars(select(STATUS_STATS))).one()

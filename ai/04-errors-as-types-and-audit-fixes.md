@@ -40,3 +40,8 @@ Added criterion 5: every use case is `*Command` / `*Query` with `execute(self, *
 (a frozen dataclass in the same module); Queries return TypedDicts, Commands frozen dataclasses
 (AST rule 7). Order commands and the catalog/seller use cases are on a temporary, explicit
 `PENDING_USE_CASE_SHAPE` list until `fix/order-security` is merged (Phase B empties it).
+
+> [PR comment on `class ListMyOrdersRequest` — "No parameters: the orders of the signed-in user."] не там где не нужно реквест - там и не нужно. я имел ввиду если есть хотя бы 1 параметр на вход:
+
+Criterion 5 corrected: `execute(self)` with no input needs no request; any input → exactly one
+keyword-only frozen-dataclass `request`. Empty request DTOs removed.
