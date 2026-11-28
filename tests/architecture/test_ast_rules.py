@@ -5,6 +5,7 @@ import pytest
 from tests.architecture.ast_rules import (
     Violation,
     application_sqlalchemy_violations,
+    http_exception_violations,
     pydantic_import_violations,
     python_files,
     query_read_violations,
@@ -50,6 +51,17 @@ def test_queries_return_typed_dicts() -> None:
 def test_no_pydantic_in_package() -> None:
     found = [v for path, src in PACKAGE for v in pydantic_import_violations(source=src, path=path)]
     assert not found, _show(found)
+
+
+def test_http_exception_only_in_presentation() -> None:
+    found = [v for path, src in PACKAGE for v in http_exception_violations(source=src, path=path)]
+    assert not found, _show(found)
+
+
+def test_http_exception_rule_catches_infrastructure() -> None:
+    source = "from fastapi import HTTPException\n\ndef f() -> None:\n    raise HTTPException(status_code=401)\n"
+    assert http_exception_violations(source=source, path="infrastructure/auth.py")
+    assert not http_exception_violations(source=source, path="presentation/web/auth.py")
 
 
 def test_package_has_query_modules() -> None:

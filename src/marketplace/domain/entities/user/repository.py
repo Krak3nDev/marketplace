@@ -1,18 +1,16 @@
-from abc import abstractmethod
 from typing import Protocol
 
 from marketplace.domain.entities.user.user import User
+from marketplace.domain.value_objects import Email
+
+__all__ = ["UserRepository"]
 
 
 class UserRepository(Protocol):
-    @abstractmethod
-    async def by_id(self, user_id: int) -> User | None:
-        raise NotImplementedError
+    async def by_id(self, user_id: int) -> User | None: ...
 
-    @abstractmethod
-    async def is_email_unique(self, email: str) -> bool:
-        raise NotImplementedError
+    async def by_email(self, email: Email) -> User | None: ...
 
-    @abstractmethod
-    def add(self, user: User) -> None:
-        raise NotImplementedError
+    async def is_email_unique(self, email: Email) -> bool: ...
+
+    def add(self, user: User) -> None: ...

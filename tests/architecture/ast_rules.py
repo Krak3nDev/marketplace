@@ -13,6 +13,8 @@ ending in `Command`. Rules:
 4. `<Name>Query.execute()` returns a concrete TypedDict, `list[...]` / `Sequence[...]` of one,
    or `... | None` of one.
 5. Nothing in the package imports pydantic.
+6. `HTTPException` is used only in `presentation/` and `main/` (the global handler); other layers
+   return outcomes or raise AppException.
 
 Modeled on Krak3nDev/ad-product backend/tests/architecture/ast_rules.py.
 """
@@ -231,6 +233,26 @@ def pydantic_import_violations(*, source: str, path: str) -> list[Violation]:
         Violation(path, node.lineno, "imports pydantic; validate in value objects, use dataclasses / TypedDicts")
         for node in ast.walk(ast.parse(source))
         if _imports_from(node, package="pydantic")
+    ]
+
+
+# ---------- rule 6: HTTPException only in presentation ----------
+
+HTTP_EXCEPTION: Final = "HTTPException"
+HTTP_EXCEPTION_ALLOWED: Final = ("presentation/", "main/")  # main/web_errors.py handles it
+
+
+def http_exception_violations(*, source: str, path: str) -> list[Violation]:
+    if path.startswith(HTTP_EXCEPTION_ALLOWED):
+        return []
+    return [
+        Violation(
+            path, node.lineno, "uses HTTPException outside presentation; raise an AppException or return an outcome"
+        )
+        for node in ast.walk(ast.parse(source))
+        if (isinstance(node, ast.Name) and node.id == HTTP_EXCEPTION)
+        or (isinstance(node, ast.Attribute) and node.attr == HTTP_EXCEPTION)
+        or (isinstance(node, ast.ImportFrom) and any(alias.name == HTTP_EXCEPTION for alias in node.names))
     ]
 
 

@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from marketplace.domain.entities.user.repository import UserRepository
 from marketplace.domain.entities.user.user import User
+from marketplace.domain.value_objects import Email
 from marketplace.infrastructure.persistence.base_repo import Repository
 from marketplace.infrastructure.persistence.tables.users import users_table
 
@@ -17,11 +18,11 @@ class SQLUserRepository(Repository[User], UserRepository):
         user: User | None = await self._session.get(self.model, user_id)
         return user
 
-    async def by_email(self, email: str) -> User | None:
-        stmt = select(self.model).where(users_table.c.email_value == email)
+    async def by_email(self, email: Email) -> User | None:
+        stmt = select(self.model).where(users_table.c.email_value == email.value)
         user: User | None = await self._session.scalar(stmt)
         return user
 
-    async def is_email_unique(self, email: str) -> bool:
-        stmt = select(self.model).where(users_table.c.email_value == email)
+    async def is_email_unique(self, email: Email) -> bool:
+        stmt = select(self.model).where(users_table.c.email_value == email.value)
         return (await self._session.scalar(stmt)) is None
