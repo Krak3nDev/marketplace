@@ -142,4 +142,13 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python3 scripts/check_commits.py --range "$BASE..$HEAD"
+        # the exemptions come from the base, so a PR cannot exempt its own commit; where the base has no list yet
+        # (the first merge into main), the PR's list is used and announced as a warning to review
+        run: |
+          if git show "$BASE:scripts/commit-exemptions.txt" > "$RUNNER_TEMP/exemptions.txt" 2>/dev/null; then
+            echo "exemptions: from the base ($BASE)"
+          else
+            cp scripts/commit-exemptions.txt "$RUNNER_TEMP/exemptions.txt" 2>/dev/null || : > "$RUNNER_TEMP/exemptions.txt"
+            echo "::warning title=Commit exemptions::the base has no exemption list; using this PR's list: review it"
+          fi
+          python3 scripts/check_commits.py --range "$BASE..$HEAD" --exemptions "$RUNNER_TEMP/exemptions.txt"

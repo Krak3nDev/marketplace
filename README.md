@@ -39,7 +39,7 @@ make arch    # лише архітектурні правила (tests/architect
 make test     # усі тести: unit, інтеграційні, e2e (Docker: PostgreSQL, міграції, сервіс окремим процесом)
 make e2e      # лише e2e: uvicorn на мігрованій БД, справжній HTTP
 make coverage # покриття рядків і гілок → docs/evidence/coverage.txt
-make mutation # мутаційне тестування (mutmut) → docs/mutation-report.md, docs/evidence/mutation-survivors.txt
+make mutation # мутаційне тестування (mutmut) → docs/evidence/mutation-survivors.txt (класифікація — docs/mutation-report.md)
 ```
 Завдання 3 (тестування): [`tasks/task3/spec.md`](tasks/task3/spec.md), аудит — [`tasks/task3/audit.md`](tasks/task3/audit.md).
 
