@@ -1,5 +1,7 @@
 import asyncio
+import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import AsyncIterator, Iterator
 
@@ -9,6 +11,7 @@ import pytest_asyncio
 from dishka import AsyncContainer
 from fastapi import FastAPI
 from httpx import ASGITransport
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.postgres import PostgresContainer
 
@@ -264,3 +267,143 @@ async def test_checkout_rejects_non_positive_quantity_or_price(
     item = {"product_id": 1, "quantity": quantity, "price_at_purchase": price, "title": "Widget"}
     resp = await http_client.post("/orders/checkout", json={"items": [item]})
     assert resp.status_code == 422, resp.text
+
+
+# ---------- Read-model parity: endpoints vs. the original raw SQL (oracle) ----------
+# The SQL below is the pre-CQRS implementation, copied verbatim from
+# infrastructure/queries/order_queries.py. The query rewrite must return the same data.
+
+LEGACY_USER_ORDERS_SQL = """
+    WITH order_totals AS (
+        SELECT
+            o.order_id,
+            o.status,
+            o.created_at,
+            o.updated_at,
+            COALESCE(
+                SUM(oi.price_at_purchase * oi.quantity),
+                0
+            ) AS total_amount,
+            COALESCE(SUM(oi.quantity), 0) AS items_count
+        FROM orders o
+        LEFT JOIN order_items oi ON oi.order_id = o.order_id
+        WHERE o.user_id = :user_id
+        GROUP BY o.order_id, o.status, o.created_at, o.updated_at
+    )
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'id', ot.order_id,
+                'status', ot.status,
+                'created_at', ot.created_at,
+                'updated_at', ot.updated_at,
+                'total_amount', ot.total_amount,
+                'items_count', ot.items_count
+            )
+            ORDER BY ot.created_at DESC
+        ),
+        '[]'::json
+    ) AS orders_json
+    FROM order_totals ot
+"""
+
+LEGACY_STATUS_STATS_SQL = """
+    SELECT COALESCE(json_object_agg(status, cnt), '{}'::json) AS stats
+    FROM (
+        SELECT status, COUNT(*) AS cnt
+        FROM orders
+        GROUP BY status
+    ) s
+"""
+
+LEGACY_DAILY_REVENUE_SQL = """
+    WITH daily AS (
+        SELECT
+            DATE_TRUNC('day', o.paid_at) AS day,
+            SUM(oi.price_at_purchase * oi.quantity) AS revenue,
+            COUNT(DISTINCT o.order_id) AS orders
+        FROM orders o
+        JOIN order_items oi ON oi.order_id = o.order_id
+        WHERE o.paid_at IS NOT NULL
+          AND o.paid_at >= :since
+        GROUP BY DATE_TRUNC('day', o.paid_at)
+    )
+    SELECT COALESCE(
+        json_agg(
+            json_build_object(
+                'day', to_char(day, 'YYYY-MM-DD'),
+                'revenue', revenue,
+                'orders', orders
+            )
+            ORDER BY day DESC
+        ),
+        '[]'::json
+    ) AS revenue_json
+    FROM daily
+"""
+
+
+async def _oracle(container: AsyncContainer, sql: str, **params: object) -> object:
+    async with container() as scope:
+        engine = await scope.get(AsyncEngine)
+    async with engine.connect() as conn:
+        value = (await conn.execute(text(sql), params)).scalar_one()
+    return json.loads(json.dumps(value))
+
+
+async def _checkout_items(client: httpx.AsyncClient, items: list[tuple[int, int, str]]) -> int:
+    payload = {
+        "items": [
+            {"product_id": product_id, "quantity": quantity, "price_at_purchase": price, "title": f"P{product_id}"}
+            for product_id, quantity, price in items
+        ]
+    }
+    resp = await client.post("/orders/checkout", json=payload)
+    assert resp.status_code == 201, resp.text
+    order_id: int = resp.json()["id"]
+    return order_id
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_read_models_match_legacy_sql(http_client: httpx.AsyncClient, container_factory: AsyncContainer) -> None:
+    email = _unique_email("parity")
+    user_id = await register_user(http_client, email)
+    await login(http_client, email, "supersecret")
+    paid = await _checkout_items(http_client, [(1, 2, "9.99"), (2, 1, "100.50")])
+    await _checkout_items(http_client, [(3, 3, "0.10")])
+    cancelled = await _checkout_items(http_client, [(4, 1, "5.00")])
+    assert (await http_client.post(f"/orders/{paid}/pay", json={"transaction_id": "tx-parity"})).status_code == 204
+    assert (await http_client.post(f"/orders/{cancelled}/cancel")).status_code == 204
+
+    my_orders = (await http_client.get("/orders/me")).json()
+    assert my_orders == await _oracle(container_factory, LEGACY_USER_ORDERS_SQL, user_id=user_id)
+    assert len(my_orders) == 3
+
+    stats = (await http_client.get("/orders/stats/statuses")).json()
+    # the rewrite reports every status (0 when absent); the legacy SQL only present ones
+    assert {status: n for status, n in stats.items() if n} == await _oracle(container_factory, LEGACY_STATUS_STATS_SQL)
+
+    revenue = (await http_client.get("/orders/stats/daily-revenue", params={"days": 30})).json()
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    assert revenue == await _oracle(container_factory, LEGACY_DAILY_REVENUE_SQL, since=since)
+    assert revenue, "the paid order must show up in daily revenue"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_pay_and_fulfill_persist_payment_and_delivery(
+    http_client: httpx.AsyncClient, container_factory: AsyncContainer
+) -> None:
+    email = _unique_email("persist")
+    await register_user(http_client, email)
+    await login(http_client, email, "supersecret")
+    order_id = await _checkout_items(http_client, [(1, 1, "3.00")])
+    assert (await http_client.post(f"/orders/{order_id}/pay", json={"transaction_id": "tx-1"})).status_code == 204
+    fulfil = await http_client.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "TRK-1"})
+    assert fulfil.status_code == 204, fulfil.text
+    row = await _oracle(
+        container_factory,
+        "SELECT json_build_object('payment', payment_status, 'tx', transaction_id, 'paid', paid_at IS NOT NULL,"
+        " 'delivery', delivery_status, 'tracking', tracking_number) FROM orders WHERE order_id = :order_id",
+        order_id=order_id,
+    )
+    assert row == {"payment": "PAID", "tx": "tx-1", "paid": True, "delivery": "SHIPPED", "tracking": "TRK-1"}

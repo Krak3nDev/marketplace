@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import List
@@ -18,8 +18,10 @@ def _money(value: Decimal | int | float) -> Decimal:
     return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class Payment:
+    """Immutable: SQLAlchemy does not track in-place changes of a composite, so every change makes a new one."""
+
     status: PaymentStatus = PaymentStatus.PENDING
     transaction_id: str | None = None
     paid_at: datetime | None = None
@@ -29,14 +31,14 @@ class Payment:
     ) -> tuple[PaymentStatus, str | None, datetime | None]:
         return (self.status, self.transaction_id, self.paid_at)
 
-    def mark_paid(self, transaction_id: str) -> None:
-        self.status = PaymentStatus.PAID
-        self.transaction_id = transaction_id
-        self.paid_at = datetime.now(timezone.utc)
+    def paid(self, transaction_id: str) -> "Payment":
+        return Payment(status=PaymentStatus.PAID, transaction_id=transaction_id, paid_at=datetime.now(timezone.utc))
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class Delivery:
+    """Immutable for the same reason as Payment."""
+
     status: DeliveryStatus = DeliveryStatus.PENDING
     tracking_number: str | None = None
     address: str | None = None
@@ -52,13 +54,11 @@ class Delivery:
             self.delivered_at,
         )
 
-    def mark_shipped(self, tracking_number: str) -> None:
-        self.status = DeliveryStatus.SHIPPED
-        self.tracking_number = tracking_number
+    def shipped(self, tracking_number: str | None) -> "Delivery":
+        return replace(self, status=DeliveryStatus.SHIPPED, tracking_number=tracking_number)
 
-    def mark_delivered(self) -> None:
-        self.status = DeliveryStatus.DELIVERED
-        self.delivered_at = datetime.now(timezone.utc)
+    def delivered(self) -> "Delivery":
+        return replace(self, status=DeliveryStatus.DELIVERED, delivered_at=datetime.now(timezone.utc))
 
 
 @dataclass
@@ -116,14 +116,14 @@ class Order:
             OrderStatus.DRAFT,
         ):
             raise DomainError("Order is not payable in current status")
-        self.payment.mark_paid(transaction_id)
+        self.payment = self.payment.paid(transaction_id)
         self.status = OrderStatus.PAID
         self.updated_at = datetime.now(timezone.utc)
 
-    def mark_fulfilled(self) -> None:
+    def mark_fulfilled(self, tracking_number: str | None = None) -> None:
         if self.status != OrderStatus.PAID:
             raise DomainError("Only paid orders can be fulfilled")
-        self.delivery.mark_shipped(self.delivery.tracking_number or "")
+        self.delivery = self.delivery.shipped(tracking_number or self.delivery.tracking_number)
         self.status = OrderStatus.FULFILLED
         self.updated_at = datetime.now(timezone.utc)
 
