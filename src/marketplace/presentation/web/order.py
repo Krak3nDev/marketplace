@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from decimal import Decimal
 
 from dishka import FromDishka
 from dishka.integrations.fastapi import DishkaRoute
@@ -35,10 +34,10 @@ order_router = APIRouter(
 
 @dataclass(frozen=True, slots=True)
 class CheckoutItemPayload:
+    """Only what to buy; price and title are read from the catalog (extra fields are ignored)."""
+
     product_id: int
     quantity: int
-    price_at_purchase: Decimal
-    title: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,8 +56,6 @@ async def checkout_order(
                 CheckoutOrderItem(
                     product_id=item.product_id,
                     quantity=item.quantity,
-                    price_at_purchase=item.price_at_purchase,
-                    title=item.title,
                 )
                 for item in payload.items
             ]

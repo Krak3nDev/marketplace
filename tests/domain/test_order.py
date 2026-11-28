@@ -148,3 +148,25 @@ def test_cancel_after_paid_forbidden() -> None:
 
     with pytest.raises(DomainError):
         order.cancel()
+
+
+def test_order_holds_products_of_one_seller() -> None:
+    order = make_order()
+    order.add_item(OrderItem(product_id=1, quantity=1, price_at_purchase=Decimal("1.00"), title="A", seller_id=7))
+    with pytest.raises(DomainError):
+        order.add_item(OrderItem(product_id=2, quantity=1, price_at_purchase=Decimal("1.00"), title="B", seller_id=8))
+    assert order.seller_id == 7
+
+
+def test_merged_line_keeps_its_seller() -> None:
+    order = make_order()
+    for _ in range(2):
+        order.add_item(OrderItem(product_id=1, quantity=1, price_at_purchase=Decimal("1.00"), title="A", seller_id=7))
+    assert [(item.quantity, item.seller_id) for item in order.items] == [(2, 7)]
+
+
+def test_cancel_twice_forbidden() -> None:
+    order = make_order()
+    order.cancel()
+    with pytest.raises(DomainError):
+        order.cancel()

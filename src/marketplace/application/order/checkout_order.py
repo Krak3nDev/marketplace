@@ -1,5 +1,5 @@
+from collections import Counter
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Iterable
 
 from marketplace.application.common.id_provider import IdProvider
@@ -9,15 +9,16 @@ from marketplace.application.common.transaction_manager import (
 from marketplace.domain.entities.order.order import Order
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.domain.entities.order.repository import OrderRepository
-from marketplace.domain.exceptions import DomainError
+from marketplace.domain.entities.product.repository import ProductRepository
+from marketplace.domain.exceptions import DomainError, EntityNotFound
 
 
 @dataclass(frozen=True, slots=True)
 class CheckoutOrderItem:
+    """What the buyer chooses; price and title always come from the catalog."""
+
     product_id: int
     quantity: int
-    price_at_purchase: Decimal
-    title: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,32 +30,47 @@ class CheckoutOrderCommand:
     def __init__(
         self,
         order_repo: OrderRepository,
+        product_repo: ProductRepository,
         transaction_manager: TransactionManager,
         id_provider: IdProvider,
     ) -> None:
         self._order_repo = order_repo
+        self._product_repo = product_repo
         self._tm = transaction_manager
         self._id_provider = id_provider
 
     async def execute(self, data: CheckoutOrderRequest) -> int:
-        items = list(data.items)
-        if not items:
+        lines = list(data.items)
+        if not lines:
             raise DomainError("Order must contain at least one item")
 
         user_id = await self._id_provider.get_current_user_id()
-        order = Order(
-            user_id=user_id,
-        )
+        products = {
+            product.id: product for product in await self._product_repo.lock_by_ids([line.product_id for line in lines])
+        }
 
-        for item in items:
+        order = Order(user_id=user_id)
+        reserved: Counter[int] = Counter()
+        for line in lines:
+            product = products.get(line.product_id)
+            if product is None:
+                raise EntityNotFound("product_id", line.product_id)
+            if not product.is_purchasable:
+                raise DomainError(f"Product {product.id} is not available")
             order.add_item(
                 OrderItem(
-                    product_id=item.product_id,
-                    quantity=item.quantity,
-                    price_at_purchase=item.price_at_purchase,
-                    title=item.title,
+                    product_id=product.id,
+                    quantity=line.quantity,
+                    price_at_purchase=product.sale_price,
+                    title=product.name,
+                    seller_id=product.owner_id,
                 )
             )
+            reserved[product.id] += line.quantity
+
+        # stock is reserved now (rows are locked) and given back on cancel; a product listed twice counts in total
+        for product_id, quantity in reserved.items():
+            products[product_id].take_from_stock(quantity)
 
         order.submit()
 
