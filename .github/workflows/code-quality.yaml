@@ -84,3 +84,19 @@ jobs:
 
       - name: Run tests
         run: uv run pytest
+
+  build:
+    name: Build
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python (uv)
+        uses: ./.github/actions/python-env
+
+      - name: Build the package
+        run: uv build
