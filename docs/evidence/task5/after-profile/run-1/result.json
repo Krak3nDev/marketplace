@@ -1,0 +1,132 @@
+{
+ "label": "after-profile",
+ "run": 1,
+ "commit": "3c6e956dc3c87bf1e029941bf93d2989541a9cc3",
+ "image_dirty": false,
+ "started_at": "2026-11-28T21:13:50+00:00",
+ "rate_scale": 1.0,
+ "scenarios": "all",
+ "api_env": "-",
+ "k6_exit": 99,
+ "host": {
+  "machine": "Apple M5 Pro, 18 logical CPUs, Darwin 25.5.0",
+  "docker_vm": "18 CPUs, 25230258176 bytes, server 29.8.2",
+  "limits": "api 1 CPU / 512m, db 2 CPU / 1g, k6 2 CPU",
+  "other_containers": "9"
+ },
+ "overall": {
+  "requests": 5986,
+  "rps": 99.77,
+  "p50_ms": 14.8,
+  "p95_ms": 258.7,
+  "p99_ms": 547.4,
+  "max_ms": 1225.2,
+  "avg_ms": 55.2,
+  "error_rate": 0,
+  "dropped_iterations": 0.0
+ },
+ "per_scenario": {
+  "browse_catalog": {
+   "requests": 2101,
+   "rps": 35.02,
+   "p50_ms": 8.9,
+   "p95_ms": 135.4,
+   "p99_ms": 248.2,
+   "max_ms": 718.4,
+   "avg_ms": 32.3,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "categories": {
+   "requests": 301,
+   "rps": 5.02,
+   "p50_ms": 18.2,
+   "p95_ms": 135.4,
+   "p99_ms": 263.6,
+   "max_ms": 418.6,
+   "avg_ms": 35.2,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "checkout_pay": {
+   "requests": 791,
+   "rps": 13.18,
+   "p50_ms": 16.8,
+   "p95_ms": 316.9,
+   "p99_ms": 696.4,
+   "max_ms": 904.5,
+   "avg_ms": 68.3,
+   "error_rate": 0,
+   "dropped_iterations": 2
+  },
+  "login": {
+   "requests": 120,
+   "rps": 2.0,
+   "p50_ms": 347.9,
+   "p95_ms": 857.4,
+   "p99_ms": 1053.3,
+   "max_ms": 1225.2,
+   "avg_ms": 421.5,
+   "error_rate": 0,
+   "dropped_iterations": 1
+  },
+  "my_orders": {
+   "requests": 481,
+   "rps": 8.02,
+   "p50_ms": 25.5,
+   "p95_ms": 370.5,
+   "p99_ms": 518.7,
+   "max_ms": 683.7,
+   "avg_ms": 87.0,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "product_page": {
+   "requests": 1801,
+   "rps": 30.02,
+   "p50_ms": 7.5,
+   "p95_ms": 134.2,
+   "p99_ms": 245.0,
+   "max_ms": 601.4,
+   "avg_ms": 30.4,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "register": {
+   "requests": 31,
+   "rps": 0.52,
+   "p50_ms": 465.6,
+   "p95_ms": 883.2,
+   "p99_ms": 1000.7,
+   "max_ms": 1032.5,
+   "avg_ms": 552.7,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "seller_stats": {
+   "requests": 360,
+   "rps": 6.0,
+   "p50_ms": 41.4,
+   "p95_ms": 361.8,
+   "p99_ms": 548.0,
+   "max_ms": 701.0,
+   "avg_ms": 93.5,
+   "error_rate": 0,
+   "dropped_iterations": 1
+  }
+ },
+ "resources": {
+  "window_s": 60.6,
+  "api_cpu_pct_of_1_core": 82.2,
+  "api_throttled_s": 43.46,
+  "api_cpu_s": 49.82,
+  "api_rss_mb_start": 91.6,
+  "api_rss_mb_max": 101.6,
+  "api_rss_mb_end": 101.5,
+  "db_cpu_pct_of_1_core": 16.2,
+  "db_cpu_s": 9.79,
+  "db_connections_max": 21
+ },
+ "db_exec_ms_per_request": 0.59,
+ "db_refused_connections": 0
+}
