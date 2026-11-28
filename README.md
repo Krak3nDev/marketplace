@@ -15,10 +15,14 @@ uv, ruff, strict mypy (без явного `Any`), lefthook.
 uv sync
 make hooks                 # git-хуки lefthook: формат, лінт, mypy, AST-правила, smoke-тест, збірка
 cp env.dist .env           # POSTGRES_*, PAYMENT_WEBHOOK_SECRET
-docker compose up -d database
+make db-up                 # PostgreSQL на 127.0.0.1:55432 (POSTGRES_HOST_PORT), не 5432-5434
+export POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=55432   # API поза Docker; у compose — database:5432
 uv run alembic upgrade head
-uv run uvicorn marketplace.main.web_entrypoint:main --factory --reload
+make run                   # uvicorn з --log-config logging.json: кожен рядок логу з [bp=<id>]
 ```
+Прототип на статичних даних, без БД (Завдання 2): `make run-memory` (`MARKETPLACE_STORAGE=memory`); вхід —
+`buyer@example.com` / `seller@example.com`, пароль `supersecret` (`infrastructure/memory/seed.py`).
+Реальний лог сервера з business-process id: `make logs-demo` → `docs/evidence/task2-log-sample.txt`.
 
 ## Перевірки
 ```bash
@@ -33,3 +37,4 @@ make arch    # лише архітектурні правила (tests/architect
 - `standards/` — формат spec, шаблон ADR, Definition of Done, quality gates; `adr/` — ключові рішення
 - `docs/architecture.md`, `docs/data-model.md` — діаграми модулів, потоків і моделі даних
 - `ai/` — дослівні промпти й рішення (робота виконана з AI)
+- `tasks/task2/` — Завдання 2: spec (прототип → БД, логер із business-process id) і аудит (зрізані кути, N+1, збої)

@@ -49,8 +49,8 @@ flowchart TB
     PR["presentation/web: FastAPI routes<br/>JSON → value objects → *Request; match on outcome → HTTP / problem+json"]
     AP["application: *Command (writes) · *Query (reads → TypedDict via json_object)"]
     DO["domain: entities, value objects, sum types, repository ports"]
-    IN["infrastructure: SQLAlchemy imperative mapping, repositories, TypeDecorators, HMAC provider, session cookie"]
-    MA["main: DI (dishka), config, global exception handlers"]
+    IN["infrastructure: SQLAlchemy imperative mapping, repositories, TypeDecorators, HMAC provider, session cookie;<br/>memory/: the static-data prototype (same ports, *Query subclasses)"]
+    MA["main: DI (dishka; storage chosen by MARKETPLACE_STORAGE), config, logging.json, global exception handler"]
     PR --> AP --> DO
     IN -.implements ports of.-> DO
     AP -->|"*Query only: tables for reads (CQRS)"| IN
