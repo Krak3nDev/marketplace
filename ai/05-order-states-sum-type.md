@@ -1,15 +1,15 @@
 # 05 — Order states as a sum type (single-table inheritance)
 
-## My prompts (spelling corrected), in order
-> [on the AI's two options: derive state from the row vs. one class per state with a converter] Не понял. Объясни, о чём ты. Мы же мапим SQL-таблицу на наши доменные сущности, и маппинг у нас может быть какой угодно. Плюс посмотри документацию алхимии: может, там есть sum types.
+## My prompts (lightly edited), in order
+> [on the AI's two options: derive state from the row vs. one class per state with a converter] Не понял, объясни. Мы мапим SQL-таблицу на доменные сущности, и маппинг может быть любым. Посмотри в документации SQLAlchemy, есть ли там sum types.
 
-> [on the polymorphic_on / polymorphic_identity sketch] Так, не понял: такой подход не сработает?
+> [on the polymorphic_on / polymorphic_identity sketch] Не понял: такой подход не сработает?
 
-> Обычно в SQLAlchemy меняют поле у загруженного объекта, и при commit она сама делает UPDATE. Здесь так не выйдет [...] Не понял. Это баг алхимии? Посмотри по issues, обсуждалось ли это где-то. Это же неудобно — делать через replace?
+> Обычно в SQLAlchemy меняют поле у загруженного объекта, и при commit она сама делает UPDATE. Здесь так не выйдет [...] Это баг SQLAlchemy? Посмотри в issues, обсуждалось ли это. Делать через replace неудобно.
 
 > [on the draft: save() + an AST rule for unsaved transitions] Покажи драфт кода.
 
-> [on `_columns` matching each state and hard-coding statuses] Единственное, что мне не нравится, — хардкод статусов. Или это ок?
+> [on `_columns` matching each state and hard-coding statuses] Мне не нравится только хардкод статусов. Или это ок?
 
 > Да, делай так. Исправь код прямо в этом PR.
 

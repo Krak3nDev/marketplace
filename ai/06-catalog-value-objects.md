@@ -1,6 +1,6 @@
 # 06 — Catalog: value objects, typed outcomes, CQRS reads
 
-## My prompt (spelling corrected)
+## My prompt (lightly edited)
 > [quoting the AI: "Product.discount is still an int; making the discount a Product field type is part of the catalog rewrite (ProductName, StockQuantity, rule 7 for its use cases)"] Да, зарефачь, не спрашивай у меня разрешения.
 
 ## Acceptance criteria
