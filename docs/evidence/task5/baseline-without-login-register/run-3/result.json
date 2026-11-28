@@ -1,0 +1,109 @@
+{
+ "label": "baseline-without-login-register",
+ "run": 3,
+ "commit": "a4dce2e321e57aa2d950c806feb2e9ad0fc61e83",
+ "image_dirty": false,
+ "started_at": "2026-11-28T20:43:44+00:00",
+ "rate_scale": 1.0,
+ "scenarios": "browse_catalog,categories,product_page,my_orders,seller_stats,checkout_pay",
+ "k6_exit": 0,
+ "host": {
+  "machine": "Apple M5 Pro, 18 logical CPUs, Darwin 25.5.0",
+  "docker_vm": "18 CPUs, 25230258176 bytes, server 29.8.2",
+  "limits": "api 1 CPU / 512m, db 2 CPU / 1g, k6 2 CPU",
+  "other_containers": "0"
+ },
+ "overall": {
+  "requests": 5833,
+  "rps": 97.22,
+  "p50_ms": 3.9,
+  "p95_ms": 21.3,
+  "p99_ms": 56.6,
+  "max_ms": 339.2,
+  "avg_ms": 7.7,
+  "error_rate": 0,
+  "dropped_iterations": 0.0
+ },
+ "per_scenario": {
+  "browse_catalog": {
+   "requests": 2100,
+   "rps": 35.0,
+   "p50_ms": 3.2,
+   "p95_ms": 12.6,
+   "p99_ms": 24.1,
+   "max_ms": 145.9,
+   "avg_ms": 4.8,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "categories": {
+   "requests": 301,
+   "rps": 5.02,
+   "p50_ms": 4.8,
+   "p95_ms": 11.0,
+   "p99_ms": 46.4,
+   "max_ms": 95.1,
+   "avg_ms": 6.4,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "checkout_pay": {
+   "requests": 789,
+   "rps": 13.15,
+   "p50_ms": 7.5,
+   "p95_ms": 32.4,
+   "p99_ms": 100.1,
+   "max_ms": 237.1,
+   "avg_ms": 12.5,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "my_orders": {
+   "requests": 481,
+   "rps": 8.02,
+   "p50_ms": 11.5,
+   "p95_ms": 43.5,
+   "p99_ms": 110.7,
+   "max_ms": 339.2,
+   "avg_ms": 18.2,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "product_page": {
+   "requests": 1800,
+   "rps": 30.0,
+   "p50_ms": 2.7,
+   "p95_ms": 8.3,
+   "p99_ms": 20.9,
+   "max_ms": 147.8,
+   "avg_ms": 4.1,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  },
+  "seller_stats": {
+   "requests": 362,
+   "rps": 6.03,
+   "p50_ms": 13.8,
+   "p95_ms": 36.5,
+   "p99_ms": 139.8,
+   "max_ms": 228.7,
+   "avg_ms": 19.2,
+   "error_rate": 0,
+   "dropped_iterations": 0
+  }
+ },
+ "resources": {
+  "window_s": 59.7,
+  "api_cpu_pct_of_1_core": 26.5,
+  "api_throttled_s": 0.0,
+  "api_cpu_s": 15.81,
+  "api_rss_mb_start": 91.6,
+  "api_rss_mb_max": 101.4,
+  "api_rss_mb_end": 101.3,
+  "db_cpu_pct_of_1_core": 14.4,
+  "db_cpu_s": 8.63,
+  "db_connections_max": 18
+ },
+ "db_exec_ms_per_request": 0.72,
+ "db_refused_connections": 0
+}

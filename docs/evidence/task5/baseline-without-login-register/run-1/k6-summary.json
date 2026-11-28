@@ -1,0 +1,679 @@
+{
+ "root_group": {
+  "groups": [],
+  "checks": [
+    {
+     "id": "dd8ff4f941ada042d6dd9255c467d7f5",
+     "passes": 301,
+     "fails": 0,
+     "name": "categories 200",
+     "path": "::categories 200"
+    },
+    {
+     "id": "b47372ebaa6f8721a3ee9ebdfcf35002",
+     "passes": 309,
+     "fails": 0,
+     "name": "cart product 200",
+     "path": "::cart product 200"
+    },
+    {
+     "name": "catalog 200",
+     "path": "::catalog 200",
+     "id": "eebf69297bd2d45f982329d2c19ee960",
+     "passes": 2101,
+     "fails": 0
+    },
+    {
+     "path": "::product 200",
+     "id": "f4785261ac3a9b6f0cec42b8cbb7b4f9",
+     "passes": 1800,
+     "fails": 0,
+     "name": "product 200"
+    },
+    {
+     "name": "my orders 200",
+     "path": "::my orders 200",
+     "id": "f8fca2470984f3f5c4679c3c90b27037",
+     "passes": 480,
+     "fails": 0
+    },
+    {
+     "name": "statuses 200",
+     "path": "::statuses 200",
+     "id": "c3652160572e897eab80035141997eac",
+     "passes": 181,
+     "fails": 0
+    },
+    {
+     "name": "checkout 201",
+     "path": "::checkout 201",
+     "id": "77095f81b68927ae424fd863d104dfa9",
+     "passes": 240,
+     "fails": 0
+    },
+    {
+     "fails": 0,
+     "name": "revenue 200",
+     "path": "::revenue 200",
+     "id": "5a1d50433817f8e044d0abaef89284a0",
+     "passes": 181
+    },
+    {
+     "path": "::webhook 204",
+     "id": "bb6d79a21b856059d655fc3028c1756b",
+     "passes": 240,
+     "fails": 0,
+     "name": "webhook 204"
+    }
+   ],
+  "name": "",
+  "path": "",
+  "id": "d41d8cd98f00b204e9800998ecf8427e"
+ },
+ "options": {
+  "summaryTrendStats": [
+   "avg",
+   "min",
+   "med",
+   "p(90)",
+   "p(95)",
+   "p(99)",
+   "max"
+  ],
+  "summaryTimeUnit": "",
+  "noColor": false
+ },
+ "state": {
+  "isStdOutTTY": false,
+  "isStdErrTTY": false,
+  "testRunDurationMs": 70030.317974
+ },
+ "metrics": {
+  "http_req_duration{scenario:browse_catalog}": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "med": 2.069366,
+    "p(90)": 4.756158,
+    "p(95)": 8.062752,
+    "p(99)": 15.143988,
+    "max": 43.618603,
+    "avg": 2.894304705378392,
+    "min": 0.872055
+   },
+   "thresholds": {
+    "p(95)<200": {
+     "ok": true
+    }
+   }
+  },
+  "http_reqs{load:yes}": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 5833,
+    "rate": 83.29249628947287
+   },
+   "thresholds": {
+    "count>0": {
+     "ok": true
+    }
+   }
+  },
+  "http_req_failed{scenario:browse_catalog}": {
+   "type": "rate",
+   "contains": "default",
+   "values": {
+    "rate": 0,
+    "passes": 0,
+    "fails": 2101
+   },
+   "thresholds": {
+    "rate<0.01": {
+     "ok": true
+    }
+   }
+  },
+  "data_received": {
+   "type": "counter",
+   "contains": "data",
+   "values": {
+    "count": 16698444,
+    "rate": 238445.9257517522
+   }
+  },
+  "http_req_failed{scenario:my_orders}": {
+   "thresholds": {
+    "rate<0.01": {
+     "ok": true
+    }
+   },
+   "type": "rate",
+   "contains": "default",
+   "values": {
+    "fails": 480,
+    "rate": 0,
+    "passes": 0
+   }
+  },
+  "http_req_waiting": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "med": 2.146076,
+    "p(90)": 10.0158072,
+    "p(95)": 14.049137199999999,
+    "p(99)": 29.57262119999999,
+    "max": 185.820963,
+    "avg": 4.514582915797907,
+    "min": 0.640801
+   }
+  },
+  "http_req_tls_handshaking": {
+   "contains": "time",
+   "values": {
+    "max": 0,
+    "avg": 0,
+    "min": 0,
+    "med": 0,
+    "p(90)": 0,
+    "p(95)": 0,
+    "p(99)": 0
+   },
+   "type": "trend"
+  },
+  "dropped_iterations{scenario:categories}": {
+   "values": {
+    "count": 0,
+    "rate": 0
+   },
+   "thresholds": {
+    "count<1": {
+     "ok": true
+    }
+   },
+   "type": "counter",
+   "contains": "default"
+  },
+  "http_req_duration{load:yes}": {
+   "thresholds": {
+    "p(95)<300": {
+     "ok": true
+    }
+   },
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "min": 0.66526,
+    "med": 2.368371,
+    "p(90)": 10.454514000000001,
+    "p(95)": 14.556054199999997,
+    "p(99)": 30.880090359999993,
+    "max": 185.856922,
+    "avg": 4.781640459797697
+   }
+  },
+  "dropped_iterations{scenario:seller_stats}": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 0,
+    "rate": 0
+   },
+   "thresholds": {
+    "count<1": {
+     "ok": true
+    }
+   }
+  },
+  "iterations": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 5304,
+    "rate": 75.73862511904065
+   }
+  },
+  "http_req_failed": {
+   "type": "rate",
+   "contains": "default",
+   "values": {
+    "rate": 0,
+    "passes": 0,
+    "fails": 6235
+   }
+  },
+  "http_reqs{scenario:seller_stats}": {
+   "values": {
+    "rate": 5.16918972343377,
+    "count": 362
+   },
+   "thresholds": {
+    "count>0": {
+     "ok": true
+    }
+   },
+   "type": "counter",
+   "contains": "default"
+  },
+  "http_req_duration{expected_response:true}": {
+   "contains": "time",
+   "values": {
+    "p(95)": 14.1010261,
+    "p(99)": 29.72068625999999,
+    "max": 185.856922,
+    "avg": 4.578370090457091,
+    "min": 0.66526,
+    "med": 2.210701,
+    "p(90)": 10.058799800000001
+   },
+   "type": "trend"
+  },
+  "data_sent": {
+   "type": "counter",
+   "contains": "data",
+   "values": {
+    "count": 787023,
+    "rate": 11238.318242281812
+   }
+  },
+  "dropped_iterations{scenario:my_orders}": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 0,
+    "rate": 0
+   },
+   "thresholds": {
+    "count<1": {
+     "ok": true
+    }
+   }
+  },
+  "dropped_iterations": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 0,
+    "rate": 0
+   }
+  },
+  "http_req_failed{load:yes}": {
+   "type": "rate",
+   "contains": "default",
+   "values": {
+    "rate": 0,
+    "passes": 0,
+    "fails": 5833
+   },
+   "thresholds": {
+    "rate<0.01": {
+     "ok": true
+    }
+   }
+  },
+  "vus": {
+   "type": "gauge",
+   "contains": "default",
+   "values": {
+    "value": 2,
+    "min": 0,
+    "max": 2
+   }
+  },
+  "http_req_failed{scenario:checkout_pay}": {
+   "type": "rate",
+   "contains": "default",
+   "values": {
+    "fails": 789,
+    "rate": 0,
+    "passes": 0
+   },
+   "thresholds": {
+    "rate<0.01": {
+     "ok": true
+    }
+   }
+  },
+  "http_reqs{scenario:checkout_pay}": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 789,
+    "rate": 11.266548872345979
+   },
+   "thresholds": {
+    "count>0": {
+     "ok": true
+    }
+   }
+  },
+  "http_req_duration{scenario:checkout_pay}": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "avg": 8.392026536121683,
+    "min": 0.772846,
+    "med": 5.266333,
+    "p(90)": 15.8172566,
+    "p(95)": 21.097256999999995,
+    "p(99)": 61.23112835999995,
+    "max": 185.856922
+   },
+   "thresholds": {
+    "p(95)<500": {
+     "ok": true
+    }
+   }
+  },
+  "checks": {
+   "values": {
+    "rate": 1,
+    "passes": 5833,
+    "fails": 0
+   },
+   "type": "rate",
+   "contains": "default"
+  },
+  "http_req_failed{scenario:seller_stats}": {
+   "type": "rate",
+   "contains": "default",
+   "values": {
+    "rate": 0,
+    "passes": 0,
+    "fails": 362
+   },
+   "thresholds": {
+    "rate<0.01": {
+     "ok": true
+    }
+   }
+  },
+  "http_req_failed{scenario:categories}": {
+   "contains": "default",
+   "values": {
+    "passes": 0,
+    "fails": 301,
+    "rate": 0
+   },
+   "thresholds": {
+    "rate<0.01": {
+     "ok": true
+    }
+   },
+   "type": "rate"
+  },
+  "http_req_sending": {
+   "contains": "time",
+   "values": {
+    "min": 0.001292,
+    "med": 0.007708,
+    "p(90)": 0.014417,
+    "p(95)": 0.018012599999999986,
+    "p(99)": 0.036651059999999985,
+    "max": 6.292016,
+    "avg": 0.010769532477947059
+   },
+   "type": "trend"
+  },
+  "dropped_iterations{scenario:browse_catalog}": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 0,
+    "rate": 0
+   },
+   "thresholds": {
+    "count<1": {
+     "ok": true
+    }
+   }
+  },
+  "iteration_duration": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "avg": 5.5007402456636605,
+    "min": 0.719719,
+    "med": 2.3977045,
+    "p(90)": 14.408581100000001,
+    "p(95)": 21.948182349999982,
+    "p(99)": 42.93638564999999,
+    "max": 196.669718
+   }
+  },
+  "http_req_duration{scenario:product_page}": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "max": 44.736662,
+    "avg": 2.046496514999997,
+    "min": 0.66526,
+    "med": 1.5336075,
+    "p(90)": 3.2977812,
+    "p(95)": 4.4028487999999975,
+    "p(99)": 8.655760099999998
+   },
+   "thresholds": {
+    "p(95)<200": {
+     "ok": true
+    }
+   }
+  },
+  "http_req_connecting": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "p(90)": 0,
+    "p(95)": 0,
+    "p(99)": 0.07450093999999988,
+    "max": 0.823971,
+    "avg": 0.001706408660785886,
+    "min": 0,
+    "med": 0
+   }
+  },
+  "dropped_iterations{scenario:checkout_pay}": {
+   "thresholds": {
+    "count<1": {
+     "ok": true
+    }
+   },
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 0,
+    "rate": 0
+   }
+  },
+  "http_req_receiving": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "avg": 0.05301764218123512,
+    "min": 0.005,
+    "med": 0.038542,
+    "p(90)": 0.0957346,
+    "p(95)": 0.1435853,
+    "p(99)": 0.2333365,
+    "max": 3.848852
+   }
+  },
+  "http_reqs{scenario:browse_catalog}": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 2101,
+    "rate": 30.001291737387707
+   },
+   "thresholds": {
+    "count>0": {
+     "ok": true
+    }
+   }
+  },
+  "http_reqs{scenario:my_orders}": {
+   "thresholds": {
+    "count>0": {
+     "ok": true
+    }
+   },
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 480,
+    "rate": 6.854174218917706
+   }
+  },
+  "http_req_duration": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "min": 0.66526,
+    "med": 2.210701,
+    "p(90)": 10.058799800000001,
+    "p(95)": 14.1010261,
+    "p(99)": 29.72068625999999,
+    "max": 185.856922,
+    "avg": 4.578370090457091
+   }
+  },
+  "http_reqs{scenario:categories}": {
+   "thresholds": {
+    "count>0": {
+     "ok": true
+    }
+   },
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "rate": 4.298138416446311,
+    "count": 301
+   }
+  },
+  "http_req_duration{scenario:categories}": {
+   "contains": "time",
+   "values": {
+    "p(95)": 8.153628,
+    "p(99)": 24.433093,
+    "max": 43.108886,
+    "avg": 4.023615451827244,
+    "min": 1.514732,
+    "med": 3.057632,
+    "p(90)": 5.92326
+   },
+   "thresholds": {
+    "p(95)<200": {
+     "ok": true
+    }
+   },
+   "type": "trend"
+  },
+  "http_req_blocked": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "min": 0.000458,
+    "med": 0.002667,
+    "p(90)": 0.0047916,
+    "p(95)": 0.006375,
+    "p(99)": 0.10689043999999999,
+    "max": 0.896389,
+    "avg": 0.005606107939053638
+   }
+  },
+  "vus_max": {
+   "values": {
+    "value": 90,
+    "min": 90,
+    "max": 90
+   },
+   "type": "gauge",
+   "contains": "default"
+  },
+  "http_req_duration{scenario:seller_stats}": {
+   "contains": "time",
+   "values": {
+    "p(95)": 25.0986759,
+    "p(99)": 45.702548929999985,
+    "max": 91.001015,
+    "avg": 12.939925284530398,
+    "min": 6.268849,
+    "med": 10.1877225,
+    "p(90)": 20.435984100000002
+   },
+   "thresholds": {
+    "p(95)<300": {
+     "ok": true
+    }
+   },
+   "type": "trend"
+  },
+  "http_req_failed{scenario:product_page}": {
+   "type": "rate",
+   "contains": "default",
+   "values": {
+    "rate": 0,
+    "passes": 0,
+    "fails": 1800
+   },
+   "thresholds": {
+    "rate<0.01": {
+     "ok": true
+    }
+   }
+  },
+  "http_reqs": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 6235,
+    "rate": 89.03286719781644
+   }
+  },
+  "http_req_duration{scenario:my_orders}": {
+   "type": "trend",
+   "contains": "time",
+   "values": {
+    "p(90)": 17.554084200000005,
+    "p(95)": 26.53303134999999,
+    "p(99)": 56.984387849999976,
+    "max": 178.681601,
+    "avg": 11.687522391666667,
+    "min": 4.602822,
+    "med": 8.430653499999998
+   },
+   "thresholds": {
+    "p(95)<200": {
+     "ok": true
+    }
+   }
+  },
+  "dropped_iterations{scenario:product_page}": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 0,
+    "rate": 0
+   },
+   "thresholds": {
+    "count<1": {
+     "ok": true
+    }
+   }
+  },
+  "http_reqs{scenario:product_page}": {
+   "type": "counter",
+   "contains": "default",
+   "values": {
+    "count": 1800,
+    "rate": 25.703153320941396
+   },
+   "thresholds": {
+    "count>0": {
+     "ok": true
+    }
+   }
+  }
+ }
+}

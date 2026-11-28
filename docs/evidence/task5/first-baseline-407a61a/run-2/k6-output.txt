@@ -1,0 +1,1 @@
+time="2026-11-28T20:25:35Z" level=error msg="thresholds on metrics 'http_req_duration{load:yes}, http_req_duration{scenario:browse_catalog}, http_req_duration{scenario:categories}, http_req_duration{scenario:my_orders}, http_req_duration{scenario:product_page}, http_req_duration{scenario:seller_stats}' have been crossed"
