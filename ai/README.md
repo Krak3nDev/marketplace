@@ -10,3 +10,4 @@ clarifying questions. Review feedback lives in PR comments.
 | `00-import.md` | Importing the existing Marketplace project |
 | `01-stack-strict-typing.md` | Stack: uv + ruff + strict mypy for the existing code |
 | `02-cqrs-value-objects-hooks.md` | CQRS queries, value objects, int ids, lefthook |
+| `03-order-security.md` | Order security: catalog prices, provider-confirmed payment, seller-only fulfil and stats |
