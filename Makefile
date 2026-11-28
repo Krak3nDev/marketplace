@@ -1,4 +1,4 @@
-.PHONY: help hooks arch ruff ruff-fix format mypy test check
+.PHONY: help hooks arch mutation ruff ruff-fix format mypy test check
 
 UV := uv run
 
@@ -6,6 +6,7 @@ help:
 	@echo "Available targets:"
 	@echo "  hooks      - install git hooks (lefthook)"
 	@echo "  arch       - architecture rules (AST checks for queries)"
+	@echo "  mutation   - mutation testing (mutmut) on one PostgreSQL in Docker; results in mutants/"
 	@echo "  ruff       - run ruff lint"
 	@echo "  ruff-fix   - run ruff lint with autofix"
 	@echo "  format     - format code with ruff"
@@ -18,6 +19,18 @@ hooks:
 
 arch:
 	$(UV) pytest -q tests/architecture
+
+MUTATION_DB := marketplace-mutation-db
+MUTATION_PORT := 55432
+
+mutation:
+	docker rm -f $(MUTATION_DB) >/dev/null 2>&1 || true
+	docker run -d --name $(MUTATION_DB) -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=marketplace \
+		-p $(MUTATION_PORT):5432 postgres:16 >/dev/null
+	until docker exec $(MUTATION_DB) pg_isready -U test -d marketplace >/dev/null 2>&1; do sleep 1; done
+	rm -rf mutants
+	MARKETPLACE_TEST_DB=127.0.0.1:$(MUTATION_PORT) $(UV) mutmut run; status=$$?; \
+		docker rm -f $(MUTATION_DB) >/dev/null; mkdir -p docs/evidence; $(UV) mutmut results > docs/evidence/mutation-survivors.txt; exit $$status
 
 ruff:
 	$(UV) ruff check .

@@ -220,3 +220,6 @@ cython_debug/
 
 # Claude Code local state (agent worktrees, settings)
 .claude/
+
+# mutmut working copy and results
+mutants/
