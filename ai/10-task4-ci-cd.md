@@ -23,8 +23,13 @@
 - Found a blue-green trap before writing `/ready`: "ready only at this version's head" would turn the old instance
   unhealthy the moment the new one migrates; ready = at head or database ahead (`adr/0015`).
 - Ran the image against PostgreSQL (first start migrates, a restart does nothing, DB stopped → `/api/ready` 503) —
-  `docs/evidence/task4-container-start.txt`; dry-ran the break-demo branches locally —
+  `docs/evidence/task4-container-start.txt` (also: database ahead of the image → the start skips the upgrade);
+  dry-ran the break-demo branches locally —
   `docs/evidence/task4-ci-break-demo.txt`.
+- Its own review before handing over found three bugs, each fixed in its own commit: the start crashed when the
+  database was ahead of the image (a rollback; Alembic cannot upgrade from an unknown revision); the `Tests` job
+  also ran the architecture rules, so one violation showed two red checks; mutation runs (`make mutation`) would
+  collect the new tests that need files mutmut does not copy.
 
 ## Not done here (needs my accounts)
 - Creating the Render account and applying the Blueprint (`docs/deploy.md`), branch protection on `main`, pushing the
