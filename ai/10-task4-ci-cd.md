@@ -34,3 +34,14 @@
 ## Not done here (needs my accounts)
 - Creating the Render account and applying the Blueprint (`docs/deploy.md`), branch protection on `main`, pushing the
   break-demo branches and opening their PRs; `DEFENSE.md` (mine).
+
+## Review by an independent critic (Fable), fixed by the coordinator
+| Finding | Fix |
+|---|---|
+| `main` could never take the stack: `Commits` over `main..head` failed on two published commits (`bfb0984`, `9f1d3fc`) | `scripts/commit-exemptions.txt` (full SHA + reason), reported as exempted; test; ADR 0013 consequence; no rewrite |
+| PR into `main` from Task 1 reports only the old job names | merge order top-down (4 → 3 → 2 → 1 → `main`), in the spec |
+| Spec over one page, "9 AST rules" | one page, 10 rules |
+| Red-run evidence: drafts (unmergeable anyway), no `Build` demo, the protection left on `task4/ci-cd` unmentioned | re-run as ready (non-draft) PRs; `Build` explained; the protection documented — `docs/evidence/task4-ci-red-runs.md` |
+| PR #4 said every commit passes the check | corrected |
+| Prompts without originals | originals above |
+

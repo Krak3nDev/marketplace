@@ -5,7 +5,8 @@
 
 Only the subject line is checked: `type(scope)!: description`, at most 100 characters. Merge commits are not checked
 (a merge in progress for the hook, `--no-merges` for a range) and `Revert "…"` written by `git revert` passes, so
-merging stays possible without rewriting history. Standard library only.
+merging stays possible without rewriting history. Commits listed in `scripts/commit-exemptions.txt` (full SHA and
+reason) are reported but not counted: published history is never rewritten. Standard library only.
 """
 
 import argparse
@@ -61,9 +62,24 @@ def _merging() -> bool:
     return Path(merge_head).exists()
 
 
+EXEMPTIONS: Final = Path(__file__).with_name("commit-exemptions.txt")
+
+
+def exemptions(path: Path = EXEMPTIONS) -> dict[str, str]:
+    """Full SHA -> reason, from the exemptions file (lines starting with `#` are comments)."""
+    if not path.exists():
+        return {}
+    result: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            sha, _, reason = line.strip().partition(" ")
+            result[sha] = reason
+    return result
+
+
 def _commits(revision_range: str) -> Iterable[tuple[str, str]]:
     log = subprocess.run(
-        ["git", "log", "--no-merges", "--format=%h%x00%s", revision_range],
+        ["git", "log", "--no-merges", "--format=%H%x00%s", revision_range],
         check=True,
         capture_output=True,
         text=True,
@@ -78,6 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--file", help="commit message file (the commit-msg hook argument)")
     source.add_argument("--range", dest="revision_range", help="git revision range, e.g. origin/main..HEAD")
+    parser.add_argument("--exemptions", type=Path, default=EXEMPTIONS, help="file of `<full sha> <reason>` lines")
     args = parser.parse_args(argv)
 
     if args.file:
@@ -88,17 +105,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         commits = list(_commits(args.revision_range))
 
+    exempt = exemptions(args.exemptions)
+    for sha, _ in commits:
+        if sha in exempt:
+            print(f"exempted {sha[:7]}: {exempt[sha]}")
     problems = [
-        Problem(commit=sha, subject=subject, reason=reason)
+        Problem(commit=sha[:7] if len(sha) == 40 else sha, subject=subject, reason=reason)
         for sha, subject in commits
-        if (reason := problem_with(subject=subject)) is not None
+        if sha not in exempt and (reason := problem_with(subject=subject)) is not None
     ]
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:
         print(f"\n{len(problems)} of {len(commits)} commit(s) are not Conventional Commits", file=sys.stderr)
         return 1
-    print(f"{len(commits)} commit(s) checked: all are Conventional Commits")
+    skipped = sum(sha in exempt for sha, _ in commits)
+    note = f" ({skipped} exempted, listed above)" if skipped else ""
+    print(f"{len(commits)} commit(s) checked: all are Conventional Commits{note}")
     return 0
 
 
