@@ -10,7 +10,7 @@ from marketplace.application.common.payment_provider import (
 )
 from marketplace.domain.exceptions import InvalidValue
 from marketplace.domain.value_objects import Money
-from marketplace.main.config import PaymentConfig
+from marketplace.infrastructure.config import PaymentConfig
 
 
 class HmacPaymentProvider(PaymentProvider):

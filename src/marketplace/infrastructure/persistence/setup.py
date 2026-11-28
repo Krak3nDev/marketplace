@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 # ensure mappers are registered
-from marketplace.main.config import DbConfig
+from marketplace.infrastructure.config import DbConfig
 
 
 def create_engine(db: DbConfig) -> AsyncEngine:

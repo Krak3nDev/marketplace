@@ -6,8 +6,8 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from marketplace.infrastructure.config import DbConfig
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
-from marketplace.main.config import DbConfig
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
