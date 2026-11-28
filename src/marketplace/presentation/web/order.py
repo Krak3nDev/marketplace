@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -16,18 +14,16 @@ from marketplace.application.order.checkout_order import (
     CheckoutOrderItem,
     CheckoutOrderRequest,
 )
+from marketplace.application.order.daily_revenue import DailyRevenueQuery, DailyRevenueView
 from marketplace.application.order.fulfill_order import (
     FulfillOrderCommand,
     FulfillOrderRequest,
 )
+from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOrderView
+from marketplace.application.order.order_status_stats import OrderStatusStatsQuery, OrderStatusStatsView
 from marketplace.application.order.pay_order import (
     PayOrderCommand,
     PayOrderRequest,
-)
-from marketplace.infrastructure.queries.order_queries import (
-    DailyRevenueQuery,
-    OrderStatusStatsQuery,
-    UserOrdersQuery,
 )
 
 order_router = APIRouter(
@@ -123,21 +119,21 @@ async def cancel_order(
 
 @order_router.get("/me", status_code=status.HTTP_200_OK)
 async def my_orders(
-    query: FromDishka[UserOrdersQuery],
-) -> list[dict[str, object]]:
-    return await query.fetch()
+    query: FromDishka[ListMyOrdersQuery],
+) -> list[MyOrderView]:
+    return await query.execute()
 
 
 @order_router.get("/stats/statuses", status_code=status.HTTP_200_OK)
 async def status_stats(
     query: FromDishka[OrderStatusStatsQuery],
-) -> dict[str, int]:
-    return await query.fetch()
+) -> OrderStatusStatsView:
+    return await query.execute()
 
 
 @order_router.get("/stats/daily-revenue", status_code=status.HTTP_200_OK)
 async def daily_revenue(
     query: FromDishka[DailyRevenueQuery],
     days: int = 30,
-) -> list[dict[str, object]]:
-    return await query.fetch(days=days)
+) -> list[DailyRevenueView]:
+    return await query.execute(days=days)
