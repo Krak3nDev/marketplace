@@ -24,10 +24,9 @@ from marketplace.application.order.fulfill_order import (
     FulfillOrderCommand,
     FulfillOrderRequest,
 )
-from marketplace.application.order.list_my_orders import ListMyOrdersQuery, ListMyOrdersRequest, MyOrderView
+from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOrderView
 from marketplace.application.order.order_status_stats import (
     OrderStatusStatsQuery,
-    OrderStatusStatsRequest,
     OrderStatusStatsView,
 )
 from marketplace.application.order.pay_order import (
@@ -130,14 +129,14 @@ async def cancel_order(
 async def my_orders(
     query: FromDishka[ListMyOrdersQuery],
 ) -> list[MyOrderView]:
-    return await query.execute(request=ListMyOrdersRequest())
+    return await query.execute()
 
 
 @order_router.get("/stats/statuses", status_code=status.HTTP_200_OK)
 async def status_stats(
     query: FromDishka[OrderStatusStatsQuery],
 ) -> OrderStatusStatsView:
-    return await query.execute(request=OrderStatusStatsRequest())
+    return await query.execute()
 
 
 @order_router.get("/stats/daily-revenue", status_code=status.HTTP_200_OK)

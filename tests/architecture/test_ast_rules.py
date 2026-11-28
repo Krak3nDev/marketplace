@@ -112,11 +112,21 @@ def test_good_command_passes() -> None:
     assert _shape(GOOD_COMMAND) == ""
 
 
+def test_use_case_without_input_needs_no_request() -> None:
+    no_input = GOOD_COMMAND.replace("self, *, request: PingRequest", "self").replace("request.times", "1")
+    assert _shape(no_input) == ""
+
+
 @pytest.mark.parametrize(
     ("old", "new", "expected"),
     [
         pytest.param("self, *, request: PingRequest", "self, *, days: int = 30", "named request", id="raw-param"),
-        pytest.param("self, *, request: PingRequest", "self", "named request", id="no-request"),
+        pytest.param(
+            "self, *, request: PingRequest",
+            "self, *, request: PingRequest, times: int",
+            "named request",
+            id="extra-param",
+        ),
         pytest.param("self, *, request: PingRequest", "self, request: PingRequest", "keyword-only", id="positional"),
         pytest.param(
             "@dataclass(frozen=True, kw_only=True)\nclass PingRequest",

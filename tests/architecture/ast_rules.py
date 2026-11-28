@@ -16,7 +16,7 @@ ending in `Command`. Rules:
 6. `HTTPException` is used only in `presentation/` and `main/` (the global handler); other layers
    return outcomes or raise AppException.
 7. Use cases: every application class with `execute()` is named `*Command` or `*Query`;
-   `execute(self, *, request: <Name>Request)` takes exactly one keyword-only `request`, a frozen
+   `execute(self)` takes nothing, or exactly one keyword-only `request: <Name>Request`, a frozen
    dataclass defined in the same module; a Command returns a frozen dataclass (or a union of them).
 
 Modeled on Krak3nDev/ad-product backend/tests/architecture/ast_rules.py.
@@ -327,6 +327,8 @@ def use_case_shape_violations(*, source: str, path: str, frozen_dataclasses: fro
 def _execute_input_problem(*, arguments: ast.arguments, requests: frozenset[str]) -> str | None:
     if arguments.posonlyargs or len(arguments.args) != 1 or arguments.vararg or arguments.kwarg:
         return "takes parameters other than self and one keyword-only request"
+    if not arguments.kwonlyargs:
+        return None  # no input at all needs no request DTO
     if len(arguments.kwonlyargs) != 1 or arguments.kwonlyargs[0].arg != "request":
         return "must take exactly one keyword-only parameter named request"
     annotation = arguments.kwonlyargs[0].annotation
