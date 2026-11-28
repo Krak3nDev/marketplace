@@ -65,7 +65,7 @@ jobs:
           restore-keys: mypy-${{ runner.os }}-
 
       - name: Mypy
-        run: uv run mypy src
+        run: uv run mypy src tests
 
   tests:
     name: Pytest

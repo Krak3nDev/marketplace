@@ -1,12 +1,13 @@
 import asyncio
 import os
 from pathlib import Path
-from typing import AsyncIterator
+from typing import AsyncIterator, Iterator
 
 import httpx
 import pytest
 import pytest_asyncio
 from dishka import AsyncContainer
+from fastapi import FastAPI
 from httpx import ASGITransport
 from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.postgres import PostgresContainer
@@ -45,7 +46,7 @@ _ensure_docker_host()
 
 
 @pytest.fixture(scope="session")
-def postgres_container() -> AsyncIterator[PostgresContainer]:
+def postgres_container() -> Iterator[PostgresContainer]:
     with PostgresContainer(
         image="postgres:16",
         username="test",
@@ -94,12 +95,12 @@ async def prepare_schema(container_factory: AsyncContainer) -> None:
 
 
 @pytest.fixture(scope="session")
-def app(container_factory: AsyncContainer):
+def app(container_factory: AsyncContainer) -> FastAPI:
     return create_app(container=container_factory)
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
-async def http_client(app) -> AsyncIterator[httpx.AsyncClient]:
+async def http_client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     transport = ASGITransport(app=app)
     async with httpx.AsyncClient(
         transport=transport, base_url="http://testserver/api"
@@ -117,7 +118,8 @@ async def register_user(client: httpx.AsyncClient, email: str) -> int:
     }
     resp = await client.post("/users/", json=payload)
     assert resp.status_code == 201, resp.text
-    return resp.json()["id"]
+    created_id: int = resp.json()["id"]
+    return created_id
 
 
 async def login(client: httpx.AsyncClient, email: str, password: str) -> None:
@@ -161,7 +163,8 @@ async def _checkout(client: httpx.AsyncClient) -> int:
     }
     resp = await client.post("/orders/checkout", json=checkout_payload)
     assert resp.status_code == 201, resp.text
-    return resp.json()["id"]
+    created_id: int = resp.json()["id"]
+    return created_id
 
 
 @pytest.mark.asyncio(loop_scope="session")

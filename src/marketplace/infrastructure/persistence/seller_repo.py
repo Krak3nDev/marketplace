@@ -14,13 +14,17 @@ class SQLSellerRepository(Repository[Seller], SellerRepository):
         super().__init__(session)
 
     async def by_identity(self, seller_id: Identity) -> Seller | None:
-        return await self._session.get(self.model, seller_id.value)
+        seller: Seller | None = await self._session.get(
+            self.model, seller_id.value
+        )
+        return seller
 
     async def by_user_id(self, user_id: int) -> Seller | None:
         stmt = select(self.model).where(
-            self.model.user_id == Identity(_value=user_id)  # type: ignore
+            self.model.user_id == Identity(_value=user_id)  # type: ignore[arg-type]
         )
-        return await self._session.scalar(stmt)
+        seller: Seller | None = await self._session.scalar(stmt)
+        return seller
 
     async def list(self, limit: int = 20, offset: int = 0) -> list[Seller]:
         stmt = select(self.model).limit(limit).offset(offset)
@@ -29,6 +33,6 @@ class SQLSellerRepository(Repository[Seller], SellerRepository):
 
     async def is_user_identity_unique(self, user_id: Identity) -> bool:
         stmt = select(self.model).where(
-            self.model.user_id == user_id  # type: ignore
+            self.model.user_id == user_id  # type: ignore[arg-type]
         )
         return (await self._session.scalar(stmt)) is None
