@@ -257,31 +257,35 @@ async def test_orders_me_returns_orders(http_client: httpx.AsyncClient, shop: Sh
     assert any(o["id"] == order_id for o in data)
 
 
-@pytest.mark.asyncio(loop_scope="session")
-async def test_status_stats_returns_dict(http_client: httpx.AsyncClient, shop: Shop) -> None:
-    email = _unique_email("stats")
-    await register_user(http_client, email)
-    await login(http_client, email, "supersecret")
-    await _checkout(http_client, shop)
-
-    resp = await http_client.get("/orders/stats/statuses")
-    assert resp.status_code == 200, resp.text
-    stats = resp.json()
-    assert isinstance(stats, dict)
-    assert sum(stats.values()) >= 1
+NO_ORDERS = {"DRAFT": 0, "PENDING_PAYMENT": 0, "PAID": 0, "FULFILLED": 0, "CANCELLED": 0}
 
 
 @pytest.mark.asyncio(loop_scope="session")
-async def test_daily_revenue_returns_list(http_client: httpx.AsyncClient, shop: Shop) -> None:
-    email = _unique_email("revenue")
-    await register_user(http_client, email)
-    await login(http_client, email, "supersecret")
-    await _checkout(http_client, shop)
+async def test_stats_show_only_the_current_sellers_orders(
+    app: FastAPI, shop: Shop, provider: FakePaymentProvider
+) -> None:
+    async with _client(app) as seller, _client(app) as buyer, _client(app) as anonymous:
+        (product,) = (await _open_shop(seller, [("4.00", 0, 10)])).product_ids
+        await _sign_in(buyer, "stats")
+        paid = await _checkout_items(buyer, [(product, 2)])
+        await _checkout_items(buyer, [(product, 1)])
+        assert (await provider.payment_succeeded(paid, amount="8.00")).status_code == 204
+        # another shop's sale, same day, must not leak into this seller's numbers
+        other = await _checkout(buyer, shop)
+        assert (await provider.payment_succeeded(other, amount="19.98")).status_code == 204
 
-    resp = await http_client.get("/orders/stats/daily-revenue")
-    assert resp.status_code == 200, resp.text
-    revenue = resp.json()
-    assert isinstance(revenue, list)
+        statuses = await seller.get("/orders/stats/statuses")
+        assert statuses.status_code == 200, statuses.text
+        assert statuses.json() == {**NO_ORDERS, "PAID": 1, "PENDING_PAYMENT": 1}
+        revenue = await seller.get("/orders/stats/daily-revenue")
+        assert revenue.status_code == 200, revenue.text
+        assert [(day["revenue"], day["orders"]) for day in revenue.json()] == [(8.0, 1)]
+
+        # a buyer is not a seller: nothing of anyone's; without a session: 401
+        assert (await buyer.get("/orders/stats/statuses")).json() == NO_ORDERS
+        assert (await buyer.get("/orders/stats/daily-revenue")).json() == []
+        for path in ("/orders/stats/statuses", "/orders/stats/daily-revenue"):
+            assert (await anonymous.get(path)).status_code == 401
 
 
 VALID_USER = {
@@ -504,6 +508,24 @@ LEGACY_DAILY_REVENUE_SQL = """
 """
 
 
+def _scoped_to_seller(sql: str, *, after: str, predicate: str) -> str:
+    """The legacy SQL plus only the seller filter (the fix); the rest still checks the rewrite."""
+    assert sql.count(after) == 1, after
+    return sql.replace(after, after + predicate)
+
+
+SELLER_STATUS_STATS_SQL = _scoped_to_seller(
+    LEGACY_STATUS_STATS_SQL,
+    after="FROM orders\n",
+    predicate="        WHERE order_id IN (SELECT order_id FROM order_items WHERE seller_id = :seller_id)\n",
+)
+SELLER_DAILY_REVENUE_SQL = _scoped_to_seller(
+    LEGACY_DAILY_REVENUE_SQL,
+    after="AND o.paid_at >= :since\n",
+    predicate="          AND oi.seller_id = :seller_id\n",
+)
+
+
 async def _oracle(container: AsyncContainer, sql: str, **params: object) -> object:
     async with container() as scope:
         engine = await scope.get(AsyncEngine)
@@ -525,10 +547,24 @@ async def _checkout_items(client: httpx.AsyncClient, items: list[tuple[int, int]
 async def test_read_models_match_legacy_sql(
     app: FastAPI, http_client: httpx.AsyncClient, container_factory: AsyncContainer, provider: FakePaymentProvider
 ) -> None:
-    async with _client(app) as seller:
-        widget, gadget, pin, cap = (
-            await _open_shop(seller, [("9.99", 0, 100), ("100.50", 0, 100), ("0.10", 0, 100), ("5.00", 0, 100)])
-        ).product_ids
+    async with _client(app) as seller, _client(app) as rival:
+        await _parity(http_client, seller, rival, container_factory, provider)
+
+
+async def _parity(
+    http_client: httpx.AsyncClient,
+    seller: httpx.AsyncClient,
+    rival: httpx.AsyncClient,
+    container_factory: AsyncContainer,
+    provider: FakePaymentProvider,
+) -> None:
+    shop = await _open_shop(seller, [("9.99", 0, 100), ("100.50", 0, 100), ("0.10", 0, 100), ("5.00", 0, 100)])
+    widget, gadget, pin, cap = shop.product_ids
+    # a paid sale of another shop: present in the global legacy numbers, absent from this seller's
+    (rival_product,) = (await _open_shop(rival, [("7.00", 0, 5)])).product_ids
+    rival_sale = await _checkout_items(rival, [(rival_product, 1)])
+    assert (await provider.payment_succeeded(rival_sale, amount="7.00")).status_code == 204
+
     email = _unique_email("parity")
     user_id = await register_user(http_client, email)
     await login(http_client, email, "supersecret")
@@ -542,14 +578,17 @@ async def test_read_models_match_legacy_sql(
     assert my_orders == await _oracle(container_factory, LEGACY_USER_ORDERS_SQL, user_id=user_id)
     assert len(my_orders) == 3
 
-    stats = (await http_client.get("/orders/stats/statuses")).json()
+    stats = (await seller.get("/orders/stats/statuses")).json()
     # the rewrite reports every status (0 when absent); the legacy SQL only present ones
-    assert {status: n for status, n in stats.items() if n} == await _oracle(container_factory, LEGACY_STATUS_STATS_SQL)
+    expected_stats = await _oracle(container_factory, SELLER_STATUS_STATS_SQL, seller_id=shop.seller_id)
+    assert {status: n for status, n in stats.items() if n} == expected_stats
+    assert expected_stats == {"PAID": 1, "PENDING_PAYMENT": 1, "CANCELLED": 1}
 
-    revenue = (await http_client.get("/orders/stats/daily-revenue", params={"days": 30})).json()
+    revenue = (await seller.get("/orders/stats/daily-revenue", params={"days": 30})).json()
     since = datetime.now(timezone.utc) - timedelta(days=30)
-    assert revenue == await _oracle(container_factory, LEGACY_DAILY_REVENUE_SQL, since=since)
-    assert revenue, "the paid order must show up in daily revenue"
+    assert revenue == await _oracle(container_factory, SELLER_DAILY_REVENUE_SQL, since=since, seller_id=shop.seller_id)
+    assert [(day["revenue"], day["orders"]) for day in revenue] == [(120.48, 1)]
+    assert revenue != await _oracle(container_factory, LEGACY_DAILY_REVENUE_SQL, since=since)
 
 
 @pytest.mark.asyncio(loop_scope="session")
