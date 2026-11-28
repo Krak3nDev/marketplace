@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -15,13 +16,17 @@ from marketplace.main.init_routers import init_routers
 from marketplace.main.log import setup_logging
 from marketplace.main.web_errors import UnexpectedErrorMiddleware, register_exception_handlers
 
+logger = logging.getLogger(__name__)
+
 
 def create_app(container: AsyncContainer) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        start_business_process()  # the start-up check and the shutdown get an id of their own, not "-"
+        start_business_process()  # the start-up check gets an id of its own, not "-"
         await prepare_storage(container)  # an unreachable database stops the start, not the first request
         yield
+        start_business_process()  # and the shutdown another one (uvicorn's own lines around both stay "-")
+        logger.info("shutdown: closing the container (database pool / in-memory store)")
         await container.close()
 
     app = FastAPI(default_response_class=ORJSONResponse, root_path="/api", lifespan=lifespan)
