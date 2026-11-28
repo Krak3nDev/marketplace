@@ -1,50 +1,43 @@
-from dataclasses import dataclass
-from decimal import Decimal
+from dataclasses import dataclass, field
 
-from marketplace.domain.entities.identity import Identity
+from marketplace.domain.entities.product.value_objects import ProductDescription, ProductName, StockQuantity
 from marketplace.domain.exceptions import DomainError
+from marketplace.domain.value_objects import DiscountPercent, Money, Quantity
+
+__all__ = ["Product"]
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Product:
-    identity: Identity
-    name: str
-    description: str | None
-    price: Decimal
-    discount: int
-    stock_quantity: int
-    owner_id: Identity
-    category_id: Identity
+    """Every field is a validated value: a negative price, 150 % discount or empty name cannot exist."""
+
+    id: int = field(init=False)
+    name: ProductName
+    description: ProductDescription | None
+    price: Money
+    discount: DiscountPercent
+    stock_quantity: StockQuantity
+    owner_id: int
+    category_id: int
     is_active: bool = True
 
-    def change_name(self, name: str) -> None:
-        if not name:
-            raise DomainError("Product name cannot be empty.")
-        self.name = name
+    @property
+    def sale_price(self) -> Money:
+        """Unit price a buyer pays: `price` minus `discount`, rounded half-up to cents."""
+        return self.price.minus(self.discount)
 
-    def change_description(self, description: str | None) -> None:
-        self.description = description
+    @property
+    def is_purchasable(self) -> bool:
+        return self.is_active and self.sale_price > Money.zero()
 
-    def change_price(self, price: Decimal) -> None:
-        if price < 0:
-            raise DomainError("Price cannot be negative.")
-        self.price = price
+    def take_from_stock(self, quantity: Quantity) -> None:
+        """Reserve units for an order; checkout calls it with the product row locked."""
+        if not self.stock_quantity.covers(quantity):
+            raise DomainError(f"Only {self.stock_quantity.value} of {self.name!s} left in stock.")
+        self.stock_quantity = self.stock_quantity.minus(quantity)
 
-    def change_discount(self, discount: int) -> None:
-        if not (0 <= discount <= 100):
-            raise DomainError("Discount must be between 0 and 100.")
-        self.discount = discount
+    def return_to_stock(self, quantity: Quantity) -> None:
+        self.stock_quantity = self.stock_quantity.plus(quantity)
 
-    def change_stock_quantity(self, quantity: int) -> None:
-        if quantity < 0:
-            raise DomainError("Stock quantity cannot be negative.")
-        self.stock_quantity = quantity
-
-    def change_category(self, category_id: Identity) -> None:
-        self.category_id = category_id
-
-    def deactivate(self) -> None:
+    def archive(self) -> None:
         self.is_active = False
-
-    def activate(self) -> None:
-        self.is_active = True
