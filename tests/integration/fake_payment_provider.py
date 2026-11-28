@@ -28,10 +28,10 @@ class FakePaymentProvider:
     def sign(self, body: bytes) -> str:
         return sign(self._secret, body)
 
-    async def send(self, body: bytes, signature: str | None) -> httpx.Response:
-        headers = {"Content-Type": "application/json"}
+    async def send(self, body: bytes, signature: str | bytes | None) -> httpx.Response:
+        headers = {b"Content-Type": b"application/json"}
         if signature is not None:
-            headers["X-Payment-Signature"] = signature
+            headers[b"X-Payment-Signature"] = signature.encode("latin-1") if isinstance(signature, str) else signature
         return await self._client.post("/payments/webhook", content=body, headers=headers)
 
     async def payment_succeeded(self, order_id: int, amount: str, transaction_id: str | None = None) -> httpx.Response:

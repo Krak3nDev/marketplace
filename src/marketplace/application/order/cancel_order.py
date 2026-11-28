@@ -34,7 +34,8 @@ class CancelOrderCommand:
 
     async def execute(self, *, request: CancelOrderRequest) -> Cancelled | OrderNotFound:
         current_user_id = await self._id_provider.get_current_user_id()
-        order = await self._order_repo.by_id(request.order_id)
+        # locked like the payment webhook: a cancel racing a payment (or another cancel) waits and sees its result
+        order = await self._order_repo.by_id(request.order_id, for_update=True)
         # someone else's order answers exactly like a missing one, so ids cannot be probed
         if order is None or order.user_id != current_user_id:
             return OrderNotFound(order_id=request.order_id)

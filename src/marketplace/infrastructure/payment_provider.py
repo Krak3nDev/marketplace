@@ -23,8 +23,9 @@ class HmacPaymentProvider(PaymentProvider):
         self._secret = config.webhook_secret.encode()
 
     def verify_notification(self, *, body: bytes, signature: str | None) -> PaymentConfirmation:
-        expected = hmac.new(self._secret, body, hashlib.sha256).hexdigest()
-        if signature is None or not hmac.compare_digest(expected, signature.strip().lower()):
+        expected = hmac.new(self._secret, body, hashlib.sha256).hexdigest().encode()
+        # bytes, not str: compare_digest raises TypeError on a non-ASCII str (a forged header would be a 500)
+        if signature is None or not hmac.compare_digest(expected, signature.strip().lower().encode()):
             raise PaymentNotificationRejected()
         return _parse(body)
 
