@@ -13,7 +13,7 @@ from marketplace.domain.entities.product.repository import ProductRepository
 from marketplace.domain.exceptions import DomainError, EntityNotFound
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, kw_only=True)
 class CheckoutOrderItem:
     """What the buyer chooses; price and title always come from the catalog."""
 
@@ -21,9 +21,14 @@ class CheckoutOrderItem:
     quantity: int
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, kw_only=True)
 class CheckoutOrderRequest:
     items: Iterable[CheckoutOrderItem]
+
+
+@dataclass(frozen=True, kw_only=True)
+class CheckedOut:
+    order_id: int
 
 
 class CheckoutOrderCommand:
@@ -39,8 +44,8 @@ class CheckoutOrderCommand:
         self._tm = transaction_manager
         self._id_provider = id_provider
 
-    async def execute(self, data: CheckoutOrderRequest) -> int:
-        lines = list(data.items)
+    async def execute(self, *, request: CheckoutOrderRequest) -> CheckedOut:
+        lines = list(request.items)
         if not lines:
             raise DomainError("Order must contain at least one item")
 
@@ -76,4 +81,4 @@ class CheckoutOrderCommand:
 
         self._order_repo.add(order)
         await self._tm.commit()
-        return order.id
+        return CheckedOut(order_id=order.id)

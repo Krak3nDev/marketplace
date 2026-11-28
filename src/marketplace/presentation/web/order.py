@@ -1,10 +1,13 @@
 from dataclasses import dataclass
+from typing import assert_never
 
 from dishka import FromDishka
 from dishka.integrations.fastapi import DishkaRoute
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
+from fastapi.responses import ORJSONResponse
 
 from marketplace.application.order.cancel_order import (
+    Cancelled,
     CancelOrderCommand,
     CancelOrderRequest,
 )
@@ -13,13 +16,15 @@ from marketplace.application.order.checkout_order import (
     CheckoutOrderItem,
     CheckoutOrderRequest,
 )
-from marketplace.application.order.daily_revenue import DailyRevenueQuery, DailyRevenueView
+from marketplace.application.order.daily_revenue import DailyRevenueQuery, DailyRevenueRequest, DailyRevenueView
 from marketplace.application.order.fulfill_order import (
+    Fulfilled,
     FulfillOrderCommand,
     FulfillOrderRequest,
 )
 from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOrderView
 from marketplace.application.order.order_status_stats import OrderStatusStatsQuery, OrderStatusStatsView
+from marketplace.application.order.outcomes import OrderNotFound
 
 order_router = APIRouter(
     prefix="/orders",
@@ -46,8 +51,8 @@ async def checkout_order(
     payload: CreateOrderPayload,
     command: FromDishka[CheckoutOrderCommand],
 ) -> dict[str, int]:
-    order_id = await command.execute(
-        CheckoutOrderRequest(
+    checked_out = await command.execute(
+        request=CheckoutOrderRequest(
             items=[
                 CheckoutOrderItem(
                     product_id=item.product_id,
@@ -57,7 +62,12 @@ async def checkout_order(
             ]
         )
     )
-    return {"id": order_id}
+    return {"id": checked_out.order_id}
+
+
+def order_not_found(outcome: OrderNotFound) -> Response:
+    detail = f"order_id with ID {outcome.order_id} not found"
+    return ORJSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"detail": detail})
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,25 +80,35 @@ async def fulfill_order(
     order_id: int,
     payload: FulfillPayload,
     command: FromDishka[FulfillOrderCommand],
-) -> None:
-    await command.execute(
-        FulfillOrderRequest(
+) -> Response:
+    outcome = await command.execute(
+        request=FulfillOrderRequest(
             order_id=order_id,
             tracking_number=payload.tracking_number,
         )
     )
+    match outcome:
+        case Fulfilled():
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+        case OrderNotFound():
+            return order_not_found(outcome)
+        case _:
+            assert_never(outcome)
 
 
 @order_router.post("/{order_id}/cancel", status_code=status.HTTP_204_NO_CONTENT)
 async def cancel_order(
     order_id: int,
     command: FromDishka[CancelOrderCommand],
-) -> None:
-    await command.execute(
-        CancelOrderRequest(
-            order_id=order_id,
-        )
-    )
+) -> Response:
+    outcome = await command.execute(request=CancelOrderRequest(order_id=order_id))
+    match outcome:
+        case Cancelled():
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+        case OrderNotFound():
+            return order_not_found(outcome)
+        case _:
+            assert_never(outcome)
 
 
 @order_router.get("/me", status_code=status.HTTP_200_OK)
@@ -110,4 +130,4 @@ async def daily_revenue(
     query: FromDishka[DailyRevenueQuery],
     days: int = 30,
 ) -> list[DailyRevenueView]:
-    return await query.execute(days=days)
+    return await query.execute(request=DailyRevenueRequest(days=days))
