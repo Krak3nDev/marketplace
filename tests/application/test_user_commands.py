@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from marketplace.application.user.log_in import InvalidCredentials, LoggedIn, LogInCommand, LogInRequest
-from marketplace.application.user.log_out import LoggedOut, LogOutCommand, NoSession
+from marketplace.application.user.log_out import LoggedOut, LogOutCommand, LogOutRequest, NoSession
 from marketplace.application.user.register import EmailTaken, Registered, RegisterUserCommand, RegisterUserRequest
 from marketplace.domain.entities.session import SESSION_TTL, ActiveSession, ExpiredSession, RevokedSession, Session
 from marketplace.domain.entities.user.user import User
@@ -156,8 +156,8 @@ async def test_log_out_revokes_only_a_live_session() -> None:
     session = Session.open(user_id=1, now=datetime.now(UTC))
     sessions.add(session)
     command = LogOutCommand(sessions=sessions, transaction_manager=tm)
-    assert await command.execute(session_id=session.session_id) == LoggedOut()
-    assert await command.execute(session_id=session.session_id) == NoSession()
-    assert await command.execute(session_id=None) == NoSession()
-    assert await command.execute(session_id="unknown") == NoSession()
+    assert await command.execute(request=LogOutRequest(session_id=session.session_id)) == LoggedOut()
+    assert await command.execute(request=LogOutRequest(session_id=session.session_id)) == NoSession()
+    assert await command.execute(request=LogOutRequest(session_id=None)) == NoSession()
+    assert await command.execute(request=LogOutRequest(session_id="unknown")) == NoSession()
     assert tm.commits == 1

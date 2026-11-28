@@ -6,7 +6,12 @@ from marketplace.application.common.transaction_manager import TransactionManage
 from marketplace.domain.entities.session import ActiveSession, ExpiredSession, RevokedSession
 from marketplace.domain.entities.session_repository import SessionRepository
 
-__all__ = ["LogOutCommand", "LoggedOut", "NoSession"]
+__all__ = ["LogOutCommand", "LogOutRequest", "LoggedOut", "NoSession"]
+
+
+@dataclass(frozen=True, kw_only=True)
+class LogOutRequest:
+    session_id: str | None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -24,8 +29,8 @@ class LogOutCommand:
         self._sessions = sessions
         self._transaction_manager = transaction_manager
 
-    async def execute(self, *, session_id: str | None) -> LoggedOut | NoSession:
-        session = await self._sessions.by_id(session_id) if session_id else None
+    async def execute(self, *, request: LogOutRequest) -> LoggedOut | NoSession:
+        session = await self._sessions.by_id(request.session_id) if request.session_id else None
         if session is None:
             return NoSession()
         now = datetime.now(UTC)

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import TypedDict
 
 from sqlalchemy import func, select
@@ -7,7 +8,12 @@ from marketplace.application.common.id_provider import IdProvider
 from marketplace.application.common.json_shape import json_object
 from marketplace.infrastructure.persistence.tables.orders import order_items_table, orders_table
 
-__all__ = ["ListMyOrdersQuery", "MyOrderView"]
+__all__ = ["ListMyOrdersQuery", "ListMyOrdersRequest", "MyOrderView"]
+
+
+@dataclass(frozen=True, kw_only=True)
+class ListMyOrdersRequest:
+    """No parameters: the orders of the signed-in user."""
 
 
 class MyOrderView(TypedDict):
@@ -52,7 +58,7 @@ class ListMyOrdersQuery:
         self._session = session
         self._id_provider = id_provider
 
-    async def execute(self) -> list[MyOrderView]:
+    async def execute(self, *, request: ListMyOrdersRequest) -> list[MyOrderView]:
         user_id = await self._id_provider.get_current_user_id()
         statement = select(MY_ORDER).where(ORDER_TOTALS.c.user_id == user_id).order_by(ORDER_TOTALS.c.created_at.desc())
         return list((await self._session.scalars(statement)).all())

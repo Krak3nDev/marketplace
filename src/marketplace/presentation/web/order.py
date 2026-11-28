@@ -14,13 +14,22 @@ from marketplace.application.order.checkout_order import (
     CheckoutOrderItem,
     CheckoutOrderRequest,
 )
-from marketplace.application.order.daily_revenue import DailyRevenueQuery, DailyRevenueView
+from marketplace.application.order.daily_revenue import (
+    DailyRevenueQuery,
+    DailyRevenueRequest,
+    DailyRevenueView,
+    ReportDays,
+)
 from marketplace.application.order.fulfill_order import (
     FulfillOrderCommand,
     FulfillOrderRequest,
 )
-from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOrderView
-from marketplace.application.order.order_status_stats import OrderStatusStatsQuery, OrderStatusStatsView
+from marketplace.application.order.list_my_orders import ListMyOrdersQuery, ListMyOrdersRequest, MyOrderView
+from marketplace.application.order.order_status_stats import (
+    OrderStatusStatsQuery,
+    OrderStatusStatsRequest,
+    OrderStatusStatsView,
+)
 from marketplace.application.order.pay_order import (
     PayOrderCommand,
     PayOrderRequest,
@@ -121,14 +130,14 @@ async def cancel_order(
 async def my_orders(
     query: FromDishka[ListMyOrdersQuery],
 ) -> list[MyOrderView]:
-    return await query.execute()
+    return await query.execute(request=ListMyOrdersRequest())
 
 
 @order_router.get("/stats/statuses", status_code=status.HTTP_200_OK)
 async def status_stats(
     query: FromDishka[OrderStatusStatsQuery],
 ) -> OrderStatusStatsView:
-    return await query.execute()
+    return await query.execute(request=OrderStatusStatsRequest())
 
 
 @order_router.get("/stats/daily-revenue", status_code=status.HTTP_200_OK)
@@ -136,4 +145,4 @@ async def daily_revenue(
     query: FromDishka[DailyRevenueQuery],
     days: int = 30,
 ) -> list[DailyRevenueView]:
-    return await query.execute(days=days)
+    return await query.execute(request=DailyRevenueRequest(days=ReportDays(days)))

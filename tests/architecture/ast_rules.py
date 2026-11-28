@@ -15,6 +15,9 @@ ending in `Command`. Rules:
 5. Nothing in the package imports pydantic.
 6. `HTTPException` is used only in `presentation/` and `main/` (the global handler); other layers
    return outcomes or raise AppException.
+7. Use cases: every application class with `execute()` is named `*Command` or `*Query`;
+   `execute(self, *, request: <Name>Request)` takes exactly one keyword-only `request`, a frozen
+   dataclass defined in the same module; a Command returns a frozen dataclass (or a union of them).
 
 Modeled on Krak3nDev/ad-product backend/tests/architecture/ast_rules.py.
 """
@@ -254,6 +257,104 @@ def http_exception_violations(*, source: str, path: str) -> list[Violation]:
         or (isinstance(node, ast.Attribute) and node.attr == HTTP_EXCEPTION)
         or (isinstance(node, ast.ImportFrom) and any(alias.name == HTTP_EXCEPTION for alias in node.names))
     ]
+
+
+# ---------- rule 7: use case shape (input DTO, output DTO, naming) ----------
+
+USE_CASE_SUFFIXES: Final = ("Command", "Query")
+# Modules rewritten on fix/order-security or due for the Phase B rewrite; emptied after that merge.
+PENDING_USE_CASE_SHAPE: Final = frozenset(
+    {
+        "application/order/cancel_order.py",
+        "application/order/checkout_order.py",
+        "application/order/fulfill_order.py",
+        "application/order/pay_order.py",
+        *(
+            f"application/{feature}/{name}.py"
+            for feature in ("category", "product", "seller")
+            for name in ("create", "delete", "get", "list", "update")
+        ),
+    }
+)
+
+
+def frozen_dataclass_names(*, sources: Iterable[str]) -> frozenset[str]:
+    return frozenset(
+        node.name
+        for source in sources
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.ClassDef) and any(_is_frozen_dataclass(decorator=d) for d in node.decorator_list)
+    )
+
+
+def use_case_shape_violations(*, source: str, path: str, frozen_dataclasses: frozenset[str]) -> list[Violation]:
+    if path in PENDING_USE_CASE_SHAPE:
+        return []
+    tree = ast.parse(source)
+    requests = {
+        node.name
+        for node in tree.body
+        if isinstance(node, ast.ClassDef)
+        and node.name.endswith("Request")
+        and any(_is_frozen_dataclass(decorator=decorator) for decorator in node.decorator_list)
+    }
+    violations: list[Violation] = []
+    for cls in tree.body:
+        if not isinstance(cls, ast.ClassDef):
+            continue
+        execute = next(
+            (n for n in cls.body if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef) and n.name == "execute"),
+            None,
+        )
+        if execute is None:
+            continue
+        if not cls.name.endswith(USE_CASE_SUFFIXES):
+            violations.append(Violation(path, cls.lineno, f"{cls.name} has execute() but is not a *Command / *Query"))
+            continue
+        problem = _execute_input_problem(arguments=execute.args, requests=frozenset(requests))
+        if problem is not None:
+            violations.append(Violation(path, execute.lineno, f"{cls.name}.execute {problem}"))
+        if cls.name.endswith("Command") and not _returns_frozen_dataclasses(
+            node=execute.returns, frozen_dataclasses=frozen_dataclasses
+        ):
+            shown = ast.unparse(execute.returns) if execute.returns is not None else "nothing"
+            violations.append(
+                Violation(path, execute.lineno, f"{cls.name}.execute returns {shown}, not frozen dataclass(es)")
+            )
+    return violations
+
+
+def _execute_input_problem(*, arguments: ast.arguments, requests: frozenset[str]) -> str | None:
+    if arguments.posonlyargs or len(arguments.args) != 1 or arguments.vararg or arguments.kwarg:
+        return "takes parameters other than self and one keyword-only request"
+    if len(arguments.kwonlyargs) != 1 or arguments.kwonlyargs[0].arg != "request":
+        return "must take exactly one keyword-only parameter named request"
+    annotation = arguments.kwonlyargs[0].annotation
+    name = annotation.id if isinstance(annotation, ast.Name) else None
+    if name is None or not name.endswith("Request"):
+        return "request is not annotated with a *Request class"
+    if name not in requests:
+        return f"request type {name} is not a frozen dataclass defined in this module"
+    return None
+
+
+def _returns_frozen_dataclasses(*, node: ast.expr | None, frozen_dataclasses: frozenset[str]) -> bool:
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return _returns_frozen_dataclasses(
+            node=node.left, frozen_dataclasses=frozen_dataclasses
+        ) and _returns_frozen_dataclasses(node=node.right, frozen_dataclasses=frozen_dataclasses)
+    return isinstance(node, ast.Name) and node.id in frozen_dataclasses
+
+
+def _is_frozen_dataclass(*, decorator: ast.expr) -> bool:
+    return (
+        isinstance(decorator, ast.Call)
+        and dotted(node=decorator.func).split(".")[-1] == "dataclass"
+        and any(
+            keyword.arg == "frozen" and isinstance(keyword.value, ast.Constant) and keyword.value.value is True
+            for keyword in decorator.keywords
+        )
+    )
 
 
 # ---------- helpers ----------
