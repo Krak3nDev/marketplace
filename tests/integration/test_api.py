@@ -1375,3 +1375,22 @@ async def test_opening_a_second_shop_names_the_first(app: FastAPI) -> None:
             "DOMAIN_ALREADY_A_SELLER",
             f"You already have a shop ({seller_id})",
         )
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_a_read_only_request_still_slides_the_session(app: FastAPI, container_factory: AsyncContainer) -> None:
+    async with _client(app) as reader:
+        user_id = await _sign_in(reader, "slide")
+        # pretend the session was last used an hour ago
+        await _execute(
+            container_factory,
+            "UPDATE sessions SET expires_at = now() + interval '1 hour' WHERE user_id = :user_id",
+            user_id=user_id,
+        )
+        assert (await reader.get("/orders/me")).status_code == 200  # a query: commits nothing of its own
+        left = await _oracle(
+            container_factory,
+            "SELECT extract(epoch FROM max(expires_at) - now())::int FROM sessions WHERE user_id = :user_id",
+            user_id=user_id,
+        )
+    assert isinstance(left, int) and left > 7000, "the sliding expiry was not written: about 2 hours should be left"
