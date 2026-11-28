@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from marketplace.domain.exceptions import DomainError
-from marketplace.domain.value_objects import Money
+from marketplace.domain.value_objects import DiscountPercent, Money
 
 
 @dataclass
@@ -46,7 +46,7 @@ class Product:
     @property
     def sale_price(self) -> Money:
         """Unit price a buyer pays: `price` minus `discount` percent, rounded half-up to cents."""
-        return Money(Decimal(self.price)).minus_percent(self.discount)
+        return Money(Decimal(self.price)).minus(DiscountPercent(self.discount))
 
     @property
     def is_purchasable(self) -> bool:

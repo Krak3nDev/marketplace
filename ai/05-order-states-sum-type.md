@@ -34,3 +34,10 @@
 AI: the order *states* were made types, money was not: `_money` (two copies) and `Product.sale_price`
 rounded bare Decimals. Fix: a `Money` value object (non-negative, whole cents, fits Numeric(10, 2),
 rounds only in `minus_percent` for discounts) stored through a `MoneyType` TypeDecorator.
+
+> [on Money's two open points: minus_percent(int) and times(int)] да делай DiscountPercent и Quantity
+
+AI: `Quantity` (1..2_147_483_647, the Integer column) and `DiscountPercent` (0..100);
+`Money.times(Quantity)`, `Money.minus(DiscountPercent)`; order lines store `Quantity` via
+`QuantityType`. `Product.discount` stays an int in the catalog for now and is wrapped in
+`sale_price` (catalog value objects come with the catalog rewrite).

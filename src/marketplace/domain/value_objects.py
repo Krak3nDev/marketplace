@@ -11,8 +11,11 @@ __all__ = [
     "NAME_MAX_LENGTH",
     "PHONE_MAX_LENGTH",
     "MONEY_MAX",
+    "QUANTITY_MAX",
+    "DiscountPercent",
     "Email",
     "Money",
+    "Quantity",
     "PersonName",
     "Phone",
 ]
@@ -85,6 +88,40 @@ class Phone:
         return self.value
 
 
+QUANTITY_MAX: Final = 2_147_483_647  # what an Integer column holds
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class Quantity:
+    """How many units: at least one."""
+
+    value: int
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.value <= QUANTITY_MAX:
+            raise InvalidValue(code=ErrorCode.DOMAIN_QUANTITY_INVALID, message=f"Quantity must be 1-{QUANTITY_MAX}")
+
+    def __add__(self, other: "Quantity") -> "Quantity":
+        return Quantity(self.value + other.value)
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+
+@dataclass(frozen=True, slots=True)
+class DiscountPercent:
+    """A price discount in whole percent: 0-100."""
+
+    value: int
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.value <= 100:
+            raise InvalidValue(code=ErrorCode.DOMAIN_DISCOUNT_INVALID, message="Discount must be 0-100 percent")
+
+    def __str__(self) -> str:
+        return f"{self.value}%"
+
+
 CENT: Final = Decimal("0.01")
 MONEY_MAX: Final = Decimal("99999999.99")  # what a Numeric(10, 2) column holds
 
@@ -109,12 +146,12 @@ class Money:
     def __add__(self, other: "Money") -> "Money":
         return Money(self.amount + other.amount)
 
-    def times(self, quantity: int) -> "Money":
-        return Money(self.amount * quantity)
+    def times(self, quantity: Quantity) -> "Money":
+        return Money(self.amount * quantity.value)
 
-    def minus_percent(self, percent: int) -> "Money":
+    def minus(self, discount: DiscountPercent) -> "Money":
         """Price after a discount; the only place money is rounded (half-up to cents)."""
-        return Money((self.amount * (100 - percent) / 100).quantize(CENT, rounding=ROUND_HALF_UP))
+        return Money((self.amount * (100 - discount.value) / 100).quantize(CENT, rounding=ROUND_HALF_UP))
 
     def __str__(self) -> str:
         return str(self.amount)

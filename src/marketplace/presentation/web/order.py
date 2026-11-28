@@ -33,6 +33,7 @@ from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOr
 from marketplace.application.order.order_status_stats import OrderStatusStatsQuery, OrderStatusStatsView
 from marketplace.application.order.outcomes import OrderNotFound
 from marketplace.common.error_codes import ErrorCode
+from marketplace.domain.value_objects import Quantity
 from marketplace.presentation.web.problem import problem_response
 
 order_router = APIRouter(
@@ -65,7 +66,7 @@ async def checkout_order(
             items=[
                 CheckoutOrderItem(
                     product_id=item.product_id,
-                    quantity=item.quantity,
+                    quantity=Quantity(item.quantity),
                 )
                 for item in payload.items
             ]
