@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from marketplace.infrastructure.config import DbConfig
 from marketplace.infrastructure.persistence.operations.data_updates import run_data_updates
 from marketplace.infrastructure.persistence.operations.indexes import create_indexes
-from marketplace.infrastructure.persistence.operations.schema import upgrade_schema
+from marketplace.infrastructure.persistence.operations.schema import Ahead, schema_state, upgrade_schema
 from marketplace.infrastructure.persistence.operations.seed import seed
 from marketplace.infrastructure.persistence.setup import create_engine
 from marketplace.main.log import parse_logging_config, setup_logging
@@ -48,6 +48,12 @@ def serve() -> None:
 
 
 def migrate() -> None:
+    state = _on_database(schema_state)
+    if isinstance(state, Ahead):
+        # a newer version has migrated (a rollback, or an old instance waking up): Alembic cannot upgrade from a
+        # revision it does not know, and the schema is compatible with this version by rule (adr/0015)
+        logger.warning("structural migrations: skipped, the database is at %s, newer than this version", state.current)
+        return
     logger.info("structural migrations: alembic upgrade head")
     upgrade_schema()
     logger.info("structural migrations: done")
