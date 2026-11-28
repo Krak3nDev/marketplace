@@ -10,7 +10,7 @@ from marketplace.domain.entities.order.enums import (
 )
 from marketplace.domain.entities.order.order import Order
 from marketplace.domain.entities.order.order_item import OrderItem
-from marketplace.domain.exceptions import DomainError
+from marketplace.domain.exceptions import DomainError, InvalidValue
 
 
 def make_order(user_id: int = 1) -> Order:
@@ -77,7 +77,7 @@ def test_mark_paid_sets_payment_info_and_status() -> None:
     order.submit()
 
     before = datetime.now(timezone.utc)
-    order.mark_paid("txn-123")
+    order.mark_paid("txn-123", amount=Decimal("2.50"))
     after = datetime.now(timezone.utc)
 
     assert order.status == OrderStatus.PAID
@@ -102,7 +102,7 @@ def test_mark_fulfilled_only_when_paid() -> None:
     with pytest.raises(DomainError):
         order.mark_fulfilled()
 
-    order.mark_paid("txn-123")
+    order.mark_paid("txn-123", amount=Decimal("2.50"))
     order.mark_fulfilled()
 
     assert order.status == OrderStatus.FULFILLED
@@ -120,7 +120,7 @@ def test_add_item_after_paid_disallowed() -> None:
         )
     )
     order.submit()
-    order.mark_paid("txn-123")
+    order.mark_paid("txn-123", amount=Decimal("2.50"))
 
     with pytest.raises(DomainError):
         order.add_item(
@@ -144,7 +144,7 @@ def test_cancel_after_paid_forbidden() -> None:
         )
     )
     order.submit()
-    order.mark_paid("txn-123")
+    order.mark_paid("txn-123", amount=Decimal("2.50"))
 
     with pytest.raises(DomainError):
         order.cancel()
@@ -170,3 +170,31 @@ def test_cancel_twice_forbidden() -> None:
     order.cancel()
     with pytest.raises(DomainError):
         order.cancel()
+
+
+def _pending_order() -> Order:
+    order = make_order()
+    order.add_item(OrderItem(product_id=1, quantity=2, price_at_purchase=Decimal("2.50"), title="X", seller_id=7))
+    order.submit()
+    return order
+
+
+@pytest.mark.parametrize("amount", ["4.99", "5.01", "0.01"])
+def test_mark_paid_requires_the_exact_total(amount: str) -> None:
+    order = _pending_order()
+    with pytest.raises(DomainError):
+        order.mark_paid("txn-1", amount=Decimal(amount))
+    assert order.status == OrderStatus.PENDING_PAYMENT
+    assert order.payment.status == PaymentStatus.PENDING
+
+
+def test_mark_paid_accepts_the_exact_total() -> None:
+    order = _pending_order()
+    order.mark_paid("txn-1", amount=Decimal("5.00"))
+    assert order.status == OrderStatus.PAID
+
+
+@pytest.mark.parametrize("transaction_id", ["", "x" * 65])
+def test_mark_paid_rejects_bad_transaction_id(transaction_id: str) -> None:
+    with pytest.raises(InvalidValue):
+        _pending_order().mark_paid(transaction_id, amount=Decimal("5.00"))
