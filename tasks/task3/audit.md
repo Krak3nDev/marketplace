@@ -19,3 +19,5 @@
 `0ee9342` (`tests/application/test_checkout_command.py`, `test_catalog_commands.py`, перевірка lookup у
 `test_log_out_revokes_only_a_live_session`). Мертві дефолтні повідомлення винятків прибрано в `92dee29`.
 Деталі — `docs/mutation-report.md`.
+
+Слід: промпти й список виправлених зауважень критика — `ai/09-task3-mutation-testing.md`.

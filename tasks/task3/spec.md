@@ -12,11 +12,11 @@
 ## Що на якому рівні
 | Рівень | Де | Що перевіряє |
 |---|---|---|
-| Unit | `tests/domain`, `tests/application`, `tests/infrastructure` | value objects на межах, стани замовлення, use case на in-memory портах (точний результат, блокування рядків), HMAC-адаптер, identity provider, типи колонок |
-| Інтеграційні | `tests/integration/test_api.py` | застосунок in-process (ASGI) на справжньому PostgreSQL (testcontainer, схема з `alembic upgrade head`); міграції; трасування змін даних |
-| E2E | `tests/e2e` | сервіс як окремий процес uvicorn на мігрованій БД, реальний HTTP: шлях покупки й шлях відмови (`adr/0012-…`) |
+| Unit | `tests/domain`, `tests/application`, `tests/infrastructure` | межі value objects, стани замовлення, use case на in-memory портах, адаптери |
+| Інтеграційні | `tests/integration` | застосунок in-process (ASGI) на PostgreSQL зі схемою з міграцій |
+| E2E | `tests/e2e` | окремий процес uvicorn, реальний HTTP (`adr/0012-…`) |
 | Архітектурні | `tests/architecture` | AST-правила шарів і CQRS |
-| Мутаційне | `make mutation` | сила тестів у межах, які я назвав (`adr/0011-…`) |
+| Мутаційне | `make mutation` | сила тестів у моїх межах (`adr/0011-…`) |
 
 ## Критерії прийняття → як перевірити
 1. **Одна команда.** `make test`: Docker-PostgreSQL, `alembic upgrade head`, запуск сервісу (e2e) і всі тести,

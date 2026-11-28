@@ -12,8 +12,8 @@ mutants need a database. What to mutate was my call: «Самое важное, 
 
 ## Decision Drivers
 - My prompt did not name a tool; the AI picked mutmut, and cosmic-ray was not tried. The choice was made
-  without a hands-on comparison and is open to review. The cosmic-ray facts below come from its
-  documentation, not from a trial run.
+  without a hands-on comparison and is open to review. The cosmic-ray facts below are the AI's general
+  knowledge of the tool, not checked against its documentation or a trial run in this work.
 - Run time: ~1300 mutants against a suite that takes about a minute. Only an approach that runs a subset of
   the tests per mutant finishes in minutes.
 - One command to reproduce (`make mutation`), configured in `pyproject.toml` like the rest of the tooling.
@@ -43,7 +43,7 @@ money or data (`payment_provider.py`, `persistence/order_repo.py`, `persistence/
 PostgreSQL per run started by `make mutation`.
 
 ## Consequences
-- `make mutation` takes about 4 minutes on 10 cores; the report is `docs/mutation-report.md`.
+- `make mutation` takes 3–4 minutes here; the report is `docs/mutation-report.md`.
 - Skipped in mutation runs, and still run by `make test`: architecture rules, data-change trace, migration
   tests, e2e (the server process runs unmutated code, so it cannot kill a mutant).
 - Mutants in code outside the scope (presentation other than cookies, `main/`, other repositories) are not
