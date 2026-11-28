@@ -1,7 +1,5 @@
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Annotated
-
-from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints
 
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
@@ -9,32 +7,18 @@ from marketplace.application.common.transaction_manager import (
 from marketplace.domain.entities.user.hasher import PasswordHasher
 from marketplace.domain.entities.user.repository import UserRepository
 from marketplace.domain.entities.user.user import User
-from marketplace.domain.entities.user.value_objects import Phone
+from marketplace.domain.entities.user.value_objects import Password
 from marketplace.domain.exceptions import DomainError
+from marketplace.domain.value_objects import Email, PersonName, Phone
 
 
-class CreateUserRequest(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    first_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
-    last_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
-    email: EmailStr
-    password: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=False,
-            min_length=8,
-            max_length=128,
-        ),
-    ]
-    phone: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True,
-            min_length=8,
-            max_length=20,
-        ),
-    ]
+@dataclass(frozen=True, slots=True)
+class CreateUserRequest:
+    first_name: str
+    last_name: str
+    email: str
+    password: str
+    phone: str
 
 
 class UserFactory:
@@ -49,19 +33,23 @@ class UserFactory:
         self._transaction_manager = transaction_manager
 
     async def create(self, data: CreateUserRequest) -> User:
-        is_email_unique = await self._user_repository.is_email_unique(data.email)
+        first_name = PersonName(data.first_name)
+        last_name = PersonName(data.last_name)
+        email = Email(data.email)
+        password = Password(data.password)
+        phone = Phone(data.phone)
+
+        is_email_unique = await self._user_repository.is_email_unique(email.value)
 
         if not is_email_unique:
             raise DomainError("Email already exists")
 
-        phone = Phone(data.phone)
-
-        hashed_password = self._hasher.hash(data.password)
+        hashed_password = self._hasher.hash(password.value)
 
         user = User(
-            first_name=data.first_name,
-            last_name=data.last_name,
-            email=str(data.email),
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
             hashed_password=hashed_password,
             phone=phone,
             registered_at=datetime.now(timezone.utc),

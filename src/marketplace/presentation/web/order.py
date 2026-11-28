@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 
 from dishka import FromDishka
 from dishka.integrations.fastapi import DishkaRoute
 from fastapi import APIRouter, status
-from pydantic import BaseModel, Field
 
 from marketplace.application.order.cancel_order import (
     CancelOrderCommand,
@@ -37,15 +37,17 @@ order_router = APIRouter(
 )
 
 
-class CreateOrderPayload(BaseModel):
-    items: list["CheckoutItemPayload"]
-
-
-class CheckoutItemPayload(BaseModel):
+@dataclass(frozen=True, slots=True)
+class CheckoutItemPayload:
     product_id: int
-    quantity: int = Field(gt=0)
-    price_at_purchase: Decimal = Field(gt=0)
+    quantity: int
+    price_at_purchase: Decimal
     title: str
+
+
+@dataclass(frozen=True, slots=True)
+class CreateOrderPayload:
+    items: list[CheckoutItemPayload]
 
 
 @order_router.post("/checkout", status_code=status.HTTP_201_CREATED)
@@ -69,7 +71,8 @@ async def checkout_order(
     return {"id": order_id}
 
 
-class PayPayload(BaseModel):
+@dataclass(frozen=True, slots=True)
+class PayPayload:
     transaction_id: str
 
 
@@ -87,7 +90,8 @@ async def pay_order(
     )
 
 
-class FulfillPayload(BaseModel):
+@dataclass(frozen=True, slots=True)
+class FulfillPayload:
     tracking_number: str | None = None
 
 

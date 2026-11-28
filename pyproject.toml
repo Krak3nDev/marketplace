@@ -16,7 +16,6 @@ dependencies = [
     "fastapi>=0.124.4",
     "orjson>=3.11.5",
     "psycopg[binary]>=3.3.2",
-    "pydantic[email]>=2.12.5",
     "sqlalchemy>=2.0.45",
     "uvicorn>=0.38.0",
     "greenlet>=3.0.0",

@@ -26,7 +26,7 @@ class Auther:
 
         is_valid_password = self._hasher.verify(password=data.password, hashed_password=user.hashed_password)
 
-        if (data.email != user.email) or not is_valid_password:
+        if (data.email != user.email.value) or not is_valid_password:
             raise HTTPException(status_code=401, detail="Invalid credentials")
 
         return user.id

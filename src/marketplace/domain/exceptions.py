@@ -17,3 +17,7 @@ class EntityNotFound(BaseNotFound):
 class ValidationError(DomainError):
     def __init__(self, message: str | None = None) -> None:
         super().__init__(message or "Validation Error")
+
+
+class InvalidValue(ValidationError):
+    """A value object rejected its input (bad email, empty name, ...)."""

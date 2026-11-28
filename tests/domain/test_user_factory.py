@@ -46,7 +46,7 @@ class FakeUserRepository(UserRepository):
         user.id = self._seq
         self._seq += 1
         self._by_id[user.id] = user
-        self._by_email[user.email] = user
+        self._by_email[user.email.value] = user
 
 
 @pytest.mark.asyncio
@@ -64,7 +64,7 @@ async def test_create_user_success() -> None:
     user = await factory.create(req)
 
     assert user.id == 1
-    assert user.email == "user@example.com"
+    assert user.email.value == "user@example.com"
     assert user.hashed_password == "hashed:supersecret"
     assert repo._by_email["user@example.com"] is user
 
