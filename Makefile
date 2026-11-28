@@ -1,4 +1,5 @@
-.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check db-up run run-memory logs-demo commits image
+.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check db-up run run-memory logs-demo commits image \
+	load-up load-data load profile explain load-down
 
 UV := uv run
 LOG_CONFIG := src/marketplace/main/logging.json
@@ -26,6 +27,12 @@ help:
 	@echo "               autoreload, on 127.0.0.1:PORT (default 8000, e.g. make run PORT=8010)"
 	@echo "  run-memory - the static-data prototype: no database (MARKETPLACE_STORAGE=memory)"
 	@echo "  logs-demo  - real server + throwaway DB + requests -> docs/evidence/task2-log-sample.txt"
+	@echo "  load-up    - Task 5: image at HEAD + PostgreSQL in Docker (t5-*), migrate, create-indexes, dataset, API"
+	@echo "  load-data  - Task 5: a fresh database with perf/dataset.sql (the load-test data generator)"
+	@echo "  load       - Task 5: k6 scenarios RUNS times (default 3) -> docs/evidence/task5/LABEL/summary.md"
+	@echo "  profile    - Task 5: one k6 run with py-spy on the API process -> profile.md, flamegraph.svg"
+	@echo "  explain    - Task 5: EXPLAIN (ANALYZE, BUFFERS) of the hot queries, row counts, indexes"
+	@echo "  load-down  - Task 5: remove the t5-* containers and network"
 
 hooks:
 	$(UV) lefthook install
@@ -72,7 +79,7 @@ format-check:
 	$(UV) ruff format --check .
 
 mypy:
-	$(UV) mypy src tests
+	$(UV) mypy src tests perf
 
 test:
 	$(UV) pytest
@@ -99,3 +106,28 @@ run-memory:
 
 logs-demo:
 	$(UV) python scripts/logs_demo.py
+
+# Task 5: load and profiling on the running image (perf/run.py, adr/0018). LABEL names the results folder
+# (default sha-<HEAD>); SCENARIOS runs a subset of perf/load.js; RATE_SCALE multiplies every scenario's rate.
+LOAD := $(UV) python perf/run.py
+RUNS ?= 3
+RATE_SCALE ?= 1
+LOAD_ARGS = $(if $(LABEL),--label $(LABEL)) $(if $(SCENARIOS),--scenarios $(SCENARIOS)) --rate-scale $(RATE_SCALE)
+
+load-up:
+	$(LOAD) up
+
+load-data:
+	$(LOAD) data
+
+load:
+	$(LOAD) load --runs $(RUNS) $(LOAD_ARGS)
+
+profile:
+	$(LOAD) profile $(LOAD_ARGS)
+
+explain:
+	$(LOAD) explain $(if $(LABEL),--label $(LABEL))
+
+load-down:
+	$(LOAD) down
