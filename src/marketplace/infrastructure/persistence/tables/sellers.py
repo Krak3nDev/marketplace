@@ -22,9 +22,8 @@ seller_profiles_table = Table(
     Column(
         "user_id",
         Integer,
-        ForeignKey("users.users.id", ondelete="CASCADE"),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
         nullable=False,
-        unique=True,
     ),
     Column("store_name", String(255), nullable=False),
     Column("store_logs", String(255), nullable=True),

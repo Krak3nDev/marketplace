@@ -1,6 +1,8 @@
 import asyncio
 import json
 import os
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import AsyncIterator, Iterator
@@ -128,6 +130,69 @@ async def login(client: httpx.AsyncClient, email: str, password: str) -> None:
 
 def _unique_email(prefix: str) -> str:
     return f"{prefix}-{os.urandom(4).hex()}@example.com"
+
+
+@asynccontextmanager
+async def _client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
+    """A separate cookie jar per actor (buyer, seller, anonymous)."""
+    async with httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver/api") as client:
+        yield client
+
+
+async def _sign_in(client: httpx.AsyncClient, prefix: str) -> int:
+    email = _unique_email(prefix)
+    user_id = await register_user(client, email)
+    await login(client, email, "supersecret")
+    return user_id
+
+
+@dataclass(frozen=True, slots=True)
+class Shop:
+    seller_id: int
+    product_ids: list[int]
+
+
+async def _open_shop(client: httpx.AsyncClient, products: list[tuple[str, int, int]]) -> Shop:
+    """Sign in a new seller and list products given as (price, discount %, stock)."""
+    user_id = await _sign_in(client, "seller")
+    seller = await client.post(
+        "/sellers/",
+        json={
+            "user_id": user_id,
+            "store_name": f"Store {user_id}",
+            "contact_info": "-",
+            "return_policy": "-",
+            "delivery_terms": "-",
+        },
+    )
+    assert seller.status_code == 201, seller.text
+    category = await client.post("/categories/", json={"name": f"Cat {user_id}"})
+    assert category.status_code == 201, category.text
+    product_ids: list[int] = []
+    for index, (price, discount, stock) in enumerate(products):
+        created = await client.post(
+            "/products/",
+            json={
+                "name": f"Product {index} of {user_id}",
+                "description": None,
+                "price": price,
+                "discount": discount,
+                "stock_quantity": stock,
+                "category_id": category.json()["id"],
+            },
+        )
+        assert created.status_code == 201, created.text
+        product_ids.append(created.json()["id"])
+    return Shop(seller_id=seller.json()["id"], product_ids=product_ids)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_seller_lists_products_in_the_catalog(app: FastAPI) -> None:
+    async with _client(app) as seller:
+        shop = await _open_shop(seller, [("10.00", 0, 5)])
+        resp = await seller.get(f"/products/{shop.product_ids[0]}")
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["owner_id"] == shop.seller_id
 
 
 @pytest.mark.asyncio(loop_scope="session")
