@@ -26,6 +26,9 @@ def _wrapped(error: Exception) -> sqlalchemy.exc.DBAPIError:
     return sqlalchemy.exc.DBAPIError("SELECT 1", {}, error)
 
 
+pytestmark = pytest.mark.own_db
+
+
 @pytest.mark.parametrize(
     ("error", "unavailable"),
     [
@@ -47,7 +50,7 @@ def test_a_source_failure_is_told_apart_from_a_refused_statement(error: Exceptio
 async def test_the_database_stopped_mid_run_is_a_503_with_its_id_and_one_line_without_values() -> None:
     with postgres() as database:
         container = setup_ioc_container(config=postgres_config(database))
-        await create_schema(container)
+        create_schema(database)
         app = create_app(container=container)
         transport = ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver/api") as client:
