@@ -10,7 +10,7 @@ Items marked ✔ were re-checked by hand against the code; the rest are the revi
 | B1 | `main/web_errors.py` | `UnauthorizedError` (no / expired session, unknown email at login) has no handler → **HTTP 500 instead of 401** | ✔ |
 | B2 | `domain/entities/seller/factory.py:28,36` | async repo calls without `await` → "user exists" / "already a seller" checks never fire | ✔ |
 | B3 | `tables/sellers.py` | FK `users.users.id` (should be `users.user_id`); sellers/categories/products tables not imported at startup and **no migration** | ✔ |
-| B4 | `migrations/versions/098ffa38f75e_init.py:39-40` | two `UniqueConstraint("email")` with the same name `uq_users_email` → upgrade likely fails | ✔ (code), not run |
+| B4 | `migrations/versions/098ffa38f75e_init.py:39-40` | two `UniqueConstraint("email")` with the same name `uq_users_email` → upgrade likely fails | ✘ refuted: `alembic upgrade head` on an empty DB succeeds (`test_alembic_upgrade_head_on_empty_database`) |
 | B5 | `tables/orders.py:32,38,46` | `server_default=OrderStatus.DRAFT.value` = `"draft"`, but `Enum(native_enum=False)` stores names (`DRAFT`) → a row created by the default can't be loaded | ✔ |
 | B6 | `infrastructure/persistence/product_repo.py:53` | `session.delete(self.model)` deletes the class, not the product (unused yet) | ✔ |
 | B7 | `application/category/update.py:17` | class named `UpdateSeller` (copy-paste); not wired in DI/router → no category update endpoint | ✔ |

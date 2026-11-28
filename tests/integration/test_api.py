@@ -1,6 +1,8 @@
 import asyncio
 import json
 import os
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import AsyncIterator, Iterator
@@ -11,7 +13,7 @@ import pytest_asyncio
 from dishka import AsyncContainer
 from fastapi import FastAPI
 from httpx import ASGITransport
-from sqlalchemy import text
+from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.postgres import PostgresContainer
 
@@ -408,3 +410,42 @@ async def test_pay_and_fulfill_persist_payment_and_delivery(
         order_id=order_id,
     )
     assert row == {"payment": "PAID", "tx": "tx-1", "paid": True, "delivery": "SHIPPED", "tracking": "TRK-1"}
+
+
+# ---------- audit bugs (each test failed before its fix) ----------
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest_asyncio.fixture(loop_scope="session")
+async def anon_client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
+    # fresh cookie jar; unhandled errors come back as HTTP 500 instead of being re-raised
+    transport = ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver/api") as client:
+        yield client
+
+
+@pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize(("method", "url"), [("GET", "/orders/me"), ("POST", "/auth/logout")])
+async def test_no_session_is_401_problem(anon_client: httpx.AsyncClient, method: str, url: str) -> None:
+    resp = await anon_client.request(method, url)
+    assert resp.status_code == 401, resp.text
+    assert resp.headers["content-type"].startswith("application/problem+json")
+    assert resp.json()["code"] == "APP_AUTH_REQUIRED"
+
+
+def test_alembic_upgrade_head_on_empty_database(postgres_container: PostgresContainer, config: Config) -> None:
+    name = f"migrations_{os.urandom(4).hex()}"
+    admin = create_engine(postgres_container.get_connection_url(), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f'CREATE DATABASE "{name}"'))
+    admin.dispose()
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        env={**os.environ, "POSTGRES_DB": name},
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr[-3000:]
