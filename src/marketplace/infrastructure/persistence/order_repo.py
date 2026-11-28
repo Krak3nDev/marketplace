@@ -16,6 +16,7 @@ from marketplace.domain.entities.order.order import (
 )
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.infrastructure.persistence.tables.orders import orders_table
+from marketplace.infrastructure.persistence.transaction_manager import unique_keys_checked
 
 __all__ = ["SQLOrderRepository"]
 
@@ -74,4 +75,7 @@ class SQLOrderRepository(OrderRepository):
         stale = self._session.identity_map.get(identity_key(Order, order.id))
         if stale is not None:
             self._session.expunge(stale)
-        await self._session.execute(update(orders_table).where(orders_table.c.order_id == order.id).values(_row(order)))
+        async with unique_keys_checked(self._session):  # a transaction id that another order already holds
+            await self._session.execute(
+                update(orders_table).where(orders_table.c.order_id == order.id).values(_row(order))
+            )
