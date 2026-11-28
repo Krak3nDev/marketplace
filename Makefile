@@ -1,4 +1,4 @@
-.PHONY: help hooks arch mutation ruff ruff-fix format format-check mypy test check
+.PHONY: help hooks arch mutation ruff ruff-fix format format-check mypy test check commits image
 
 UV := uv run
 
@@ -14,6 +14,8 @@ help:
 	@echo "  mypy       - type-check src/ and tests/ with strict mypy"
 	@echo "  test       - run pytest"
 	@echo "  check      - format check + lint + mypy + pytest"
+	@echo "  commits    - Conventional Commits check of this branch's commits since BASE (default origin/main)"
+	@echo "  image      - docker build of the image staging runs (GIT_SHA = HEAD, shown by /version)"
 
 hooks:
 	$(UV) lefthook install
@@ -52,3 +54,11 @@ test:
 	$(UV) pytest
 
 check: format-check ruff mypy arch test
+
+BASE ?= origin/main
+
+commits:
+	python3 scripts/check_commits.py --range $(BASE)..HEAD
+
+image:
+	docker build --build-arg GIT_SHA=$$(git rev-parse HEAD) -t marketplace:local .

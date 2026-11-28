@@ -1,3 +1,7 @@
+# CI: every gate is its own job with a stable name, so a red check says what is wrong and each name can be a
+# required status check on `main` (branch protection). Render deploys `main` only after all of them pass
+# (render.yaml: autoDeployTrigger: checksPass). No job gets staging/prod credentials: the only database here is a
+# throwaway PostgreSQL of the job itself; migrations reach staging inside the image, when the container starts.
 name: CI
 
 on:
@@ -7,96 +11,134 @@ on:
   workflow_dispatch:
   workflow_call:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # a new push to a PR replaces the old run; on main every commit keeps its run (Render waits for its checks)
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  lint:
-    name: Ruff
+  format:
+    name: Format
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-    env:
-      RUFF_CACHE_DIR: .ruff_cache
     steps:
       - uses: actions/checkout@v5
+      - uses: ./.github/actions/python-env
+      - name: ruff format --check
+        run: uv run ruff format --check --diff .
 
-      - name: Set up Python (uv)
-        uses: ./.github/actions/python-env
-
-      - name: Cache ruff
-        uses: actions/cache@v4
-        with:
-          path: .ruff_cache
-          key: ruff-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'uv.lock') }}
-          restore-keys: ruff-${{ runner.os }}-
-
-      - name: Ruff format check
-        run: uv run ruff format --check .
-
-      - name: Ruff lint
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/python-env
+      - name: ruff check
         run: uv run ruff check . --output-format=github
 
-      - name: Architecture rules (AST)
-        run: uv run pytest -q tests/architecture
-
-  typecheck:
-    name: Mypy
-    needs: lint
+  types:
+    name: Types
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v5
-
-      - name: Set up Python (uv)
-        uses: ./.github/actions/python-env
-
+      - uses: ./.github/actions/python-env
       - name: Cache mypy
         uses: actions/cache@v4
         with:
           path: .mypy_cache
           key: mypy-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'uv.lock') }}
           restore-keys: mypy-${{ runner.os }}-
-
-      - name: Mypy
+      - name: mypy (strict)
         run: uv run mypy src tests
 
-  tests:
-    name: Pytest
-    needs: [lint, typecheck]
+  architecture:
+    name: Architecture
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+      - uses: ./.github/actions/python-env
+      - name: AST architecture rules
+        run: uv run pytest -q tests/architecture
 
-      - name: Set up Python (uv)
-        uses: ./.github/actions/python-env
-
-      - name: Run tests
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/python-env
+      - name: pytest (unit + integration; PostgreSQL via testcontainers on the runner's Docker)
         run: uv run pytest
 
   build:
     name: Build
-    needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v5
-
-      - name: Set up Python (uv)
-        uses: ./.github/actions/python-env
-
-      - name: Build the package
+      - uses: ./.github/actions/python-env
+      - name: uv build
         run: uv build
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:  # throwaway: proves the image migrates an empty database and serves
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: marketplace
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d marketplace" --health-interval 2s --health-timeout 3s --health-retries 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: docker build
+        run: docker build --build-arg GIT_SHA="$GITHUB_SHA" -t marketplace:ci .
+      - name: The container migrates, starts and reports this commit
+        run: |
+          docker run -d --name api --network host -e PORT=8000 \
+            -e DATABASE_URL=postgresql://ci:ci@127.0.0.1:5432/marketplace -e PAYMENT_WEBHOOK_SECRET=ci-only \
+            marketplace:ci
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/api/ready && break
+            sleep 2
+          done
+          echo
+          curl -fsS http://127.0.0.1:8000/api/ready
+          echo
+          commit=$(curl -fsS http://127.0.0.1:8000/api/version | python3 -c 'import json, sys; print(json.load(sys.stdin)["commit"])')
+          echo "/version -> $commit"
+          test "$commit" = "$GITHUB_SHA"
+      - name: Container logs
+        if: always()
+        run: docker logs api || true
+
+  commits:
+    name: Commits
+    if: github.event_name == 'pull_request'  # skipped on pushes (a skipped check counts as passed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Conventional Commits (every non-merge commit of the PR)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/check_commits.py --range "$BASE..$HEAD"

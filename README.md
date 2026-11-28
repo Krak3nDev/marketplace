@@ -20,6 +20,13 @@ uv run alembic upgrade head
 uv run uvicorn marketplace.main.web_entrypoint:main --factory --reload
 ```
 
+Як на стейджі (той самий образ і старт — міграції структури, потім API; `/api/ready`, `/api/version`):
+```bash
+docker compose up --build  # або: make image && docker run -e DATABASE_URL=… -e PAYMENT_WEBHOOK_SECRET=… marketplace:local
+```
+CI, CD на Render, міграції / дані / індекси / seed — [`tasks/task4/spec.md`](tasks/task4/spec.md),
+[`docs/deploy.md`](docs/deploy.md).
+
 ## Перевірки
 ```bash
 make check   # ruff format + ruff check + mypy src tests + AST-правила + pytest (інтеграційні — у Docker)
