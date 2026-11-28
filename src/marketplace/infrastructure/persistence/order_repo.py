@@ -1,8 +1,6 @@
-from typing import Any, cast
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import QueryableAttribute, selectinload
+from sqlalchemy.orm import class_mapper, selectinload
 
 from marketplace.domain.entities.order.order import Order
 from marketplace.domain.entities.order.repository import OrderRepository
@@ -17,7 +15,7 @@ class SQLOrderRepository(Repository[Order], OrderRepository):
         super().__init__(session)
 
     async def by_id(self, order_id: int) -> Order | None:
-        items_attr = cast(QueryableAttribute[Any], Order.items)
+        items_attr = class_mapper(Order).relationships["items"].class_attribute
         stmt = select(self.model).options(selectinload(items_attr)).where(orders_table.c.order_id == order_id)
         result = await self._session.scalars(stmt)
         return result.first()

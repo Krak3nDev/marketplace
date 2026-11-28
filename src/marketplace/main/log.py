@@ -2,10 +2,9 @@ import json
 import logging
 from logging.config import dictConfig
 from pathlib import Path
-from typing import Any
 
 
-def parse_logging_config(path: str | Path | None = None) -> dict[str, Any]:
+def parse_logging_config(path: str | Path | None = None) -> dict[str, object]:
     if path is None:
         current_dir = Path(__file__).resolve().parent
         config_path = current_dir / "logging.json"
@@ -13,7 +12,7 @@ def parse_logging_config(path: str | Path | None = None) -> dict[str, Any]:
         config_path = Path(path).resolve()
 
     with config_path.open("r", encoding="utf-8") as f:
-        config: dict[str, Any] = json.load(f)
+        config: dict[str, object] = json.load(f)
     return config
 
 
