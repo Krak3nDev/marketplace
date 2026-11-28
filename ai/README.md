@@ -10,5 +10,8 @@ clarifying questions. Review feedback lives in PR comments.
 | `00-import.md` | Importing the existing Marketplace project |
 | `01-stack-strict-typing.md` | Stack: uv + ruff + strict mypy for the existing code |
 | `02-cqrs-value-objects-hooks.md` | CQRS queries, value objects, int ids, lefthook |
-| `03-order-security.md` | (branch `fix/order-security`) order security fixes |
+| `03-order-security.md` | Order security: catalog prices, provider-confirmed payment, seller-only fulfil and stats |
 | `04-errors-as-types-and-audit-fixes.md` | Errors as types, sum types, audit bug fixes |
+| `05-order-states-sum-type.md` | Order states as a sum type (single-table inheritance) |
+| `06-catalog-value-objects.md` | Catalog: value objects, typed outcomes, CQRS reads |
+| `07-task1-standards-adr-audit.md` | Task 1: standards, ADRs, dependency audit, smoke test |

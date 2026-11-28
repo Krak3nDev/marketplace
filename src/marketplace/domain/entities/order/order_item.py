@@ -1,28 +1,26 @@
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
 
 from marketplace.domain.exceptions import InvalidValue
+from marketplace.domain.value_objects import Money, Quantity
+
+__all__ = ["OrderItem"]
 
 
-def _money(value: Decimal | int | float) -> Decimal:
-    return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-
-@dataclass
+@dataclass(kw_only=True)
 class OrderItem:
-    order_id: int | None = None
-    product_id: int | None = None
-    quantity: int = 0
-    price_at_purchase: Decimal = Decimal("0")
-    title: str = ""
+    """One line of an order: a snapshot of the product's title and sale price at checkout."""
+
+    product_id: int
+    quantity: Quantity
+    price_at_purchase: Money
+    title: str
+    # seller profile of the product; None only on lines created before checkout read the catalog
+    seller_id: int | None = None
 
     def __post_init__(self) -> None:
-        if self.quantity <= 0:
-            raise InvalidValue("Quantity must be greater than zero")
-        if self.price_at_purchase <= 0:
+        if self.price_at_purchase == Money.zero():
             raise InvalidValue("Price must be greater than zero")
-        self.price_at_purchase = _money(self.price_at_purchase)
 
     @property
-    def line_total(self) -> Decimal:
-        return _money(self.price_at_purchase * self.quantity)
+    def line_total(self) -> Money:
+        return self.price_at_purchase.times(self.quantity)

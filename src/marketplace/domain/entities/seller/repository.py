@@ -1,26 +1,13 @@
-from abc import abstractmethod
 from typing import Protocol
 
 from marketplace.domain.entities.seller.seller import Seller
 
+__all__ = ["SellerRepository"]
+
 
 class SellerRepository(Protocol):
-    @abstractmethod
-    async def by_id(self, seller_id: int) -> Seller | None:
-        raise NotImplementedError
+    async def by_id(self, seller_id: int) -> Seller | None: ...
 
-    @abstractmethod
-    async def by_user_id(self, user_id: int) -> Seller | None:
-        raise NotImplementedError
+    async def by_user_id(self, user_id: int) -> Seller | None: ...
 
-    @abstractmethod
-    async def list(self, limit: int = 20, offset: int = 0) -> list[Seller]:
-        raise NotImplementedError
-
-    @abstractmethod
-    async def is_user_id_unique(self, user_id: int) -> bool:
-        raise NotImplementedError
-
-    @abstractmethod
-    def add(self, seller: Seller) -> None:
-        raise NotImplementedError
+    def add(self, seller: Seller) -> None: ...

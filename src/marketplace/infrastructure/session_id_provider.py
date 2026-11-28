@@ -1,35 +1,20 @@
 from datetime import UTC, datetime
-from typing import Protocol, assert_never
-
-from starlette.requests import Request
+from typing import assert_never
 
 from marketplace.application.common.id_provider import IdProvider
+from marketplace.application.common.session_id_source import SessionIdSource
 from marketplace.common.error_codes import ErrorCode
 from marketplace.common.exceptions import UnauthenticatedException
 from marketplace.domain.entities.session import ActiveSession, ExpiredSession, RevokedSession
 from marketplace.domain.entities.session_repository import SessionRepository
 
-__all__ = ["SESSION_COOKIE", "FastAPISessionIDGetter", "HTTPIdentityProvider", "SessionIDGetter"]
-
-SESSION_COOKIE = "session_id"
-
-
-class SessionIDGetter(Protocol):
-    def get(self) -> str | None: ...
-
-
-class FastAPISessionIDGetter(SessionIDGetter):
-    def __init__(self, request: Request) -> None:
-        self._request = request
-
-    def get(self) -> str | None:
-        return self._request.cookies.get(SESSION_COOKIE)
+__all__ = ["HTTPIdentityProvider"]
 
 
 class HTTPIdentityProvider(IdProvider):
     """Resolves the signed-in user from the session cookie; anything else is a 401 for the global handler."""
 
-    def __init__(self, session_id_getter: SessionIDGetter, session_repo: SessionRepository) -> None:
+    def __init__(self, session_id_getter: SessionIdSource, session_repo: SessionRepository) -> None:
         self._session_repo = session_repo
         self._session_id_getter = session_id_getter
         self._user_id: int | None = None
