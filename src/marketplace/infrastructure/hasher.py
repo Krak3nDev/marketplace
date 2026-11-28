@@ -1,5 +1,3 @@
-from functools import cached_property
-
 import bcrypt
 
 from marketplace.domain.entities.user.hasher import PasswordHasher
@@ -14,10 +12,3 @@ class Hasher(PasswordHasher):
 
     def verify(self, password: Password, password_hash: PasswordHash) -> bool:
         return bcrypt.checkpw(password.value.encode(), password_hash.value.encode())
-
-    def dummy_hash(self) -> PasswordHash:
-        return self._dummy
-
-    @cached_property
-    def _dummy(self) -> PasswordHash:
-        return PasswordHash(bcrypt.hashpw(b"not-a-real-password", bcrypt.gensalt()).decode())
