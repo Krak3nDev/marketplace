@@ -5,6 +5,7 @@ import pytest
 from tests.architecture.ast_rules import (
     Violation,
     application_sqlalchemy_violations,
+    frozen_dataclass_names,
     http_exception_violations,
     pydantic_import_violations,
     python_files,
@@ -13,6 +14,7 @@ from tests.architecture.ast_rules import (
     query_third_party_violations,
     relative,
     typed_dict_names,
+    use_case_shape_violations,
 )
 
 # ---------- the real package ----------
@@ -20,6 +22,7 @@ from tests.architecture.ast_rules import (
 APPLICATION = [(relative(path), path.read_text()) for path in python_files(layer="application")]
 PACKAGE = [(relative(path), path.read_text()) for path in python_files()]
 TYPED_DICTS = typed_dict_names(sources=[source for _, source in APPLICATION])
+FROZEN_DATACLASSES = frozen_dataclass_names(sources=[source for _, source in PACKAGE])
 
 
 def _show(violations: list[Violation]) -> str:
@@ -62,6 +65,80 @@ def test_http_exception_rule_catches_infrastructure() -> None:
     source = "from fastapi import HTTPException\n\ndef f() -> None:\n    raise HTTPException(status_code=401)\n"
     assert http_exception_violations(source=source, path="infrastructure/auth.py")
     assert not http_exception_violations(source=source, path="presentation/web/auth.py")
+
+
+def test_use_cases_take_a_request_dto_and_commands_return_dtos() -> None:
+    found = [
+        v
+        for path, src in APPLICATION
+        for v in use_case_shape_violations(source=src, path=path, frozen_dataclasses=FROZEN_DATACLASSES)
+    ]
+    assert not found, _show(found)
+
+
+GOOD_COMMAND = dedent(
+    """
+    from dataclasses import dataclass
+
+
+    @dataclass(frozen=True, kw_only=True)
+    class PingRequest:
+        times: int
+
+
+    @dataclass(frozen=True, kw_only=True)
+    class Ponged:
+        times: int
+
+
+    @dataclass(frozen=True, kw_only=True)
+    class TooMany:
+        pass
+
+
+    class PingCommand:
+        async def execute(self, *, request: PingRequest) -> Ponged | TooMany:
+            return Ponged(times=request.times)
+    """
+)
+
+
+def _shape(source: str) -> str:
+    frozen = frozen_dataclass_names(sources=[source])
+    return _show(use_case_shape_violations(source=source, path="application/ping.py", frozen_dataclasses=frozen))
+
+
+def test_good_command_passes() -> None:
+    assert _shape(GOOD_COMMAND) == ""
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        pytest.param("self, *, request: PingRequest", "self, *, days: int = 30", "named request", id="raw-param"),
+        pytest.param("self, *, request: PingRequest", "self", "named request", id="no-request"),
+        pytest.param("self, *, request: PingRequest", "self, request: PingRequest", "keyword-only", id="positional"),
+        pytest.param(
+            "@dataclass(frozen=True, kw_only=True)\nclass PingRequest",
+            "@dataclass\nclass PingRequest",
+            "not a frozen dataclass",
+            id="mutable-request",
+        ),
+        pytest.param("-> Ponged | TooMany:", "-> int:", "returns int, not frozen dataclass", id="returns-int"),
+        pytest.param("-> Ponged | TooMany:", "-> None:", "returns None, not frozen dataclass", id="returns-none"),
+        pytest.param(
+            "@dataclass(frozen=True, kw_only=True)\nclass TooMany",
+            "@dataclass\nclass TooMany",
+            "not frozen dataclass",
+            id="mutable-outcome",
+        ),
+        pytest.param("class PingCommand:", "class Ping:", "not a *Command / *Query", id="naming"),
+    ],
+)
+def test_bad_use_case_is_caught(old: str, new: str, expected: str) -> None:
+    assert GOOD_COMMAND.count(old) == 1, "the example to mutate was not found"
+    found = _shape(GOOD_COMMAND.replace(old, new))
+    assert expected in found, found
 
 
 def test_package_has_query_modules() -> None:

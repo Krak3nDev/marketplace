@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 
 from marketplace.application.user.log_in import InvalidCredentials, LoggedIn, LogInCommand, LogInRequest
-from marketplace.application.user.log_out import LoggedOut, LogOutCommand, NoSession
+from marketplace.application.user.log_out import LoggedOut, LogOutCommand, LogOutRequest, NoSession
 from marketplace.common.error_codes import ErrorCode
 from marketplace.domain.entities.user.value_objects import Password
 from marketplace.domain.value_objects import Email
@@ -51,7 +51,7 @@ async def login(body: LogInBody, request: Request, command: FromDishka[LogInComm
 
 @auth_router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(request: Request, command: FromDishka[LogOutCommand]) -> JSONResponse:
-    outcome = await command.execute(session_id=read_session_cookie(request=request))
+    outcome = await command.execute(request=LogOutRequest(session_id=read_session_cookie(request=request)))
     match outcome:
         case LoggedOut():
             response = JSONResponse({"message": "You have been logged out successfully."})

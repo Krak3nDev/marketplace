@@ -467,3 +467,14 @@ async def test_login_failures_are_one_401_and_email_taken_is_409(
     taken = await anon_client.post("/users/", json={**VALID_USER, "email": email})
     assert taken.status_code == 409, taken.text
     assert taken.json()["code"] == "DOMAIN_EMAIL_TAKEN"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize("days", [0, -5, 366])
+async def test_daily_revenue_rejects_days_out_of_range(http_client: httpx.AsyncClient, days: int) -> None:
+    email = _unique_email("days")
+    await register_user(http_client, email)
+    await login(http_client, email, "supersecret")
+    resp = await http_client.get("/orders/stats/daily-revenue", params={"days": days})
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["code"] == "APP_REPORT_DAYS_INVALID"

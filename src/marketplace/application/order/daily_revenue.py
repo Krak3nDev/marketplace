@@ -1,13 +1,36 @@
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import TypedDict
+from typing import Final, TypedDict
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from marketplace.application.common.json_shape import json_object
+from marketplace.common.error_codes import ErrorCode
+from marketplace.common.exceptions import InvalidValue
 from marketplace.infrastructure.persistence.tables.orders import order_items_table, orders_table
 
-__all__ = ["DailyRevenueQuery", "DailyRevenueView"]
+__all__ = ["DailyRevenueQuery", "DailyRevenueRequest", "DailyRevenueView", "ReportDays"]
+
+MAX_REPORT_DAYS: Final = 365
+
+
+@dataclass(frozen=True, slots=True)
+class ReportDays:
+    """How many days back a report looks: 1-365."""
+
+    value: int
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.value <= MAX_REPORT_DAYS:
+            raise InvalidValue(
+                code=ErrorCode.APP_REPORT_DAYS_INVALID, message=f"days must be between 1 and {MAX_REPORT_DAYS}"
+            )
+
+
+@dataclass(frozen=True, kw_only=True)
+class DailyRevenueRequest:
+    days: ReportDays
 
 
 class DailyRevenueView(TypedDict):
@@ -20,8 +43,8 @@ class DailyRevenueQuery:
     def __init__(self, *, session: AsyncSession) -> None:
         self._session = session
 
-    async def execute(self, *, days: int = 30) -> list[DailyRevenueView]:
-        since = datetime.now(timezone.utc) - timedelta(days=days)
+    async def execute(self, *, request: DailyRevenueRequest) -> list[DailyRevenueView]:
+        since = datetime.now(timezone.utc) - timedelta(days=request.days.value)
         day = func.date_trunc("day", orders_table.c.paid_at)
         daily = (
             select(
