@@ -650,7 +650,13 @@ async def test_webhook_rejects_bad_signature(
         order_id = await _checkout(buyer, shop)
     body = notification(order_id=order_id, amount="19.98")
     tampered = notification(order_id=order_id, amount="0.01")
-    attempts = [(body, None), (body, ""), (body, sign("not-the-secret", body)), (tampered, provider.sign(body))]
+    attempts: list[tuple[bytes, str | bytes | None]] = [
+        (body, None),
+        (body, ""),
+        (body, "é".encode("latin-1")),  # non-ASCII header value
+        (body, sign("not-the-secret", body)),
+        (tampered, provider.sign(body)),
+    ]
     for sent, signature in attempts:
         resp = await provider.send(sent, signature)
         assert resp.status_code == 401, resp.text
