@@ -84,3 +84,13 @@ Added criteria:
 8. Every `*Query.execute()` returns a concrete `TypedDict` (or `list[...]` / `... | None` of one) — AST rule.
 9. Explicit `Any` is forbidden by mypy (`disallow_any_explicit`, `disallow_any_decorated`,
    `disallow_any_unimported`); no `dict[str, object]` / `list[dict[...]]` as a query result.
+
+> так же если есть где-то оишкби из инфраструктуры которые рейзаться и мы их ловим в прикладном слое. стоит перевести на то чтобы ошибки описывались в типе. как вот в примере adproduct. там есть 2 типа ошибок: котоорые ловятся в exception handler + те которые мы обарбатываем и такие ловятся через обработку match case. в бизнес логике. . + там где нужно используй sum types. тоже посмотри как это реализовано в ad product. + заспавни агентов ( подумай как прваильно по логическим модулям или как ). чтобы мы проверили принцип invalid states should not be representable. заспавни сколько нужно агентов на сонет 5.5 и упсть прийдут мне с анализом что они нашли. и где есть проблемы.
+
+AI: 5 read-only reviewers (Sonnet), one per module (users/auth, sellers, catalog, orders,
+cross-cutting incl. the ad-product error pattern). Consolidated result:
+`docs/audit/2026-11-28-invalid-states.md`.
+
+> так же отпарвь агенту исправлять этио шибки: [the 3 order security findings] можешь другому опус 5.5 делегировать
+
+AI: delegated to one Opus agent in its own worktree, branch `fix/order-security`; its trail is `ai/03-order-security.md` on that branch.
