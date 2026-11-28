@@ -32,6 +32,12 @@ ONLINE_INDEXES: Final = (
         why="GET /products/?category_id filters by it; deleting a category checks products (FK ON DELETE RESTRICT)",
     ),
     OnlineIndex(
+        name="ix_orders_user_id",
+        table="orders",
+        columns=("user_id",),
+        why="GET /orders/me filters by it: without it every call reads every order (Task 5, adr/0020)",
+    ),
+    OnlineIndex(
         name="ix_categories_parent_category_id",
         table="categories",
         columns=("parent_category_id",),
