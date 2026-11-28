@@ -46,7 +46,9 @@ Bound the pool to 10 + 10 with a 5 s timeout, and add `ix_orders_user_id` as an 
   hash, `02569e0`; the identity check holding one connection while asking for a second, a pool deadlock,
   `74d8a32`). After both: 42 % errors at 3×, 204 req/s served, the CPU (99.8 %) is the limit
   (`after-deadlock-fix-x3`).
-- Rule that follows: a request never takes a second pooled connection while it holds one
-  (`tests/integration/test_pool_deadlock.py` serves signed-in requests from a pool of one).
+- Rule that follows: the identity check never holds a connection while it asks for a second, when it is the
+  request's first statement (every route asks who is signed in first). A command that reads before asking would
+  still nest (`by_id` falls back to the request's connection) — watch it. `tests/integration/test_pool_deadlock.py`
+  serves `/orders/me`, the seller statistics, checkout and logout from a pool of one connection.
 - Watch: `POOL_SIZE + MAX_OVERFLOW` per instance × instances must stay well under `max_connections`
   (`tests/infrastructure/test_connection_pool.py`); `marketplace create-indexes` must run after this deploy.

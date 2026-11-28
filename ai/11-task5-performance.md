@@ -31,6 +31,13 @@ existing endpoints; I have not answered questions about them yet.
 - Two hashing threads got the 1-CPU container throttled (14–28 s a minute); one thread measured better and became
   the default, the count a setting (`PASSWORD_HASHING_THREADS`).
 
+## Options the AI weighed (in the ADRs; my choice is still open)
+- Load and profiling (`adr/0018`): k6 vs Locust; py-spy vs yappi / cProfile inside the app.
+- The module (`adr/0019`): a workspace library vs `asyncio.to_thread` in place vs a lower bcrypt cost vs
+  extracting the whole auth.
+- The database (`adr/0020`): pool 10 + 10 vs raising `max_connections` vs PgBouncer; the index vs rewriting
+  `ListMyOrdersQuery`.
+
 ## Not done here (needs me)
 - My intent paragraph in the spec, answers on the scenario mix and the targets, accepting ADRs 0018–0020;
   `DEFENSE.md` (mine).
