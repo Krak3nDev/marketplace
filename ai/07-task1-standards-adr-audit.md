@@ -12,3 +12,7 @@
   summary is marked as AI-generated in the ADR, with the original source (Greg Young, CQRS Documents).
 - Other ADRs record decisions I made earlier in this trail (ai/02, ai/04, ai/05), with only the options
   that were actually considered there.
+
+> [review of the Task 1 artifacts PR] adr/0005-order-states-single-table-inheritance.md адр бесполезный adr/0007-line-length-120.md как и этот
+
+AI: removed both; the decisions stay recorded in ai/05 (order states) and ai/02 (line length).
