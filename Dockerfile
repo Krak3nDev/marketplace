@@ -2,8 +2,6 @@
 
 FROM python:3.12-slim AS builder
 
-RUN apt-get update && apt-get install -y --no-install-recommends libpq5 libpq-dev && rm -rf /var/lib/apt/lists/*
-
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     UV_LINK_MODE=copy \
@@ -20,18 +18,24 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-install-project --no-editable
 
-# Add source and install project (non-editable, byte-compiled)
+# Add source and install project (non-editable, byte-compiled; migrations and logging.json are package data)
 COPY . .
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable
 
 FROM python:3.12-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends libpq5 libpq-dev && rm -rf /var/lib/apt/lists/*
+# The deployed commit, shown by GET /version. Render passes its build environment as build args
+# (RENDER_GIT_COMMIT, also set at runtime); elsewhere: docker build --build-arg GIT_SHA=$(git rev-parse HEAD)
+ARG GIT_SHA=""
+ARG RENDER_GIT_COMMIT=""
 
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    GIT_SHA=${GIT_SHA:-${RENDER_GIT_COMMIT}} \
+    PORT=8000
 
 WORKDIR /app
 
@@ -39,8 +43,11 @@ WORKDIR /app
 RUN useradd --create-home app
 USER app
 
-# Bring in the prebuilt environment only
+# Bring in the prebuilt environment only (psycopg[binary] bundles libpq)
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 
-# Default entrypoint (console script from pyproject)
-CMD ["marketplace"]
+EXPOSE 8000
+
+# Structural migrations (alembic upgrade head), then the API on $PORT — the same start on staging and prod.
+# Data updates, online indexes and seed are separate commands: marketplace update-data | create-indexes | seed
+CMD ["marketplace", "start"]

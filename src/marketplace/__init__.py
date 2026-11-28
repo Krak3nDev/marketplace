@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from marketplace!")
+"""Marketplace API. Entry point: `marketplace <command>` (marketplace.main.cli)."""

@@ -1,0 +1,89 @@
+"""`marketplace <command>`: the container's start and the separate database steps of a deploy.
+
+    marketplace start           # the image's CMD: structural migrations, then the API (same on staging and prod)
+    marketplace serve           # the API only (uvicorn, logging from main/logging.json), on $PORT (default 8000)
+    marketplace migrate         # structural migrations only: alembic upgrade head
+    marketplace update-data     # data backfills in small batches (non-blocking), after the deploy
+    marketplace create-indexes  # CREATE INDEX CONCURRENTLY, after the deploy; may take long
+    marketplace seed            # reference data for a fresh database, once by hand
+
+The database comes from DATABASE_URL or the POSTGRES_* variables (DbConfig.from_env).
+"""
+
+import argparse
+import asyncio
+import logging
+import os
+from collections.abc import Awaitable, Callable, Sequence
+
+import uvicorn
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from marketplace.infrastructure.config import DbConfig
+from marketplace.infrastructure.persistence.operations.data_updates import run_data_updates
+from marketplace.infrastructure.persistence.operations.indexes import create_indexes
+from marketplace.infrastructure.persistence.operations.schema import upgrade_schema
+from marketplace.infrastructure.persistence.operations.seed import seed
+from marketplace.infrastructure.persistence.setup import create_engine
+from marketplace.main.log import parse_logging_config, setup_logging
+
+__all__ = ["main"]
+
+logger = logging.getLogger(__name__)
+
+COMMANDS = ("start", "serve", "migrate", "update-data", "create-indexes", "seed")
+
+
+def serve() -> None:
+    uvicorn.run(
+        "marketplace.main.web_entrypoint:main",
+        factory=True,
+        host=os.environ.get("HOST", "0.0.0.0"),
+        port=int(os.environ.get("PORT", "8000")),
+        log_config=parse_logging_config(),
+        proxy_headers=True,  # behind the platform's load balancer
+        forwarded_allow_ips="*",
+        timeout_graceful_shutdown=25,  # Render waits 30 s after SIGTERM before SIGKILL
+    )
+
+
+def migrate() -> None:
+    logger.info("structural migrations: alembic upgrade head")
+    upgrade_schema()
+    logger.info("structural migrations: done")
+
+
+def _on_database[T](step: Callable[[AsyncEngine], Awaitable[T]]) -> T:
+    async def run() -> T:
+        engine = create_engine(DbConfig.from_env())
+        try:
+            return await step(engine)
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        prog="marketplace", description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
+    parser.add_argument("command", choices=COMMANDS)
+    command: str = parser.parse_args(argv).command
+    setup_logging()
+    match command:
+        case "start":
+            migrate()
+            serve()
+        case "serve":
+            serve()
+        case "migrate":
+            migrate()
+        case "update-data":
+            logger.info("data updates: rows changed %s", _on_database(run_data_updates))
+        case "create-indexes":
+            logger.info("online indexes: built %s", _on_database(create_indexes) or "none (all exist)")
+        case "seed":
+            logger.info("seed: %d categories added", _on_database(seed))
+        case _:
+            parser.error(f"unknown command {command}")
