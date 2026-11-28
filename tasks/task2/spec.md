@@ -12,11 +12,10 @@ HTTP API на двох сховищах, які обирає `MARKETPLACE_STORAG
 - `memory`: прототип на статичних даних без БД (`make run-memory`). Його додано **після** БД ([ADR 0010](../../adr/0010-in-memory-prototype.md));
 - `postgres`: PostgreSQL ([ADR 0016](../../adr/0016-database-postgresql.md)).
 
-Кожен рядок логу запиту містить `[bp=<id>]`, і той самий id повертається в `X-Business-Process-Id`
-([ADR 0008](../../adr/0008-business-process-id-logging.md), [ADR 0009](../../adr/0009-dependency-management.md)).
-Схема — [`docs/data-model.md`](../../docs/data-model.md). Запити кожного сценарію видно в реальному лозі
-[`docs/evidence/task2-log-sample.txt`](../../docs/evidence/task2-log-sample.txt). Межі шарів —
-[ADR 0017](../../adr/0017-sql-in-query-modules.md). Збої, N+1 і зрізані кути — [аудит](audit.md).
+Логер і id — [ADR 0008](../../adr/0008-business-process-id-logging.md), залежності —
+[ADR 0009](../../adr/0009-dependency-management.md), межі шарів — [ADR 0017](../../adr/0017-sql-in-query-modules.md),
+схема — [`docs/data-model.md`](../../docs/data-model.md), запити кожного сценарію — реальний лог
+[`docs/evidence/task2-log-sample.txt`](../../docs/evidence/task2-log-sample.txt), збої й N+1 — [аудит](audit.md).
 
 ## Критерії прийняття → тести
 1. Усі основні сценарії працюють через HTTP без БД → `tests/integration/test_memory_storage.py`.

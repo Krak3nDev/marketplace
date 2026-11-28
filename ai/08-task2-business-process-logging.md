@@ -57,7 +57,8 @@ The artifacts are `tasks/task2/spec.md`, `tasks/task2/audit.md` and ADRs 0009 an
 third review, below), plus an update to 0008 so that every claim in it is true. DEFENSE.md is mine to write.
 
 ## Third review (an independent AI critic of Task 2; fixed by an Opus session, branch `task2/business-process-logging`)
-No new prompt of mine: the findings came from the critic, and the AI fixed each one with a test or evidence.
+The critic review the third prompt above asks for. The findings are the critic's; the AI fixed each one with a
+test or evidence.
 
 | Critic finding | Fix | Commit | Proof |
 |---|---|---|---|

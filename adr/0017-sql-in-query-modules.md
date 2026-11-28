@@ -12,8 +12,9 @@ that sentence word for word. Each `*Query` class in `application/<module>/` (for
 SQL in `application`. This ADR records why the boundary still holds and what really deviates from it.
 
 ## Decision Drivers
-- **Each `*Query` is a DAO for one read model.** Its only dependencies are an `AsyncSession` (plus `IdProvider` for
-  "my" reads). It runs one `SELECT` and returns a `TypedDict`. It holds no business rule and writes nothing. In
+- **Each `*Query` is a DAO for one read model.** Its dependencies are an `AsyncSession`, plus `IdProvider` for
+  "my" reads or another query (`CurrentShopQuery` for the seller's statistics). It runs its `SELECT` and returns a
+  `TypedDict`. It holds no business rule and writes nothing. In
   CQRS terms it is the read-side data-access object, as repositories are for the write side.
 - **Modularity** (ADR 0004): a feature's reads sit in the same folder as its commands.
 - **The boundary is checked mechanically**, on every commit (lefthook) and in CI (`tests/architecture/ast_rules.py`):

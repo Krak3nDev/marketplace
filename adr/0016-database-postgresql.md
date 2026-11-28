@@ -7,9 +7,9 @@
 Task 2 asks for an ADR on the choice of database and ORM. ADR 0001 covers the language, FastAPI and the ORM
 (SQLAlchemy 2, imperative mapping). It does not cover the database itself.
 
-PostgreSQL was not chosen during this course. It came with the imported code: commit `efa825f` in the original
-repository (2025-12-13) added `postgres:16.4-alpine` to `docker-compose.yaml` and `psycopg` and `sqlalchemy` to
-`pyproject.toml` (the import itself is in `ai/00`). So the Task 2 question is whether to keep it, now that the code
+PostgreSQL was not chosen during this course. It came with the imported code: `psycopg` and `sqlalchemy` are in
+`pyproject.toml` from the original repository's first commit (`5c9452d`, 2025-12-13), and `efa825f` (the same day)
+added `postgres:16.4-alpine` to `docker-compose.yaml` (the import itself is in `ai/00`). So the Task 2 question is whether to keep it, now that the code
 depends on what it offers.
 
 ## Decision Drivers
@@ -31,7 +31,7 @@ What the code relies on today. Each point can be checked in the repository:
 ## Considered Options
 - **Keep PostgreSQL 16 with SQLAlchemy 2 (async), psycopg 3 and Alembic.** Pros: everything above already works
   and is tested. Development (compose, on `127.0.0.1:55432`) and tests use the same database. Cons: integration
-  tests and `make logs-demo` need Docker, and the full suite takes about 100 s. The read side uses
+  tests and `make logs-demo` need Docker, and the full suite takes about a minute or two (52–104 s measured). The read side uses
   PostgreSQL-specific SQL (`json_agg`, `aggregate_order_by`, `FOR UPDATE OF`), so leaving PostgreSQL means
   rewriting `json_shape.py`.
 - **SQLite, for tests or for the prototype.** Pros: no server, no Docker, fast; a file or `:memory:`. Cons: it has
