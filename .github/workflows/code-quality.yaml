@@ -44,6 +44,9 @@ jobs:
       - name: Ruff lint
         run: uv run ruff check . --output-format=github
 
+      - name: Architecture rules (AST)
+        run: uv run pytest -q tests/architecture
+
   typecheck:
     name: Mypy
     needs: lint
