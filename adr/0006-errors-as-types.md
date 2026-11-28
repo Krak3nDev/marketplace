@@ -1,0 +1,24 @@
+# 0006 — Expected outcomes as types, exceptions only for the global handler
+
+- **Status:** accepted
+- **Date:** 2026-11-28
+
+## Context
+Every expected outcome was a raised `DomainError` told apart by message; some infrastructure errors fell through to 500.
+
+## Decision Drivers
+The pattern I use in `ad-product`: two kinds of errors — exceptions caught by the exception handler, and expected
+outcomes handled with `match` in the business logic; sum types where needed.
+
+## Considered Options
+- **Exceptions for everything** (the imported code) — cons: invisible in signatures, one 409 for different cases.
+- **Result-type library** — not considered in depth; frozen dataclass unions + `match` + `assert_never` need no library.
+- **Unions of frozen dataclasses + `AppException(code)` for the global handler** — chosen.
+
+## Decision
+Commands return `Outcome1 | Outcome2 | …`; presentation matches them (mypy's `assert_never` catches a new outcome
+without a branch). `AppException` subclasses map by MRO to 401/403/404/409/422/502, anything else is a logged 500;
+every error is `application/problem+json` with an `ErrorCode`.
+
+## Consequences
+Checkout still raises the legacy `DomainError` for expected failures; converting it removes the legacy classes.
