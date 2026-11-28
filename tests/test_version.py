@@ -1,4 +1,5 @@
-"""GET /version names the deployed commit: the platform's variable first, then the SHA baked into the image."""
+"""GET /version names the deployed commit (the platform's variable first, then the SHA baked into the image);
+GET /health (liveness) answers without a database."""
 
 from importlib.metadata import version
 
@@ -11,13 +12,10 @@ from httpx import ASGITransport
 from marketplace.main.web_entrypoint import create_app
 
 
-async def _version() -> dict[str, str]:
-    app = create_app(container=make_async_container(FastapiProvider()))
+async def _get(path: str) -> httpx.Response:
+    app = create_app(container=make_async_container(FastapiProvider()))  # no database providers at all
     async with httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver/api") as client:
-        response = await client.get("/version")
-    assert response.status_code == 200
-    body: dict[str, str] = response.json()
-    return body
+        return await client.get(path)
 
 
 @pytest.mark.parametrize(
@@ -34,4 +32,11 @@ async def test_version_names_the_deployed_commit(
 ) -> None:
     monkeypatch.setenv("RENDER_GIT_COMMIT", render)
     monkeypatch.setenv("GIT_SHA", baked)
-    assert await _version() == {"commit": commit, "version": version("marketplace")}
+    response = await _get("/version")
+    assert (response.status_code, response.json()) == (200, {"commit": commit, "version": version("marketplace")})
+
+
+@pytest.mark.asyncio
+async def test_liveness_answers_without_a_database() -> None:
+    response = await _get("/health")
+    assert (response.status_code, response.json()) == (200, {"message": "success"})
