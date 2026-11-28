@@ -30,7 +30,8 @@ HTTP API на двох сховищах, які обирає `MARKETPLACE_STORAG
    `INFRA_DATABASE_UNAVAILABLE` з id і одним рядком логу без значень → `tests/test_database_unreachable.py`,
    `tests/integration/test_database_outage.py`.
 6. Немає N+1: при 1 і 10 рядках кількість запитів однакова → `tests/integration/test_sql_statement_counts.py`.
-7. `make run` і `make run-memory` стартують і відповідають → `tests/test_run_targets.py`.
+7. `make run` і `make run-memory` стартують і відповідають → `tests/test_run_targets.py` (запускає `make run-memory`
+   і перевіряє `logging.json` після `import marketplace` — причину збою `make run`); `make run` перевірено вручну.
 8. Роути, домен і `common` не імпортують SQLAlchemy чи psycopg. SQL є лише в `infrastructure/` і в `*Query` →
    AST-правила 1–4, 9, 10 (`make arch`).
 
