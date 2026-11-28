@@ -14,7 +14,7 @@ existing endpoints; I have not answered questions about them yet.
   (`tasks/task5/audit.md`), before the baseline: the image is built only from a clean tree, so `/version` names the
   code that ran; every result records that SHA.
 - Ran the baseline on the Task 4 image (3 runs), the same mix without login/register (3 runs), one profiled run
-  and EXPLAIN of the hot statements, then picked the module by the numbers (≈60 % of the event loop's busy time in
+  and EXPLAIN of the hot statements, then picked the module by the numbers (70.8 % of the event loop's busy samples in
   bcrypt), extracted it, and measured again on the refactored code.
 - Found on the way: the first trial with two py-spy recorders was much slower than the runs without — one recorder
   is used, and the profiled run is not one of the baseline repeats; PostgreSQL refused connections in the baseline

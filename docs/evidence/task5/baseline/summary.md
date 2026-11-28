@@ -3,13 +3,13 @@
 - commit (`/version`): a4dce2e321e57aa2d950c806feb2e9ad0fc61e83
 - host: Apple M5 Pro, 18 logical CPUs, Darwin 25.5.0; Docker VM: 18 CPUs, 25230258176 bytes, server 29.8.2
 - limits: api 1 CPU / 512m, db 2 CPU / 1g, k6 2 CPU; other containers running: 0, 0, 0
-- scenarios: all, rate scale 1.0, 10 s warm-up + 60 s measured per run
+- API settings: -; scenarios: all, rate scale 1.0, 10 s warm-up + 60 s measured per run
 
 Median of the runs, [min–max] across runs.
 
 | scenario | req/s | p50 ms | p95 ms | p99 ms | max ms | errors | dropped |
 |---|---|---|---|---|---|---|---|
-| **all (load:yes)** | 98.6 [98.5–99.8] | 101.6 [38.7–102.3] | 935.5 [358.5–1052.6] | 1637.9 [448.6–1715.7] | 3522.9 [719.9–3586.1] | 0.63 % | 0 |
+| **all (load:yes)** | 98.6 [98.5–99.8] | 101.6 [38.7–102.3] | 935.5 [358.5–1052.6] | 1637.9 [448.6–1715.7] | 3522.9 [719.9–3586.1] | 0.63 % | 76 |
 | browse_catalog | 35.0 [34.9–35.0] | 98.1 [36.9–98.7] | 777.8 [315.6–894.7] | 1287.0 [379.6–1370.8] | 1605.9 [414.4–1729.1] | 0.62 % | 9 |
 | categories | 5.0 [5.0–5.0] | 95.5 [40.4–96.4] | 841.1 [297.9–861.7] | 1134.0 [386.3–1231.8] | 1550.6 [397.9–1802.1] | 0.67 % | 4 |
 | checkout_pay | 12.5 [12.5–13.2] | 31.3 [17.8–34.2] | 1153.2 [293.5–1273.8] | 2306.5 [507.6–2661.8] | 3522.9 [719.9–3586.1] | 0.27 % | 23 |

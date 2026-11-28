@@ -460,6 +460,7 @@ def stats_of(metrics: dict[str, dict[str, dict[str, float]]], tag: str) -> dict[
 
 
 def one_run(*, label: str, run: int, scenarios: str, rate_scale: float, profile: bool) -> RunResult:
+    started_at = datetime.now(UTC).isoformat(timespec="seconds")
     out = EVIDENCE / label / f"run-{run}"
     out.mkdir(parents=True, exist_ok=True)
     restore()
@@ -574,7 +575,7 @@ def one_run(*, label: str, run: int, scenarios: str, rate_scale: float, profile:
         run=run,
         commit=commit,
         image_dirty=image_dirty(),
-        started_at=datetime.now(UTC).isoformat(timespec="seconds"),
+        started_at=started_at,  # results before this fix recorded the end of the run here
         rate_scale=rate_scale,
         scenarios=scenarios or "all",
         api_env=" ".join(api_env()) or "-",
@@ -650,9 +651,13 @@ def report(label: str) -> None:
             return f"{middle:.{digits}f}"
         return f"{middle:.{digits}f} [{min(numbers):.{digits}f}–{max(numbers):.{digits}f}]"
 
-    for name, values in rows:
+    for index, (name, values) in enumerate(rows):
         errors = f"{100 * statistics.median(v['error_rate'] for v in values):.2f} %"
-        dropped = f"{sum(v['dropped_iterations'] for v in values):.0f}"
+        if index == 0:  # k6 tags dropped iterations per scenario only: the overall row is their sum
+            total = sum(s["dropped_iterations"] for r in results for s in r["per_scenario"].values())
+        else:
+            total = sum(v["dropped_iterations"] for v in values)
+        dropped = f"{total:.0f}"
         lines.append(
             f"| {name} | {cell(values, 'rps')} | {cell(values, 'p50_ms')} | {cell(values, 'p95_ms')} | "
             f"{cell(values, 'p99_ms')} | {cell(values, 'max_ms')} | {errors} | {dropped} |"
@@ -895,6 +900,7 @@ def main() -> None:
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--scenarios", default="", help="comma-separated subset of perf/load.js MIX")
     parser.add_argument("--rate-scale", type=float, default=1.0)
+    parser.add_argument("--strict", action="store_true", help="load: exit 99 when k6 reports a missed target")
     arguments = parser.parse_args()
     label: str = arguments.label or f"sha-{head_sha()[:7]}"
     match arguments.command:
@@ -905,11 +911,19 @@ def main() -> None:
         case "down":
             down()
         case "load":
-            for run in range(1, arguments.runs + 1):
-                one_run(
+            missed = [
+                run
+                for run in range(1, arguments.runs + 1)
+                if one_run(
                     label=label, run=run, scenarios=arguments.scenarios, rate_scale=arguments.rate_scale, profile=False
-                )
+                ).k6_exit
+                == 99
+            ]
             report(label)
+            if missed:
+                print(f"targets missed (k6 exit 99) in run(s) {missed}: see summary.md")
+                if arguments.strict:
+                    raise SystemExit(99)
         case "profile":
             one_run(label=label, run=1, scenarios=arguments.scenarios, rate_scale=arguments.rate_scale, profile=True)
             report(label)

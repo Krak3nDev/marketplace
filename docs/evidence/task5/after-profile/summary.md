@@ -9,7 +9,7 @@ Median of the runs, [min–max] across runs.
 
 | scenario | req/s | p50 ms | p95 ms | p99 ms | max ms | errors | dropped |
 |---|---|---|---|---|---|---|---|
-| **all (load:yes)** | 99.8 | 14.8 | 258.7 | 547.4 | 1225.2 | 0.00 % | 0 |
+| **all (load:yes)** | 99.8 | 14.8 | 258.7 | 547.4 | 1225.2 | 0.00 % | 4 |
 | browse_catalog | 35.0 | 8.9 | 135.4 | 248.2 | 718.4 | 0.00 % | 0 |
 | categories | 5.0 | 18.2 | 135.4 | 263.6 | 418.6 | 0.00 % | 0 |
 | checkout_pay | 13.2 | 16.8 | 316.9 | 696.4 | 904.5 | 0.00 % | 2 |

@@ -122,7 +122,7 @@ load-data:
 	$(LOAD) data
 
 load:
-	$(LOAD) load --runs $(RUNS) $(LOAD_ARGS)
+	$(LOAD) load --runs $(RUNS) $(LOAD_ARGS) $(if $(STRICT),--strict)
 
 profile:
 	$(LOAD) profile $(LOAD_ARGS)
