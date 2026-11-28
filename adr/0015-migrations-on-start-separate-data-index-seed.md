@@ -19,7 +19,8 @@ Render's start command has 15 minutes, and `/api/ready` decides when traffic swi
 
 ## Considered Options
 Where structural migrations run:
-- **From the CI runner** — forbidden: the runner must not reach the staging/prod database.
+- **From the CI runner** (a job with the database URL) — pros: the migration log sits next to the tests. Cons:
+  forbidden by the assignment — the runner must not reach the staging/prod database; it would hold its password.
 - **Render `preDeployCommand`** — pros: runs once per deploy, before the new instance. Cons: paid plans only.
 - **`marketplace start` in the image** (`alembic upgrade head`, then uvicorn) — pros: the same image does it on every
   platform; a failed migration fails the start, so the old version keeps the traffic. Cons: every start pays the
@@ -34,15 +35,21 @@ Indexes:
   then queries work, only slower.
 
 Data updates:
-- **Inside the structural migration** (as before) — cons: holds locks for the whole update, on start.
-- **`marketplace update-data`**: batches of 1000 rows, one short transaction each, idempotent — chosen; the list is
-  empty now (nothing needs a backfill).
+- **Inside the structural migration** (as before) — pros: one step, the data is ready together with the schema.
+  Cons: one transaction holds the row locks for the whole update, and the start waits for it.
+- **`marketplace update-data`**: batches of 1000 rows, one short transaction each, idempotent — pros: a writer waits
+  at most one batch; it can run while the new version serves. Cons: the schema must accept both old and new data
+  until it has run (expand → backfill → contract); one more manual step. The list is empty now (nothing needs a
+  backfill).
 
 Readiness while migrating:
-- **Ready only at exactly this version's head** — cons: the old instance turns 503 as soon as the new one migrates;
-  Render would stop routing to it before the new one is ready.
+- **Ready only at exactly this version's head** — pros: strict, a version never serves a schema it was not built
+  for. Cons: the old instance turns 503 as soon as the new one migrates; Render would stop routing to it before the
+  new one is ready — downtime during every deploy with a migration.
 - **Ready at head or when the database is ahead** (an unknown, newer revision); 503 when behind or unreachable —
-  chosen.
+  pros: the old instance keeps serving through the switch, and a rollback or a restarted old instance starts
+  (`marketplace migrate` skips the upgrade when the database is ahead). Cons: correct only if every migration is
+  compatible with the previous version of the code — a rule kept by review, not checked by a tool.
 
 ## Decision
 `CMD ["marketplace", "start"]`: structural migrations, then the API. `update-data`, `create-indexes` and `seed` are
@@ -52,5 +59,7 @@ separate commands of the same image. `/api/ready` is the health check.
 - Every structural migration must work with the previous version of the code: add columns nullable/with a default,
   backfill with `update-data`, add NOT NULL / drop old columns in a later release (expand → backfill → contract).
 - A migration that cannot get its lock within 5 s fails the deploy; it is retried, not forced.
+- A rollback (Render: redeploy an older commit) does not downgrade the schema: the older image sees the database
+  ahead, skips the upgrade with a warning and serves. A downgrade, if ever needed, is a new forward migration.
 - After a deploy that adds an online index or a data update, someone runs the command (`docs/deploy.md`).
 - `ix_sessions_user_id` and `ix_order_items_seller_id` were created inside old migrations; they stay there.
