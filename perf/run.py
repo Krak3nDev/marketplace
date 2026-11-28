@@ -207,6 +207,11 @@ def down() -> None:
     sh("docker", "network", "rm", NETWORK, check=False)
 
 
+def api_env() -> list[str]:
+    """Extra settings for the API container, e.g. API_ENV="PASSWORD_HASHING_THREADS=1" (recorded in every result)."""
+    return os.environ.get("API_ENV", "").split()
+
+
 def start_api() -> None:
     sh(
         "docker",
@@ -226,6 +231,7 @@ def start_api() -> None:
         f"PAYMENT_WEBHOOK_SECRET={SECRET}",
         "-p",
         f"127.0.0.1:{API_HOST_PORT}:8000",
+        *(f"-e={setting}" for setting in api_env()),
         IMAGE,
     )
     deadline = time.monotonic() + 60
@@ -407,6 +413,7 @@ class RunResult:
     started_at: str
     rate_scale: float
     scenarios: str
+    api_env: str
     k6_exit: int
     host: dict[str, str]
     overall: dict[str, float]
@@ -559,6 +566,7 @@ def one_run(*, label: str, run: int, scenarios: str, rate_scale: float, profile:
         started_at=datetime.now(UTC).isoformat(timespec="seconds"),
         rate_scale=rate_scale,
         scenarios=scenarios or "all",
+        api_env=" ".join(api_env()) or "-",
         k6_exit=k6.returncode,
         host=host_info(),
         overall=overall,
@@ -611,7 +619,8 @@ def report(label: str) -> None:
         f"- host: {results[0]['host']['machine']}; Docker VM: {results[0]['host']['docker_vm']}",
         f"- limits: {results[0]['host']['limits']}; other containers running: "
         + ", ".join(result["host"]["other_containers"] for result in results),
-        f"- scenarios: {results[0]['scenarios']}, rate scale {results[0]['rate_scale']}, "
+        f"- API settings: {results[0].get('api_env', '-')}; scenarios: {results[0]['scenarios']}, "
+        f"rate scale {results[0]['rate_scale']}, "
         f"{WARMUP_SECONDS} s warm-up + {DURATION_SECONDS} s measured per run",
         "",
         "Median of the runs, [min–max] across runs.",

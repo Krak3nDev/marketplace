@@ -5,6 +5,7 @@ from typing import Final
 from marketplace.infrastructure.config import DbConfig, PaymentConfig
 
 __all__ = [
+    "HASHING_THREADS_ENV",
     "STORAGE_ENV",
     "Config",
     "DbConfig",
@@ -17,6 +18,7 @@ __all__ = [
 ]
 
 STORAGE_ENV: Final = "MARKETPLACE_STORAGE"
+HASHING_THREADS_ENV: Final = "PASSWORD_HASHING_THREADS"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -38,13 +40,23 @@ type Storage = PostgresStorage | MemoryStorage
 class HashingConfig:
     """Password hashing (packages/password-hashing): bcrypt's cost and the threads that compute it.
 
-    Two threads and two hashes at once: a hash holds a CPU for ~0.2 s, the API runs on one or two CPUs
-    (tasks/task5); more at once would only make each one slower. The rest wait without blocking the event loop.
+    A hash holds a CPU for ~0.2 s, so more hashes at once than the instance has CPUs only makes each one slower;
+    the rest wait without blocking the event loop. PASSWORD_HASHING_THREADS sets threads and hashes at once
+    (the instance's CPU count; tasks/task5/audit.md measured 1 and 2 on a 1-CPU container).
     """
 
     bcrypt_rounds: int = 12
     threads: int = 2
     max_concurrent: int = 2
+
+    @classmethod
+    def from_env(cls) -> "HashingConfig":
+        raw = os.environ.get(HASHING_THREADS_ENV, "").strip()
+        if not raw:
+            return cls()
+        if not raw.isdigit() or int(raw) < 1:
+            raise RuntimeError(f"{HASHING_THREADS_ENV} must be a whole number of threads, at least 1, not {raw!r}")
+        return cls(threads=int(raw), max_concurrent=int(raw))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,4 +76,4 @@ def load_config() -> Config:
         storage = MemoryStorage()
     else:
         raise RuntimeError(f"{STORAGE_ENV} must be 'postgres' or 'memory', not {mode!r}")
-    return Config(storage=storage, payment=PaymentConfig.from_env())
+    return Config(storage=storage, payment=PaymentConfig.from_env(), hashing=HashingConfig.from_env())

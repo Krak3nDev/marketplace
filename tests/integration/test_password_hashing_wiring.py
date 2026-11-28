@@ -17,7 +17,7 @@ from password_hashing import AsyncPasswordHasher
 from marketplace.domain.entities.user.hasher import PasswordHasher
 from marketplace.domain.entities.user.value_objects import Password
 from marketplace.infrastructure.hasher import Hasher
-from marketplace.main.config import Config, HashingConfig, MemoryStorage, PaymentConfig
+from marketplace.main.config import HASHING_THREADS_ENV, Config, HashingConfig, MemoryStorage, PaymentConfig
 from marketplace.main.di.setup import setup_ioc_container
 from marketplace.main.web_entrypoint import create_app
 
@@ -119,3 +119,16 @@ async def test_other_requests_are_served_while_a_login_is_hashing() -> None:
     assert catalog.status_code == 200
     assert not login_done_first  # the catalog answered while the hash was still running
     assert catalog_seconds < 0.5
+
+
+@pytest.mark.parametrize(("value", "threads"), [("", 2), ("1", 1), (" 4 ", 4)])
+def test_hashing_threads_come_from_the_environment(monkeypatch: pytest.MonkeyPatch, value: str, threads: int) -> None:
+    monkeypatch.setenv(HASHING_THREADS_ENV, value)
+    assert HashingConfig.from_env() == HashingConfig(threads=threads, max_concurrent=threads)
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "two"])
+def test_hashing_threads_must_be_a_positive_number(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv(HASHING_THREADS_ENV, value)
+    with pytest.raises(RuntimeError, match=HASHING_THREADS_ENV):
+        HashingConfig.from_env()

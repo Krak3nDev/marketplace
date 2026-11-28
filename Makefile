@@ -108,7 +108,8 @@ logs-demo:
 	$(UV) python scripts/logs_demo.py
 
 # Task 5: load and profiling on the running image (perf/run.py, adr/0018). LABEL names the results folder
-# (default sha-<HEAD>); SCENARIOS runs a subset of perf/load.js; RATE_SCALE multiplies every scenario's rate.
+# (default sha-<HEAD>); SCENARIOS runs a subset of perf/load.js; RATE_SCALE multiplies every scenario's rate;
+# API_ENV="NAME=value ..." adds settings to the API container (e.g. API_ENV=PASSWORD_HASHING_THREADS=1).
 LOAD := $(UV) python perf/run.py
 RUNS ?= 3
 RATE_SCALE ?= 1
