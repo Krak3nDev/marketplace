@@ -7,7 +7,7 @@ help:
 	@echo "  ruff       - run ruff lint"
 	@echo "  ruff-fix   - run ruff lint with autofix"
 	@echo "  format     - format code with ruff"
-	@echo "  mypy       - type-check src/ with mypy"
+	@echo "  mypy       - type-check src/ and tests/ with strict mypy"
 	@echo "  test       - run pytest"
 	@echo "  check      - format check + lint + mypy + pytest"
 
@@ -21,7 +21,7 @@ format:
 	$(UV) ruff format .
 
 mypy:
-	$(UV) mypy src
+	$(UV) mypy src tests
 
 test:
 	$(UV) pytest

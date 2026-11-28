@@ -13,7 +13,7 @@ def parse_logging_config(path: str | Path | None = None) -> dict[str, Any]:
         config_path = Path(path).resolve()
 
     with config_path.open("r", encoding="utf-8") as f:
-        config = json.load(f)
+        config: dict[str, Any] = json.load(f)
     return config
 
 

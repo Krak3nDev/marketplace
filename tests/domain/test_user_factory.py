@@ -15,18 +15,18 @@ from marketplace.domain.exceptions import DomainError
 
 
 class FakeHasher(PasswordHasher):
-    def hash(self, password: str) -> str:  # type: ignore[override]
+    def hash(self, password: str) -> str:
         return f"hashed:{password}"
 
-    def verify(self, password: str, hashed_password: str) -> bool:  # type: ignore[override]
+    def verify(self, password: str, hashed_password: str) -> bool:
         return hashed_password == f"hashed:{password}"
 
 
 class FakeTransactionManager(TransactionManager):
-    async def commit(self) -> None:  # type: ignore[override]
+    async def commit(self) -> None:
         return None
 
-    async def flush(self) -> None:  # type: ignore[override]
+    async def flush(self) -> None:
         return None
 
 
@@ -36,13 +36,13 @@ class FakeUserRepository(UserRepository):
         self._by_id: dict[int, User] = {}
         self._seq = 1
 
-    async def by_identity(self, user_id: Identity) -> User | None:  # type: ignore[override]
+    async def by_identity(self, user_id: Identity) -> User | None:
         return self._by_id.get(user_id.value or -1)
 
-    async def is_email_unique(self, email: str) -> bool:  # type: ignore[override]
+    async def is_email_unique(self, email: str) -> bool:
         return email not in self._by_email
 
-    def add(self, user: User) -> None:  # type: ignore[override]
+    def add(self, user: User) -> None:
         if user.identity._value is None:
             new_id = self._seq
             self._seq += 1
