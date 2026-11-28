@@ -126,8 +126,14 @@ do_not_mutate = ["src/marketplace/application/common/json_shape.py"]
 also_copy = ["src/", "tests/", "alembic.ini"]
 # one shared database for every mutant (make mutation starts it): skip the tests that need a database of their own
 # architecture rules read the source and would flag mutmut's own trampolines: not part of mutation runs
+# tests/ci reads scripts/ and render.yaml (not copied); the deploy steps start a PostgreSQL of their own
 pytest_add_cli_args = ["-k", "not data_changes and not alembic and not migration", "-p", "no:cacheprovider"]
-pytest_add_cli_args_test_selection = ["tests/", "--ignore=tests/architecture"]
+pytest_add_cli_args_test_selection = [
+    "tests/",
+    "--ignore=tests/architecture",
+    "--ignore=tests/ci",
+    "--ignore=tests/integration/test_deploy_steps.py",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
