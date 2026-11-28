@@ -295,6 +295,7 @@ class Sample:
     db_cpu_usec: int
     db_memory_bytes: int
     db_connections: int
+    db_idle_in_transaction: int
 
 
 def _cgroup(container: str, extra: str = "") -> dict[str, int]:
@@ -328,7 +329,13 @@ class Sampler(threading.Thread):
         while not self._stop_event.is_set():
             api = _cgroup(API, "; grep -E 'VmRSS|Threads' /proc/1/status")
             db = _cgroup(DB)
-            connections = _scalar("SELECT count(*) FROM pg_stat_activity WHERE datname = 'marketplace'", check=False)
+            # all connections of the app's database, and those holding a transaction open while doing nothing (a
+            # request that took a connection and now waits for something else, e.g. a password hash)
+            connections, _, idle = _scalar(
+                "SELECT count(*) || ' ' || count(*) FILTER (WHERE state = 'idle in transaction')"
+                " FROM pg_stat_activity WHERE datname = 'marketplace'",
+                check=False,
+            ).partition(" ")
             if api and db:
                 self.samples.append(
                     Sample(
@@ -340,6 +347,7 @@ class Sampler(threading.Thread):
                         db_cpu_usec=db.get("usage_usec", 0),
                         db_memory_bytes=db.get("memory_current", 0),
                         db_connections=int(connections) if connections.isdigit() else -1,
+                        db_idle_in_transaction=int(idle) if idle.isdigit() else -1,
                     )
                 )
             self._stop_event.wait(1.0)
@@ -363,6 +371,7 @@ def write_samples(samples: list[Sample], path: Path) -> None:
                 "db_cpu_pct",
                 "db_memory_mb",
                 "db_connections",
+                "db_idle_in_transaction",
             ]
         )
         for before, after in zip(samples, samples[1:]):
@@ -377,6 +386,7 @@ def write_samples(samples: list[Sample], path: Path) -> None:
                     round(100 * (after.db_cpu_usec - before.db_cpu_usec) / wall, 1),
                     round(after.db_memory_bytes / 1024 / 1024, 1),
                     after.db_connections,
+                    after.db_idle_in_transaction,
                 ]
             )
 
@@ -398,6 +408,7 @@ def resources(samples: list[Sample], *, measured_from: float) -> dict[str, float
         "db_cpu_pct_of_1_core": round(100 * (last.db_cpu_usec - first.db_cpu_usec) / wall_usec, 1),
         "db_cpu_s": round((last.db_cpu_usec - first.db_cpu_usec) / 1_000_000, 2),
         "db_connections_max": max(sample.db_connections for sample in samples),
+        "db_idle_in_transaction_max": max(sample.db_idle_in_transaction for sample in samples),
     }
 
 
