@@ -28,3 +28,13 @@ AI: an independent critic (Claude Fable) read the assignment, the DoD (з AI) an
 - CI had no build step although `standards/quality-gates.md` said every gate runs in CI; `make check` rewrote files;
 - `spec.md` cut to one page: the intent is my own words only, details moved to `docs/`;
 - ADR 0004 got Decision Drivers; `adr/README.md` says why 0005 and 0007 are missing.
+
+## My inputs quoted in `spec.md` (verbatim, typos included)
+Asked by the AI when `spec.md` was first written (who uses it, key scenarios, out of scope, what matters most):
+> поридумай замысль на основе того что проекта мы делали. ну это просто маркетплейс получается.
+
+- Who uses the marketplace? > Много продавцов (как в коде)
+- Key scenarios? > Продавец: магазин и товары, Покупатель: заказ и оплата, + то что в коде уже есть. и то что я тут мб не отметил ибо не помню что уже код делает ибо делали давно
+- Out of scope? > подумай сам
+- What matters most? > Invalid states unrepresentable, Ошибки как типы + CQRS, Строгие проверки в конвейере, "cqrs + чистая архитектура, type safety -через mypy. linters: ruff"
+
