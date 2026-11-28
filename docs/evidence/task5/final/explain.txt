@@ -1,0 +1,199 @@
+== rows per table (exact) and the planner's estimate
+      table      | estimate |  rows  |  size   
+-----------------+----------+--------+---------
+ order_items     |        0 | 119905 | 11 MB
+ orders          |        0 |  60000 | 10 MB
+ products        |        0 |  10000 | 2872 kB
+ users           |        0 |   5200 | 1304 kB
+ seller_profiles |        0 |    200 | 88 kB
+ categories      |        0 |     40 | 40 kB
+ alembic_version |        0 |      1 | 24 kB
+ sessions        |        0 |      0 | 16 kB
+(8 rows)
+
+== indexes
+      table      |              index               |                                              indexdef                                               
+-----------------+----------------------------------+-----------------------------------------------------------------------------------------------------
+ alembic_version | alembic_version_pkc              | CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)
+ categories      | ix_categories_parent_category_id | CREATE INDEX ix_categories_parent_category_id ON public.categories USING btree (parent_category_id)
+ categories      | pk_categories                    | CREATE UNIQUE INDEX pk_categories ON public.categories USING btree (category_id)
+ order_items     | ix_order_items_seller_id         | CREATE INDEX ix_order_items_seller_id ON public.order_items USING btree (seller_id)
+ order_items     | pk_order_items                   | CREATE UNIQUE INDEX pk_order_items ON public.order_items USING btree (order_id, product_id)
+ orders          | ix_orders_user_id                | CREATE INDEX ix_orders_user_id ON public.orders USING btree (user_id)
+ orders          | pk_orders                        | CREATE UNIQUE INDEX pk_orders ON public.orders USING btree (order_id)
+ orders          | uq_orders_transaction_id         | CREATE UNIQUE INDEX uq_orders_transaction_id ON public.orders USING btree (transaction_id)
+ products        | ix_products_category_id          | CREATE INDEX ix_products_category_id ON public.products USING btree (category_id)
+ products        | pk_products                      | CREATE UNIQUE INDEX pk_products ON public.products USING btree (product_id)
+ seller_profiles | pk_seller_profiles               | CREATE UNIQUE INDEX pk_seller_profiles ON public.seller_profiles USING btree (seller_id)
+ seller_profiles | uq_seller_profiles_user_id       | CREATE UNIQUE INDEX uq_seller_profiles_user_id ON public.seller_profiles USING btree (user_id)
+ sessions        | ix_sessions_user_id              | CREATE INDEX ix_sessions_user_id ON public.sessions USING btree (user_id)
+ sessions        | pk_sessions                      | CREATE UNIQUE INDEX pk_sessions ON public.sessions USING btree (session_id)
+ users           | pk_users                         | CREATE UNIQUE INDEX pk_users ON public.users USING btree (user_id)
+ users           | uq_users_email                   | CREATE UNIQUE INDEX uq_users_email ON public.users USING btree (email)
+(16 rows)
+
+== 1. GET /products/ (first page, no filter)
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..1.53 rows=20 width=36) (actual time=0.019..0.053 rows=20 loops=1)
+   Buffers: shared hit=3
+   ->  Index Scan using pk_products on products  (cost=0.29..611.83 rows=9800 width=36) (actual time=0.018..0.051 rows=20 loops=1)
+         Filter: (is_active IS TRUE)
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=25
+ Planning Time: 0.056 ms
+ Execution Time: 0.061 ms
+(9 rows)
+
+== 2. GET /products/ deep page (offset 9000)
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=561.91..563.16 rows=20 width=36) (actual time=15.735..15.768 rows=20 loops=1)
+   Buffers: shared hit=427
+   ->  Index Scan using pk_products on products  (cost=0.29..611.83 rows=9800 width=36) (actual time=0.006..15.605 rows=9020 loops=1)
+         Filter: (is_active IS TRUE)
+         Rows Removed by Filter: 184
+         Buffers: shared hit=427
+ Planning Time: 0.016 ms
+ Execution Time: 15.781 ms
+(8 rows)
+
+== 3. GET /products/?category_id=20
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=74.35..111.38 rows=20 width=36) (actual time=0.166..0.247 rows=20 loops=1)
+   Buffers: shared hit=68
+   ->  Index Scan using pk_products on products  (cost=0.29..613.16 rows=331 width=36) (actual time=0.012..0.245 rows=60 loops=1)
+         Filter: ((is_active IS TRUE) AND (category_id = 20))
+         Rows Removed by Filter: 1544
+         Buffers: shared hit=68
+ Planning Time: 0.068 ms
+ Execution Time: 0.255 ms
+(8 rows)
+
+== 4. GET /products/?min_price=50&max_price=250
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..3.63 rows=20 width=36) (actual time=0.007..0.041 rows=20 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using pk_products on products  (cost=0.29..647.01 rows=3872 width=36) (actual time=0.006..0.040 rows=20 loops=1)
+         Filter: ((is_active IS TRUE) AND (price >= '50'::numeric) AND (price <= '250'::numeric))
+         Rows Removed by Filter: 26
+         Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=10
+ Planning Time: 0.050 ms
+ Execution Time: 0.045 ms
+(10 rows)
+
+== 5. GET /orders/me (buyer: user 1237)
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=170.47..170.50 rows=12 width=40) (actual time=0.129..0.129 rows=10 loops=1)
+   Sort Key: order_totals.created_at DESC
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=45
+   ->  Subquery Scan on order_totals  (cost=169.60..170.26 rows=12 width=40) (actual time=0.105..0.121 rows=10 loops=1)
+         Buffers: shared hit=42
+         ->  GroupAggregate  (cost=169.60..170.11 rows=12 width=72) (actual time=0.097..0.103 rows=10 loops=1)
+               Group Key: orders.order_id
+               Buffers: shared hit=42
+               ->  Sort  (cost=169.60..169.66 rows=24 width=38) (actual time=0.091..0.092 rows=20 loops=1)
+                     Sort Key: orders.order_id
+                     Sort Method: quicksort  Memory: 26kB
+                     Buffers: shared hit=42
+                     ->  Nested Loop Left Join  (cost=4.68..169.05 rows=24 width=38) (actual time=0.022..0.087 rows=20 loops=1)
+                           Buffers: shared hit=42
+                           ->  Bitmap Heap Scan on orders  (cost=4.38..47.88 rows=12 width=28) (actual time=0.014..0.027 rows=10 loops=1)
+                                 Recheck Cond: (user_id = 1237)
+                                 Heap Blocks: exact=10
+                                 Buffers: shared hit=12
+                                 ->  Bitmap Index Scan on ix_orders_user_id  (cost=0.00..4.38 rows=12 width=0) (actual time=0.011..0.011 rows=10 loops=1)
+                                       Index Cond: (user_id = 1237)
+                                       Buffers: shared hit=2
+                           ->  Index Scan using pk_order_items on order_items  (cost=0.29..10.08 rows=2 width=14) (actual time=0.006..0.006 rows=2 loops=10)
+                                 Index Cond: (order_id = orders.order_id)
+                                 Buffers: shared hit=30
+ Planning:
+   Buffers: shared hit=82
+ Planning Time: 0.200 ms
+ Execution Time: 0.147 ms
+(29 rows)
+
+== 6. GET /orders/stats/statuses (seller 1)
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3117.25..3117.27 rows=1 width=32) (actual time=7.506..7.507 rows=1 loops=1)
+   Buffers: shared hit=1718
+   ->  Hash Semi Join  (cost=1321.19..2902.83 rows=8577 width=8) (actual time=1.862..7.265 rows=4242 loops=1)
+         Hash Cond: (orders.order_id = order_items.order_id)
+         Buffers: shared hit=1718
+         ->  Seq Scan on orders  (cost=0.00..1318.00 rows=60000 width=12) (actual time=0.004..2.819 rows=60000 loops=1)
+               Buffers: shared hit=718
+         ->  Hash  (cost=1213.98..1213.98 rows=8577 width=4) (actual time=1.849..1.849 rows=8483 loops=1)
+               Buckets: 16384  Batches: 1  Memory Usage: 427kB
+               Buffers: shared hit=1000
+               ->  Bitmap Heap Scan on order_items  (cost=106.76..1213.98 rows=8577 width=4) (actual time=0.281..1.394 rows=8483 loops=1)
+                     Recheck Cond: (seller_id = 1)
+                     Heap Blocks: exact=992
+                     Buffers: shared hit=1000
+                     ->  Bitmap Index Scan on ix_order_items_seller_id  (cost=0.00..104.62 rows=8577 width=0) (actual time=0.218..0.218 rows=8483 loops=1)
+                           Index Cond: (seller_id = 1)
+                           Buffers: shared hit=8
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.086 ms
+ Execution Time: 7.533 ms
+(21 rows)
+
+== 7. GET /orders/stats/daily-revenue?days=30 (seller 1)
+                                                                              QUERY PLAN                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3249.94..3252.66 rows=1087 width=40) (actual time=9.243..9.245 rows=31 loops=1)
+   Sort Key: daily.day DESC
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=1718
+   ->  Subquery Scan on daily  (cost=3157.08..3195.12 rows=1087 width=40) (actual time=9.014..9.238 rows=31 loops=1)
+         Buffers: shared hit=1718
+         ->  GroupAggregate  (cost=3157.08..3189.69 rows=1087 width=48) (actual time=8.913..9.112 rows=31 loops=1)
+               Group Key: (date_trunc('day'::text, orders.paid_at))
+               Buffers: shared hit=1718
+               ->  Sort  (cost=3157.08..3159.79 rows=1087 width=22) (actual time=8.902..8.944 rows=1302 loops=1)
+                     Sort Key: (date_trunc('day'::text, orders.paid_at)), orders.order_id
+                     Sort Method: quicksort  Memory: 110kB
+                     Buffers: shared hit=1718
+                     ->  Hash Join  (cost=1969.81..3102.26 rows=1087 width=22) (actual time=6.132..8.530 rows=1302 loops=1)
+                           Hash Cond: (order_items.order_id = orders.order_id)
+                           Buffers: shared hit=1718
+                           ->  Bitmap Heap Scan on order_items  (cost=106.76..1213.98 rows=8577 width=14) (actual time=0.252..1.760 rows=8483 loops=1)
+                                 Recheck Cond: (seller_id = 1)
+                                 Heap Blocks: exact=992
+                                 Buffers: shared hit=1000
+                                 ->  Bitmap Index Scan on ix_order_items_seller_id  (cost=0.00..104.62 rows=8577 width=0) (actual time=0.157..0.157 rows=8483 loops=1)
+                                       Index Cond: (seller_id = 1)
+                                       Buffers: shared hit=8
+                           ->  Hash  (cost=1768.00..1768.00 rows=7604 width=12) (actual time=5.858..5.858 rows=9088 loops=1)
+                                 Buckets: 16384 (originally 8192)  Batches: 1 (originally 1)  Memory Usage: 519kB
+                                 Buffers: shared hit=718
+                                 ->  Seq Scan on orders  (cost=0.00..1768.00 rows=7604 width=12) (actual time=0.008..5.115 rows=9088 loops=1)
+                                       Filter: ((paid_at IS NOT NULL) AND (paid_at >= (now() - '30 days'::interval)))
+                                       Rows Removed by Filter: 50912
+                                       Buffers: shared hit=718
+ Planning:
+   Buffers: shared hit=26
+ Planning Time: 0.161 ms
+ Execution Time: 9.302 ms
+(34 rows)
+
+== 8. session check on every signed-in request (by primary key) and its sliding-expiry UPDATE
+                                             QUERY PLAN                                             
+----------------------------------------------------------------------------------------------------
+ Seq Scan on sessions  (cost=0.00..0.00 rows=1 width=926) (actual time=0.002..0.002 rows=0 loops=1)
+   Filter: ((session_id)::text = 'no-such-session'::text)
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.084 ms
+ Execution Time: 0.010 ms
+(6 rows)
+
