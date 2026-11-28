@@ -1,6 +1,6 @@
 # Git hooks (lefthook). Once per clone: `make hooks` (= uv run lefthook install).
-# pre-commit blocks a commit that is unformatted, fails lint or strict typing,
-# breaks the smoke test or does not build. Never skip it with --no-verify / LEFTHOOK=0.
+# pre-commit blocks a commit that is unformatted, fails lint or strict typing, breaks the
+# architecture rules (tests/architecture: CQRS queries, no pydantic), the smoke test or the build. Never skip it with --no-verify / LEFTHOOK=0.
 pre-commit:
   parallel: true
   commands:
@@ -13,6 +13,9 @@ pre-commit:
     mypy:
       glob: "*.py"
       run: uv run mypy src tests
+    architecture:
+      glob: "*.py"
+      run: uv run pytest -q tests/architecture
     smoke-test:
       run: uv run pytest -q tests/test_smoke.py
     build:
