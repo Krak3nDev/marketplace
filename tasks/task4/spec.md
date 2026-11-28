@@ -38,7 +38,8 @@ Render) і не ходить по SSH: деплой ініціює Render. Мі�
 
 ## Критерії прийняття → докази
 1. Брудний PR не мерджиться: кожне порушення фарбує рівно свій job → `scripts/ci-break-demo.sh` (7 гілок, локальний
-   прогін — `docs/evidence/task4-ci-break-demo.txt`); червоні PR — посилання додаються після прогону на GitHub.
+   прогін — `docs/evidence/task4-ci-break-demo.txt`); на GitHub — 7 PR, у кожному червоний рівно свій job і стан
+   BLOCKED: `docs/evidence/task4-ci-red-runs.md`.
 2. Conventional commits: хук і CI → `tests/ci/test_check_commits.py`, `docs/evidence/task4-commit-msg-hook-blocks.txt`.
 3. Образ стартує API, спершу мігрує; повторний старт нічого не змінює → job `Docker`,
    `docs/evidence/task4-container-start.txt`, `tests/integration/test_deploy_steps.py`.
