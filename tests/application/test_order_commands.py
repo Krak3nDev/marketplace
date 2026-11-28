@@ -225,6 +225,7 @@ async def _fulfil(orders: FakeOrders, user_id: int = SELLER_USER) -> object:
 async def test_fulfil_outcomes() -> None:
     orders = FakeOrders({42: _paid()})
     assert await _fulfil(orders) == Fulfilled(order_id=42)
+    assert orders.reads == [(42, True)]  # the order row is locked until commit, as in pay and cancel
     [shipped] = orders.saved
     assert isinstance(shipped, FulfilledOrder) and (shipped.tracking_number, shipped.shipped_at.tzinfo) == ("TRK", UTC)
     assert await _fulfil(FakeOrders({42: _pending()})) == OrderNotShippable(
