@@ -42,5 +42,6 @@ USER app
 # Bring in the prebuilt environment only
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 
-# Default entrypoint (console script from pyproject)
+# Default entrypoint (console script from pyproject): uvicorn with the app's logging.json
+ENV HOST=0.0.0.0 PORT=8000
 CMD ["marketplace"]
