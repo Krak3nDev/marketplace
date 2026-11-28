@@ -33,14 +33,17 @@ The following implementation details were chosen by the AI and are reviewed in t
   refused command changes nothing, as a rolled-back transaction would;
 - one `asyncio.Lock` held from `lock_by_ids` / `by_id(for_update=True)` until commit, standing in for
   `SELECT … FOR UPDATE`;
+- the database's three unique keys (email, one shop per user, transaction id) checked on `commit()`: a lost
+  check-then-write race raises `UniqueViolation` and writes nothing, as the unique index does (`9c92b5a`);
 - the read side is subclasses of the SQL `*Query` classes, which dishka provides for the same types (`main/di/storage.py`).
 
 ## Consequences
 - `tests/integration/test_memory_storage.py` runs every main scenario over HTTP with no database: register, log in
   and out, shop, categories, products (create, update, archive, list, filter), checkout, signed webhook, fulfil,
   cancel, my orders and statistics.
-- Limits: one process, data lost on restart, one global write lock, and email uniqueness not guaranteed under
-  concurrent registration. It is a demonstration, not a deployment mode.
+- Limits: one process, data lost on restart, one global write lock. It is a demonstration, not a deployment
+  mode. Concurrent registrations of one email give one 201 and 409s, as on PostgreSQL
+  (`tests/integration/test_unique_races.py`).
 - Every new repository method or query needs an in-memory twin. Neither mypy nor dishka catches a missing one,
   because dishka builds the classes at runtime and the Protocol stub silently returns None. Only the memory HTTP test
   catches it, so that test has to cover every route.
