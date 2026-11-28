@@ -3,20 +3,18 @@ from sqlalchemy import (
     Column,
     ForeignKey,
     Integer,
-    String,
     Table,
 )
 
 from marketplace.domain.entities.category.category import Category
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
-
-CATEGORY_NAME_LENGTH = 30
+from marketplace.infrastructure.persistence.types import CategoryNameType
 
 categories_table = Table(
     "categories",
     mapper_registry.metadata,
     Column("category_id", Integer, primary_key=True, autoincrement=True),
-    Column("name", String(CATEGORY_NAME_LENGTH), nullable=False),
+    Column("name", CategoryNameType(), nullable=False),
     Column(
         "parent_category_id",
         Integer,

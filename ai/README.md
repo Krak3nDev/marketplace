@@ -13,3 +13,4 @@ clarifying questions. Review feedback lives in PR comments.
 | `03-order-security.md` | Order security: catalog prices, provider-confirmed payment, seller-only fulfil and stats |
 | `04-errors-as-types-and-audit-fixes.md` | Errors as types, sum types, audit bug fixes |
 | `05-order-states-sum-type.md` | Order states as a sum type (single-table inheritance) |
+| `06-catalog-value-objects.md` | Catalog: value objects, typed outcomes, CQRS reads |

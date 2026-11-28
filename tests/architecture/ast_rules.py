@@ -270,7 +270,7 @@ PENDING_USE_CASE_SHAPE: Final = frozenset(
     {
         *(
             f"application/{feature}/{name}.py"
-            for feature in ("category", "product", "seller")
+            for feature in ("seller",)
             for name in ("create", "delete", "get", "list", "update")
         ),
     }

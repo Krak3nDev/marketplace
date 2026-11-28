@@ -7,10 +7,12 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
 )
 
-from marketplace.application.category.create import CreateCategory
-from marketplace.application.category.delete import DeleteCategory
-from marketplace.application.category.get import GetCategory
-from marketplace.application.category.list import ListCategories
+from marketplace.application.category.commands import (
+    CreateCategoryCommand,
+    DeleteCategoryCommand,
+    UpdateCategoryCommand,
+)
+from marketplace.application.category.queries import GetCategoryQuery, ListCategoriesQuery
 from marketplace.application.common.id_provider import IdProvider
 from marketplace.application.common.payment_provider import PaymentProvider
 from marketplace.application.common.transaction_manager import (
@@ -23,11 +25,10 @@ from marketplace.application.order.daily_revenue import DailyRevenueQuery
 from marketplace.application.order.fulfill_order import FulfillOrderCommand
 from marketplace.application.order.list_my_orders import ListMyOrdersQuery
 from marketplace.application.order.order_status_stats import OrderStatusStatsQuery
-from marketplace.application.product.create import CreateProduct
-from marketplace.application.product.delete import DeleteProduct
-from marketplace.application.product.get import GetProduct
-from marketplace.application.product.list import ListProducts
-from marketplace.application.product.update import UpdateProduct
+from marketplace.application.product.archive_product import ArchiveProductCommand
+from marketplace.application.product.create_product import CreateProductCommand
+from marketplace.application.product.queries import GetProductQuery, ListProductsQuery
+from marketplace.application.product.update_product import UpdateProductCommand
 from marketplace.application.seller.create import CreateSeller
 from marketplace.application.seller.current_shop import CurrentShopQuery
 from marketplace.application.seller.get import GetSeller
@@ -123,10 +124,11 @@ class CategoryProvider(Provider):
         source=SQLCategoryRepository,
         provides=AnyOf[CategoryRepository, SQLCategoryRepository],
     )
-    create_category = provide(scope=Scope.REQUEST, source=CreateCategory)
-    delete_category = provide(scope=Scope.REQUEST, source=DeleteCategory)
-    get_category = provide(scope=Scope.REQUEST, source=GetCategory)
-    list_categories = provide(scope=Scope.REQUEST, source=ListCategories)
+    create_category = provide(scope=Scope.REQUEST, source=CreateCategoryCommand)
+    update_category = provide(scope=Scope.REQUEST, source=UpdateCategoryCommand)
+    delete_category = provide(scope=Scope.REQUEST, source=DeleteCategoryCommand)
+    get_category = provide(scope=Scope.REQUEST, source=GetCategoryQuery)
+    list_categories = provide(scope=Scope.REQUEST, source=ListCategoriesQuery)
 
 
 class SellerProvider(Provider):
@@ -149,11 +151,11 @@ class ProductProvider(Provider):
         source=SQLProductRepository,
         provides=AnyOf[ProductRepository, SQLProductRepository],
     )
-    create_product = provide(scope=Scope.REQUEST, source=CreateProduct)
-    update_product = provide(scope=Scope.REQUEST, source=UpdateProduct)
-    delete_product = provide(scope=Scope.REQUEST, source=DeleteProduct)
-    list_products = provide(scope=Scope.REQUEST, source=ListProducts)
-    get_product = provide(scope=Scope.REQUEST, source=GetProduct)
+    create_product = provide(scope=Scope.REQUEST, source=CreateProductCommand)
+    update_product = provide(scope=Scope.REQUEST, source=UpdateProductCommand)
+    archive_product = provide(scope=Scope.REQUEST, source=ArchiveProductCommand)
+    list_products = provide(scope=Scope.REQUEST, source=ListProductsQuery)
+    get_product = provide(scope=Scope.REQUEST, source=GetProductQuery)
 
 
 class OrderProvider(Provider):

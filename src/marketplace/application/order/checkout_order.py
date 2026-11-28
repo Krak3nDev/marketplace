@@ -70,7 +70,7 @@ class CheckoutOrderCommand:
                     product_id=product.id,
                     quantity=line.quantity,
                     price_at_purchase=product.sale_price,
-                    title=product.name,
+                    title=product.name.value,
                     seller_id=product.owner_id,
                 )
             )
@@ -78,7 +78,7 @@ class CheckoutOrderCommand:
 
         # stock is reserved now (rows are locked) and given back on cancel; a product listed twice counts in total
         for product_id, quantity in reserved.items():
-            products[product_id].take_from_stock(quantity)
+            products[product_id].take_from_stock(Quantity(quantity))
 
         order = draft.submit(now=now)
         if isinstance(order, EmptyOrder):  # unreachable: an empty request returned above
