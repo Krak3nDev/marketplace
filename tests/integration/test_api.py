@@ -777,6 +777,25 @@ async def test_webhook_is_idempotent_per_transaction(
 
 
 @pytest.mark.asyncio(loop_scope="session")
+async def test_a_reused_transaction_id_on_a_cancelled_order_is_reported_as_reused(
+    app: FastAPI, shop: Shop, provider: FakePaymentProvider
+) -> None:
+    # after the unique constraint started catching reuse on a payable order, `by_transaction_id` was observable only
+    # on an order that can no longer be paid (mutation testing found no test sending one)
+    async with _client(app) as buyer:
+        await _sign_in(buyer, "reuse-cancelled")
+        paid_order = await _checkout(buyer, shop)
+        cancelled_order = await _checkout(buyer, shop)
+        assert (await buyer.post(f"/orders/{cancelled_order}/cancel")).status_code == 204
+    tx = f"tx-reuse-{paid_order}"
+    assert (await provider.payment_succeeded(paid_order, amount="19.98", transaction_id=tx)).status_code == 204
+    reused = await provider.payment_succeeded(cancelled_order, amount="19.98", transaction_id=tx)
+    assert (reused.status_code, reused.json()["code"]) == (409, "DOMAIN_TRANSACTION_REUSED"), reused.text
+    fresh = await provider.payment_succeeded(cancelled_order, amount="19.98", transaction_id=f"{tx}-new")
+    assert (fresh.status_code, fresh.json()["code"]) == (409, "DOMAIN_ORDER_NOT_PAYABLE"), fresh.text
+
+
+@pytest.mark.asyncio(loop_scope="session")
 async def test_webhook_for_unknown_order_or_malformed_body(provider: FakePaymentProvider) -> None:
     assert (await provider.payment_succeeded(2_000_000_000, amount="1.00")).status_code == 404
     for body in [b"not json", b"[]", b'{"order_id": 1, "transaction_id": "t", "amount": 1.5}']:
