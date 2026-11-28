@@ -24,6 +24,10 @@ ROOT: Final = Path(__file__).resolve().parents[1]
 LOG_CONFIG: Final = ROOT / "src" / "marketplace" / "main" / "logging.json"
 
 
+# runs `make` in the repository: not in mutation runs, whose copy has no Makefile
+pytestmark = pytest.mark.own_db
+
+
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
