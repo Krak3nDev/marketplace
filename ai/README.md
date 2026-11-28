@@ -15,3 +15,4 @@ filler words and repetitions removed; the meaning is unchanged. Review feedback 
 | `05-order-states-sum-type.md` | Order states as a sum type (single-table inheritance) |
 | `06-catalog-value-objects.md` | Catalog: value objects, typed outcomes, CQRS reads |
 | `07-task1-standards-adr-audit.md` | Task 1: standards, ADRs, dependency audit, smoke test |
+| `09-task3-mutation-testing.md` | Task 3: mutation testing, E2E, coverage, an honest mutation report |

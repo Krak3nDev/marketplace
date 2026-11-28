@@ -24,7 +24,12 @@ uv run uvicorn marketplace.main.web_entrypoint:main --factory --reload
 ```bash
 make check   # ruff format + ruff check + mypy src tests + AST-правила + pytest (інтеграційні — у Docker)
 make arch    # лише архітектурні правила (tests/architecture)
+make test     # усі тести: unit, інтеграційні, e2e (Docker: PostgreSQL, міграції, сервіс окремим процесом)
+make e2e      # лише e2e: uvicorn на мігрованій БД, справжній HTTP
+make coverage # покриття рядків і гілок → docs/evidence/coverage.txt
+make mutation # мутаційне тестування (mutmut) → docs/mutation-report.md, docs/evidence/mutation-survivors.txt
 ```
+Завдання 3 (тестування): [`tasks/task3/spec.md`](tasks/task3/spec.md), аудит — [`tasks/task3/audit.md`](tasks/task3/audit.md).
 
 ## Де що
 - `src/marketplace/{domain,application,infrastructure,presentation,main}` — шари; модулі users, sellers, catalog, orders

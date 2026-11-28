@@ -37,3 +37,44 @@ the tests added for the real gaps.
 - **Checks:** before writing a test, checked whether a mutant can change behaviour at all (e.g. PostgreSQL ignores
   case in `date_trunc`, and `EXISTS` ignores its select list).
 - **Proof:** the `ORDER BY` test was confirmed by removing `ORDER BY` by hand and watching the test fail.
+
+## Second pass: the missing E2E level and an honest report
+
+### My prompts (spelling corrected)
+
+### What the AI did
+- **Split the work.** One agent per task in its own git worktree. This branch is stacked on Task 1
+  (`origin/task1/artifacts` merged in); the Task 2 logger is merged later by the coordinator, and
+  `make mutation` is run again after that merge.
+- **E2E level (it was missing).** `tests/e2e` starts uvicorn as a separate process on a PostgreSQL
+  testcontainer migrated with `alembic upgrade head`, waits for `/api/health`, and runs two journeys over real
+  HTTP: the full purchase, and the forged-webhook / cancel path. `make e2e`; included in `make test`
+  (`adr/0012-…`).
+- **One command builds everything.** The integration tests now build their schema with `alembic upgrade head`
+  instead of `create_all`. `make mutation` migrates its shared database once.
+- **Branch coverage.** `make coverage` (pytest-cov, `--cov-branch`) → `docs/evidence/coverage.txt`.
+- **Mutation report made true** (`docs/mutation-report.md`). 19 survivors had been labelled "equivalent" even
+  though an input could tell them apart. Each was killed by a unit test or its dead code was removed; the
+  remaining "equivalent" rows were re-checked one by one with `mutmut show`.
+- **Result (measured on `7439e87`):** 1279 mutants, 1245 killed, 34 survived (24 equivalent, 10 accepted,
+  0 real gaps): 97.3 %, 99.2 % without the equivalent ones. The first-pass numbers above (43 "equivalent")
+  are superseded.
+- **Evidence for "before".** The first run's survivor list is committed as
+  `docs/evidence/mutation-survivors-run1.txt`; it cannot be regenerated from any commit.
+
+### Critic (Fable) findings fixed
+| Finding | Fix |
+|---|---|
+| No E2E tests: every HTTP test is in-process (`ASGITransport`) | `tests/e2e`, `make e2e`, part of `make test` |
+| `make test` does not run migrations: the schema came from `metadata.create_all` | integration fixture runs `alembic upgrade head`; e2e migrates its own database |
+| No branch coverage numbers | `make coverage`, numbers in `tasks/task3/spec.md` and the report |
+| Equivalent table: the `date_trunc` / `to_char` row said 3 but lists 2 mutants (rows summed to 44, not 43) | report rewritten from `docs/evidence/mutation-survivors.txt`, rows add up |
+| 9 outcome ids set to `None` called equivalent | `tests/application/test_catalog_commands.py` checks every outcome by equality |
+| 6 default exception messages called equivalent | defaults were dead code: removed; `tests/domain/test_exceptions.py` |
+| 4 `now=None` at checkout called equivalent ("server default") | `tests/application/test_checkout_command.py` kills 3; the 4th (the draft's `updated_at`, which `submit` replaces) really is equivalent, for that reason |
+| `log_out`: `if session_id or True` called equivalent | the fake records lookups; an empty id must not reach the repository |
+| "Before" score not reproducible from any commit | raw list committed, the report says how it was produced |
+| No top-3 audit with mutant, test and commit | `tasks/task3/audit.md` |
+
+The AI's own mistake: the e2e test first expected `204` from `POST /auth/logout`, but the API returns `200`.
+The assertion was corrected to match the API; the API was not changed.
