@@ -1,7 +1,7 @@
 # 02 — CQRS queries, value objects instead of validators, int ids, lefthook
 
-## My prompt (verbatim)
-> validators.py эту валидацюи нужно убрать. там где есть общие валидации по типу name - email - выносится все в value object. и убираем полностью пайдентик и validators как таковые + убираем отедльрный тип identity - он тоже не имеет смысл. у нас будет постгрес айди инкремментальный обычный int. дальше каждая query  должна содержать примрено такое:
+## My prompt (spelling corrected)
+> validators.py — эту валидацию нужно убрать. Там, где есть общие валидации по типу name и email, всё выносится в value object. Убираем полностью pydantic и validators как таковые, плюс убираем отдельный тип identity — он тоже не имеет смысла. У нас будет обычный инкрементальный id Postgres типа int. Дальше: каждая query должна содержать примерно такое:
 >
 > ```python
 > from typing import TypedDict
@@ -40,20 +40,20 @@
 >         return view
 > ```
 >
-> \+ json обьект. [`json_shape.py` — pasted in full; committed byte-identical as
+> \+ json-объект. [`json_shape.py` — pasted in full; committed byte-identical as
 > `src/marketplace/application/common/json_shape.py`]
 >
-> для верификации исользуй не знаю что но проверь что код 1 в1 идентичный. так же для query нужно сделать аст линтер для агентов или чекер в том числе добавить прекомит хук - то что у нас в query импортируется только алхимия https://github.com/Krak3nDev/ad-product/blob/main/backend/tests/architecture/analytics_rules.py можешь посмотреть как в другом проекте это сделано для референса. грубо говоря должен быть подход cqrs
+> Для верификации используй что угодно, но проверь, что код идентичен один в один. Также для query нужно сделать AST-линтер или чекер для агентов, в том числе добавить pre-commit хук: в query у нас импортируется только алхимия. Для референса можешь посмотреть, как это сделано в другом проекте: https://github.com/Krak3nDev/ad-product/blob/main/backend/tests/architecture/analytics_rules.py. Грубо говоря, должен быть подход CQRS.
 
-> да и используй lefthook ан е прекомит хук.
+> Да, и используй lefthook, а не pre-commit хук.
 
-## AI's clarifying questions and my answers (verbatim)
+## AI's clarifying questions and my answers (spelling corrected)
 - Q: Entities are plain dataclasses mapped imperatively; columns live in
   `infrastructure/persistence/tables`. How do CQRS queries get their columns?
-  A: > императивный query в application- для лучшей модульности.грубо говоря вертикальные слои.
+  A: > Императивный query в application — для лучшей модульности. Грубо говоря, вертикальные слои.
 - Q: `json_shape.py` has lines up to ~120 chars; repo uses line-length 79 and
   `ruff format` would rewrite it.
-  A: > Перевести репо на 120
+  A: > Перевести репо на 120.
 
 ## Acceptance criteria
 1. No `domain/validators.py`; shared rules (name, email, phone, …) live in
@@ -69,28 +69,28 @@
 6. Refactored queries return the same data as before (characterization tests).
 7. Git hooks via lefthook, not pre-commit.
 
-## Follow-ups during the work (verbatim)
-> Одно уточнение на потом. «В query импортируется только алхимия» я понимаю как «из внешних библиотек только SQLAlchemy». Внутренние IdProvider, json_shape и исключения разрешены [...] ты правильно понял. [...] да делай.
+## Follow-ups during the work (spelling corrected)
+> Одно уточнение на потом. «В query импортируется только алхимия» я понимаю как «из внешних библиотек только SQLAlchemy». Внутренние IdProvider, json_shape и исключения разрешены [...] Ты правильно понял. [...] Да, делай.
 
-> id: int = field(init=False) зачем здесь филд? если тут всегда айдшник будет после флаша.
+> `id: int = field(init=False)` — зачем здесь field? Ведь тут после flush всегда будет айдишник.
 
 AI answer: a dataclass makes every field a required `__init__` argument; the id
 does not exist before flush, so `init=False` keeps it out of the constructor and
 SQLAlchemy fills it in. Alternative `id: int | None = None` makes every use Optional.
 
-> так же любые квери должны типизировать что они возвращают конкретный typeddict. нет смысла возвращать json[any] и так далее. поставь вообще так же хук кастомный напиши или в мупу мб есть если нету тайпинга - то это запрещено чтобы ллм не могла протипизировать json[any] или любой тип any[ не конкретный.
+> Также любые query должны типизировать, что они возвращают конкретный TypedDict. Нет смысла возвращать json[Any] и так далее. Поставь вообще кастомный хук — напиши его, или, может, в mypy такое есть: если нет типизации, то это запрещено, чтобы LLM не могла протипизировать json[Any] или любой неконкретный тип Any.
 
 Added criteria:
 8. Every `*Query.execute()` returns a concrete `TypedDict` (or `list[...]` / `... | None` of one) — AST rule.
 9. Explicit `Any` is forbidden by mypy (`disallow_any_explicit`, `disallow_any_decorated`,
    `disallow_any_unimported`); no `dict[str, object]` / `list[dict[...]]` as a query result.
 
-> так же если есть где-то оишкби из инфраструктуры которые рейзаться и мы их ловим в прикладном слое. стоит перевести на то чтобы ошибки описывались в типе. как вот в примере adproduct. там есть 2 типа ошибок: котоорые ловятся в exception handler + те которые мы обарбатываем и такие ловятся через обработку match case. в бизнес логике. . + там где нужно используй sum types. тоже посмотри как это реализовано в ad product. + заспавни агентов ( подумай как прваильно по логическим модулям или как ). чтобы мы проверили принцип invalid states should not be representable. заспавни сколько нужно агентов на сонет 5.5 и упсть прийдут мне с анализом что они нашли. и где есть проблемы.
+> Также, если где-то есть ошибки из инфраструктуры, которые рейзятся, а мы их ловим в прикладном слое, стоит перевести их на описание ошибок в типе, как в примере ad-product. Там есть два типа ошибок: те, которые ловятся в exception handler, и те, которые мы обрабатываем в бизнес-логике через match/case. Плюс там, где нужно, используй sum types — тоже посмотри, как это реализовано в ad-product. Плюс заспавни агентов (подумай, как правильно: по логическим модулям или как-то иначе), чтобы мы проверили принцип «invalid states should not be representable». Заспавни сколько нужно агентов на Sonnet 5.5, и пусть они придут ко мне с анализом: что нашли и где есть проблемы.
 
 AI: 5 read-only reviewers (Sonnet), one per module (users/auth, sellers, catalog, orders,
 cross-cutting incl. the ad-product error pattern). Consolidated result:
 `docs/audit/2026-11-28-invalid-states.md`.
 
-> так же отпарвь агенту исправлять этио шибки: [the 3 order security findings] можешь другому опус 5.5 делегировать
+> Также отправь агенту исправлять эти ошибки: [the 3 order security findings]. Можешь делегировать другому агенту на Opus 5.5.
 
 AI: delegated to one Opus agent in its own worktree, branch `fix/order-security`; its trail is `ai/03-order-security.md` on that branch.

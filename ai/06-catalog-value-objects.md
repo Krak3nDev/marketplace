@@ -1,7 +1,7 @@
 # 06 — Catalog: value objects, typed outcomes, CQRS reads
 
-## My prompt (verbatim)
-> [quoting the AI: "Product.discount is still an int; making the discount a Product field type is part of the catalog rewrite (ProductName, StockQuantity, rule 7 for its use cases)"] да зарефачь не спрашивай у меня разрешение
+## My prompt (spelling corrected)
+> [quoting the AI: "Product.discount is still an int; making the discount a Product field type is part of the catalog rewrite (ProductName, StockQuantity, rule 7 for its use cases)"] Да, зарефачь, не спрашивай у меня разрешения.
 
 ## Acceptance criteria
 1. Every Product / Category field is a validated value: `ProductName`, `ProductDescription | None`,
