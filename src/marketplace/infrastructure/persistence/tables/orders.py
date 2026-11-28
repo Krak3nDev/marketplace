@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    CheckConstraint,
     Column,
     DateTime,
     Enum,
@@ -9,14 +10,19 @@ from sqlalchemy import (
     Table,
     text,
 )
-from sqlalchemy.orm import composite, relationship
+from sqlalchemy.orm import relationship
 
-from marketplace.domain.entities.order.enums import (
-    DeliveryStatus,
-    OrderStatus,
-    PaymentStatus,
+from marketplace.domain.entities.order.enums import OrderStatus
+from marketplace.domain.entities.order.order import (
+    TRACKING_NUMBER_MAX_LENGTH,
+    TRANSACTION_ID_MAX_LENGTH,
+    CancelledOrder,
+    DraftOrder,
+    FulfilledOrder,
+    Order,
+    PaidOrder,
+    PendingPaymentOrder,
 )
-from marketplace.domain.entities.order.order import TRANSACTION_ID_MAX_LENGTH, Delivery, Order, Payment
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
 
@@ -31,23 +37,11 @@ orders_table = Table(
         nullable=False,
         server_default=OrderStatus.DRAFT.name,
     ),
-    Column(
-        "payment_status",
-        Enum(PaymentStatus, native_enum=False),
-        nullable=False,
-        server_default=PaymentStatus.PENDING.name,
-    ),
     Column("transaction_id", String(TRANSACTION_ID_MAX_LENGTH), nullable=True, unique=True),
     Column("paid_at", DateTime(timezone=True), nullable=True),
-    Column(
-        "delivery_status",
-        Enum(DeliveryStatus, native_enum=False),
-        nullable=False,
-        server_default=DeliveryStatus.PENDING.name,
-    ),
-    Column("tracking_number", String(128), nullable=True),
-    Column("delivery_address", String(512), nullable=True),
-    Column("delivered_at", DateTime(timezone=True), nullable=True),
+    Column("tracking_number", String(TRACKING_NUMBER_MAX_LENGTH), nullable=True),
+    Column("shipped_at", DateTime(timezone=True), nullable=True),
+    Column("cancelled_at", DateTime(timezone=True), nullable=True),
     Column(
         "created_at",
         DateTime(timezone=True),
@@ -61,6 +55,14 @@ orders_table = Table(
         server_default=text("CURRENT_TIMESTAMP"),
         onupdate=text("CURRENT_TIMESTAMP"),
     ),
+    # the database refuses the states the domain types cannot build either
+    CheckConstraint(
+        "(status IN ('PAID', 'FULFILLED')) = (transaction_id IS NOT NULL AND paid_at IS NOT NULL)",
+        name="paid_has_payment",
+    ),
+    CheckConstraint("(status = 'FULFILLED') = (shipped_at IS NOT NULL)", name="fulfilled_has_shipment"),
+    CheckConstraint("status = 'FULFILLED' OR tracking_number IS NULL", name="tracking_only_when_fulfilled"),
+    CheckConstraint("(status = 'CANCELLED') = (cancelled_at IS NOT NULL)", name="cancelled_has_time"),
 )
 
 order_items_table = Table(
@@ -91,22 +93,13 @@ mapper_registry.map_imperatively(
 mapper_registry.map_imperatively(
     Order,
     orders_table,
+    polymorphic_on=orders_table.c.status,
+    polymorphic_abstract=True,
+    # load every state's columns with the row: no lazy loads (they fail under asyncio)
+    with_polymorphic="*",
     properties={
         "id": orders_table.c.order_id,
         "user_id": orders_table.c.user_id,
-        "payment": composite(
-            Payment,
-            orders_table.c.payment_status,
-            orders_table.c.transaction_id,
-            orders_table.c.paid_at,
-        ),
-        "delivery": composite(
-            Delivery,
-            orders_table.c.delivery_status,
-            orders_table.c.tracking_number,
-            orders_table.c.delivery_address,
-            orders_table.c.delivered_at,
-        ),
         "items": relationship(
             OrderItem,
             cascade="all, delete-orphan",
@@ -114,4 +107,22 @@ mapper_registry.map_imperatively(
             primaryjoin=orders_table.c.order_id == order_items_table.c.order_id,
         ),
     },
+    # columns only some states have belong to those states' mappers below
+    exclude_properties=["transaction_id", "paid_at", "tracking_number", "shipped_at", "cancelled_at"],
 )
+_PAYMENT = {"transaction_id": orders_table.c.transaction_id, "paid_at": orders_table.c.paid_at}
+_VARIANT_COLUMNS: dict[type[Order], dict[str, Column[object]]] = {
+    DraftOrder: {},
+    PendingPaymentOrder: {},
+    PaidOrder: _PAYMENT,
+    FulfilledOrder: {
+        **_PAYMENT,
+        "tracking_number": orders_table.c.tracking_number,
+        "shipped_at": orders_table.c.shipped_at,
+    },
+    CancelledOrder: {"cancelled_at": orders_table.c.cancelled_at},
+}
+for _variant, _columns in _VARIANT_COLUMNS.items():
+    mapper_registry.map_imperatively(
+        _variant, inherits=Order, polymorphic_identity=_variant.STATUS, properties=dict(_columns)
+    )

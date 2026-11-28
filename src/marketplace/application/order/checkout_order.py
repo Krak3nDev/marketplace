@@ -1,12 +1,13 @@
 from collections import Counter
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Iterable
 
 from marketplace.application.common.id_provider import IdProvider
 from marketplace.application.common.transaction_manager import (
     TransactionManager,
 )
-from marketplace.domain.entities.order.order import Order
+from marketplace.domain.entities.order.order import DraftOrder, EmptyOrder
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.entities.product.repository import ProductRepository
@@ -54,7 +55,8 @@ class CheckoutOrderCommand:
             product.id: product for product in await self._product_repo.lock_by_ids([line.product_id for line in lines])
         }
 
-        order = Order(user_id=user_id)
+        now = datetime.now(UTC)
+        draft = DraftOrder(user_id=user_id, items=[], created_at=now, updated_at=now)
         reserved: Counter[int] = Counter()
         for line in lines:
             product = products.get(line.product_id)
@@ -62,7 +64,7 @@ class CheckoutOrderCommand:
                 raise EntityNotFound("product_id", line.product_id)
             if not product.is_purchasable:
                 raise DomainError(f"Product {product.id} is not available")
-            order.add_item(
+            draft.add_item(
                 OrderItem(
                     product_id=product.id,
                     quantity=line.quantity,
@@ -77,8 +79,9 @@ class CheckoutOrderCommand:
         for product_id, quantity in reserved.items():
             products[product_id].take_from_stock(quantity)
 
-        order.submit()
-
+        order = draft.submit(now=now)
+        if isinstance(order, EmptyOrder):  # unreachable: an empty request returned above
+            raise DomainError("Order must contain at least one item")
         self._order_repo.add(order)
         await self._tm.commit()
         return CheckedOut(order_id=order.id)

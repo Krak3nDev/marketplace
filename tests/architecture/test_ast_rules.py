@@ -14,6 +14,7 @@ from tests.architecture.ast_rules import (
     query_third_party_violations,
     relative,
     typed_dict_names,
+    unsaved_transition_violations,
     use_case_shape_violations,
 )
 
@@ -149,6 +150,47 @@ def test_bad_use_case_is_caught(old: str, new: str, expected: str) -> None:
     assert GOOD_COMMAND.count(old) == 1, "the example to mutate was not found"
     found = _shape(GOOD_COMMAND.replace(old, new))
     assert expected in found, found
+
+
+def test_order_transitions_are_saved() -> None:
+    found = [v for path, src in APPLICATION for v in unsaved_transition_violations(source=src, path=path)]
+    assert not found, _show(found)
+
+
+SAVED_TRANSITIONS = dedent(
+    """
+    async def pay(order, orders, now):
+        paid = order.pay(transaction_id="t", amount=1, now=now)
+        if isinstance(paid, WrongAmount):
+            return paid
+        await orders.save(paid)
+
+
+    async def ship(order, orders, now):
+        await orders.save(order.ship(tracking_number=None, now=now))
+    """
+)
+
+
+def test_saved_transitions_pass() -> None:
+    assert unsaved_transition_violations(source=SAVED_TRANSITIONS, path="application/order/x.py") == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        pytest.param("    await orders.save(paid)\n", "    return paid\n", id="assigned-not-saved"),
+        pytest.param(
+            "await orders.save(order.ship(tracking_number=None, now=now))",
+            "order.ship(tracking_number=None, now=now)",
+            id="result-dropped",
+        ),
+    ],
+)
+def test_unsaved_transition_is_caught(old: str, new: str) -> None:
+    assert SAVED_TRANSITIONS.count(old) == 1
+    found = unsaved_transition_violations(source=SAVED_TRANSITIONS.replace(old, new), path="application/order/x.py")
+    assert found, "an unsaved transition went unnoticed"
 
 
 def test_package_has_query_modules() -> None:

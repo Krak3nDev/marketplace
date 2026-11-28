@@ -10,6 +10,7 @@ from marketplace.application.order.cancel_order import (
     Cancelled,
     CancelOrderCommand,
     CancelOrderRequest,
+    OrderNotCancellable,
 )
 from marketplace.application.order.checkout_order import (
     CheckoutOrderCommand,
@@ -26,6 +27,7 @@ from marketplace.application.order.fulfill_order import (
     Fulfilled,
     FulfillOrderCommand,
     FulfillOrderRequest,
+    OrderNotShippable,
 )
 from marketplace.application.order.list_my_orders import ListMyOrdersQuery, MyOrderView
 from marketplace.application.order.order_status_stats import OrderStatusStatsQuery, OrderStatusStatsView
@@ -100,6 +102,12 @@ async def fulfill_order(
             return Response(status_code=status.HTTP_204_NO_CONTENT)
         case OrderNotFound():
             return order_not_found(outcome)
+        case OrderNotShippable(status=order_status):
+            return problem_response(
+                status=HTTPStatus.CONFLICT,
+                code=ErrorCode.DOMAIN_ORDER_NOT_SHIPPABLE,
+                detail=f"Only paid orders can be shipped; this one is {order_status.name}",
+            )
         case _:
             assert_never(outcome)
 
@@ -115,6 +123,12 @@ async def cancel_order(
             return Response(status_code=status.HTTP_204_NO_CONTENT)
         case OrderNotFound():
             return order_not_found(outcome)
+        case OrderNotCancellable(status=order_status):
+            return problem_response(
+                status=HTTPStatus.CONFLICT,
+                code=ErrorCode.DOMAIN_ORDER_NOT_CANCELLABLE,
+                detail=f"A {order_status.name} order cannot be cancelled",
+            )
         case _:
             assert_never(outcome)
 

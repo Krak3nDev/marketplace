@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.postgres import PostgresContainer
 
 from marketplace.application.common.transaction_manager import TransactionManager
-from marketplace.domain.entities.order.enums import DeliveryStatus, OrderStatus, PaymentStatus
+from marketplace.domain.entities.order.order import DraftOrder
 from marketplace.infrastructure.persistence.order_repo import SQLOrderRepository
 from marketplace.infrastructure.persistence.product_repo import SQLProductRepository
 from marketplace.infrastructure.persistence.tables import base as tables_base
@@ -611,11 +611,11 @@ async def test_pay_and_fulfill_persist_payment_and_delivery(
         assert fulfil.status_code == 204, fulfil.text
     row = await _oracle(
         container_factory,
-        "SELECT json_build_object('payment', payment_status, 'tx', transaction_id, 'paid', paid_at IS NOT NULL,"
-        " 'delivery', delivery_status, 'tracking', tracking_number) FROM orders WHERE order_id = :order_id",
+        "SELECT json_build_object('status', status, 'tx', transaction_id, 'paid', paid_at IS NOT NULL,"
+        " 'shipped', shipped_at IS NOT NULL, 'tracking', tracking_number) FROM orders WHERE order_id = :order_id",
         order_id=order_id,
     )
-    assert row == {"payment": "PAID", "tx": tx, "paid": True, "delivery": "SHIPPED", "tracking": "TRK-1"}
+    assert row == {"status": "FULFILLED", "tx": tx, "paid": True, "shipped": True, "tracking": "TRK-1"}
 
 
 # ---------- audit bugs (each test failed before its fix) ----------
@@ -695,13 +695,12 @@ async def test_daily_revenue_rejects_days_out_of_range(http_client: httpx.AsyncC
 async def _payment(container: AsyncContainer, order_id: int) -> object:
     return await _oracle(
         container,
-        "SELECT json_build_object('status', status, 'payment', payment_status, 'tx', transaction_id)"
-        " FROM orders WHERE order_id = :order_id",
+        "SELECT json_build_object('status', status, 'tx', transaction_id) FROM orders WHERE order_id = :order_id",
         order_id=order_id,
     )
 
 
-UNPAID = {"status": "PENDING_PAYMENT", "payment": "PENDING", "tx": None}
+UNPAID = {"status": "PENDING_PAYMENT", "tx": None}
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -762,7 +761,7 @@ async def test_webhook_is_idempotent_per_transaction(
         order_id = await _checkout(buyer, shop)
         other_order = await _checkout(buyer, shop)
     tx = f"tx-idem-{order_id}"
-    paid = {"status": "PAID", "payment": "PAID", "tx": tx}
+    paid = {"status": "PAID", "tx": tx}
 
     for _ in range(2):  # providers retry; the repeat is acknowledged and changes nothing
         resp = await provider.payment_succeeded(order_id, amount="19.98", transaction_id=tx)
@@ -814,8 +813,8 @@ async def test_only_the_seller_of_the_order_fulfils(
             assert _problem(resp) == _not_found(order_id), resp.text
         anon = await anonymous.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "FAKE"})
         assert anon.status_code == 401, anon.text
-        shipped = "SELECT delivery_status FROM orders WHERE order_id = :order_id"
-        assert await _oracle(container_factory, shipped, order_id=order_id) == "PENDING"
+        shipped = "SELECT status FROM orders WHERE order_id = :order_id"
+        assert await _oracle(container_factory, shipped, order_id=order_id) == "PAID"
 
         missing = await seller.post("/orders/2000000000/fulfill", json={})
         assert _problem(missing) == _not_found(2_000_000_000)
@@ -866,8 +865,60 @@ async def test_order_created_with_column_defaults_can_be_loaded(
     async with container_factory() as scope:
         order = await (await scope.get(SQLOrderRepository)).by_id(order_id)
     assert order is not None
-    assert (order.status, order.payment.status, order.delivery.status) == (
-        OrderStatus.DRAFT,
-        PaymentStatus.PENDING,
-        DeliveryStatus.PENDING,
-    )
+    assert isinstance(order, DraftOrder)  # the column default is a state the mapping can load
+
+
+def test_order_states_migration_converts_old_rows(postgres_container: PostgresContainer, config: Config) -> None:
+    name = f"migrations_{os.urandom(4).hex()}"
+    admin = create_engine(postgres_container.get_connection_url(), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f'CREATE DATABASE "{name}"'))
+
+    def alembic(*command: str) -> None:
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", *command],
+            env={**os.environ, "POSTGRES_DB": name},
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr[-3000:]
+
+    alembic("upgrade", "5b1e0c7d2a91")  # the revision before order states
+    database = create_engine(postgres_container.get_connection_url().rsplit("/", 1)[0] + f"/{name}")
+    with database.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO users (first_name, last_name, email, hashed_password, phone)"
+                " VALUES ('A', 'B', 'old@example.com', 'x', '+380501112233')"
+            )
+        )
+        # PAID before payments were persisted (no transaction), FULFILLED, CANCELLED, and a PENDING row
+        # carrying a tracking number: every one of them breaks a new CHECK unless the migration fixes it
+        conn.execute(
+            text(
+                "INSERT INTO orders (order_id, user_id, status, payment_status, transaction_id, paid_at,"
+                " delivery_status, tracking_number) VALUES"
+                " (1, 1, 'PAID', 'PENDING', NULL, NULL, 'PENDING', NULL),"
+                " (2, 1, 'FULFILLED', 'PAID', 'tx-2', now(), 'SHIPPED', 'TRK-2'),"
+                " (3, 1, 'CANCELLED', 'PENDING', NULL, NULL, 'PENDING', NULL),"
+                " (4, 1, 'PENDING_PAYMENT', 'PENDING', NULL, NULL, 'PENDING', 'stray')"
+            )
+        )
+    alembic("upgrade", "head")
+    with database.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT order_id, status, transaction_id, paid_at IS NOT NULL, shipped_at IS NOT NULL,"
+                " tracking_number, cancelled_at IS NOT NULL FROM orders ORDER BY order_id"
+            )
+        ).all()
+    assert [tuple(row) for row in rows] == [
+        (1, "PAID", "legacy-1", True, False, None, False),
+        (2, "FULFILLED", "tx-2", True, True, "TRK-2", False),
+        (3, "CANCELLED", None, False, False, None, True),
+        (4, "PENDING_PAYMENT", None, False, False, None, False),
+    ]
+    database.dispose()
+    admin.dispose()
