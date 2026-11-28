@@ -3,8 +3,7 @@ name: CI
 on:
   push:
     branches: ["main", "develop"]
-  pull_request:
-    branches: ["main", "develop"]
+  pull_request:  # any base branch: stacked task PRs target each other, not main
   workflow_dispatch:
   workflow_call:
 
