@@ -1,0 +1,70 @@
+# 02 — CQRS queries, value objects instead of validators, int ids, lefthook
+
+## My prompt (verbatim)
+> validators.py эту валидацюи нужно убрать. там где есть общие валидации по типу name - email - выносится все в value object. и убираем полностью пайдентик и validators как таковые + убираем отедльрный тип identity - он тоже не имеет смысл. у нас будет постгрес айди инкремментальный обычный int. дальше каждая query  должна содержать примрено такое:
+>
+> ```python
+> from typing import TypedDict
+>
+> from sqlalchemy import select
+> from sqlalchemy.ext.asyncio import AsyncSession
+>
+> from adproduct.application.common.id_provider import IdProvider
+> from adproduct.application.common.json_shape import json_object
+> from adproduct.common.error_codes import ErrorCode
+> from adproduct.common.exceptions import UnauthenticatedException
+> from adproduct.domain.identity.models import UserAccount
+>
+> __all__ = ["GetSessionQuery", "SessionView"]
+>
+>
+> class SessionView(TypedDict):
+>     user_id: str
+>     email: str
+>     role: str
+>
+>
+> SESSION = json_object(shape=SessionView, user_id=UserAccount.id, email=UserAccount.email, role=UserAccount.role)
+>
+>
+> class GetSessionQuery:
+>     def __init__(self, *, session: AsyncSession, id_provider: IdProvider) -> None:
+>         self._session = session
+>         self._id_provider = id_provider
+>
+>     async def execute(self) -> SessionView:
+>         user_id = await self._id_provider.current_user_id()
+>         view = (await self._session.scalars(select(SESSION).where(UserAccount.id == user_id))).one_or_none()
+>         if view is None:
+>             raise UnauthenticatedException(code=ErrorCode.APP_AUTH_REQUIRED, message="Sign in to see the session")
+>         return view
+> ```
+>
+> \+ json обьект. [`json_shape.py` — pasted in full; committed byte-identical as
+> `src/marketplace/application/common/json_shape.py`]
+>
+> для верификации исользуй не знаю что но проверь что код 1 в1 идентичный. так же для query нужно сделать аст линтер для агентов или чекер в том числе добавить прекомит хук - то что у нас в query импортируется только алхимия https://github.com/Krak3nDev/ad-product/blob/main/backend/tests/architecture/analytics_rules.py можешь посмотреть как в другом проекте это сделано для референса. грубо говоря должен быть подход cqrs
+
+> да и используй lefthook ан е прекомит хук.
+
+## AI's clarifying questions and my answers (verbatim)
+- Q: Entities are plain dataclasses mapped imperatively; columns live in
+  `infrastructure/persistence/tables`. How do CQRS queries get their columns?
+  A: > императивный query в application- для лучшей модульности.грубо говоря вертикальные слои.
+- Q: `json_shape.py` has lines up to ~120 chars; repo uses line-length 79 and
+  `ruff format` would rewrite it.
+  A: > Перевести репо на 120
+
+## Acceptance criteria
+1. No `domain/validators.py`; shared rules (name, email, phone, …) live in
+   value objects in `domain`. No direct `pydantic` import or dependency in our code.
+2. No `Identity` type: ids are plain `int` (Postgres autoincrement).
+3. Every read is a `*Query` class in `application/<feature>/`: a `TypedDict`
+   view, a module-level `json_object` / `json_list` shape, `execute()` returning
+   the view, reading only via `session.scalars(select(<shape>))`.
+4. `application/common/json_shape.py` is byte-identical to the pasted file
+   (checked with `cmp`, also after formatting and a hooked commit).
+5. An AST checker enforces the query rules (only SQLAlchemy query building
+   blocks + json_shape inside query modules) and runs in lefthook and CI.
+6. Refactored queries return the same data as before (characterization tests).
+7. Git hooks via lefthook, not pre-commit.
