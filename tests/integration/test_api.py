@@ -1,13 +1,15 @@
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
+from collections.abc import Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import AsyncIterator, Iterator
+from typing import AsyncIterator, Final, Iterator
 
 import httpx
 import pytest
@@ -1004,3 +1006,136 @@ async def test_a_shop_belongs_to_whoever_opens_it(app: FastAPI, anon_client: htt
         assert (await owner.get(f"/sellers/{seller_id}")).json()["store_name"] == "Renamed"
         empty = await owner.patch(f"/sellers/{seller_id}", json={"contact_info": "   "})
         assert (empty.status_code, empty.json()["code"]) == (422, "DOMAIN_SHOP_TEXT_INVALID"), empty.text
+
+
+# ---------- data-change trace: what each scenario really writes (spec.md, "Як оновлюються дані") ----------
+
+TRACED_TABLES: Final = {
+    "users": "user_id",
+    "sessions": "session_id",
+    "seller_profiles": "seller_id",
+    "categories": "category_id",
+    "products": "product_id",
+    "orders": "order_id",
+    "order_items": "order_id, product_id",
+}
+
+type Row = dict[str, object]
+type Snapshot = dict[str, dict[str, Row]]
+
+
+async def _snapshot(container: AsyncContainer) -> Snapshot:
+    async with container() as scope:
+        engine = await scope.get(AsyncEngine)
+    snapshot: Snapshot = {}
+    async with engine.connect() as conn:
+        for table, key in TRACED_TABLES.items():
+            rows = (await conn.execute(text(f"SELECT *, ({key})::text AS _key FROM {table}"))).mappings()
+            snapshot[table] = {str(row["_key"]): {k: v for k, v in row.items() if k != "_key"} for row in rows}
+    return snapshot
+
+
+def _mask(column: str, value: object) -> object:
+    """Deterministic trace: times, ids and session tokens are masked, business values are kept."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return "<time>"
+    if column == "session_id" or column.endswith("_id") or column in {"email", "hashed_password", "user_agent"}:
+        return f"<{column}>"
+    return str(value)
+
+
+def _diff(before: Snapshot, after: Snapshot) -> list[str]:
+    lines: list[str] = []
+    for table in TRACED_TABLES:
+        old, new = before[table], after[table]
+        for key in sorted(new.keys() - old.keys()):
+            values = ", ".join(f"{c}={_mask(c, v)}" for c, v in new[key].items() if v is not None)
+            lines.append(f"{table}: INSERT {values}")
+        for key in sorted(old.keys() - new.keys()):
+            lines.append(f"{table}: DELETE")
+        for key in sorted(old.keys() & new.keys()):
+            changed = [c for c in new[key] if new[key][c] != old[key][c]]
+            if changed:
+                values = ", ".join(f"{c}: {_mask(c, old[key][c])} -> {_mask(c, new[key][c])}" for c in changed)
+                lines.append(f"{table}: UPDATE {values}")
+    return lines
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_data_changes_per_scenario(
+    app: FastAPI, container_factory: AsyncContainer, provider: FakePaymentProvider
+) -> None:
+    trace: list[tuple[str, str, list[str]]] = []
+
+    async def step(name: str, request: Awaitable[httpx.Response]) -> list[str]:
+        before = await _snapshot(container_factory)
+        response = await request
+        assert response.status_code < 300, response.text
+        changes = _diff(before, await _snapshot(container_factory))
+        path = re.sub(r"/\d+(?=/|$)", "/<id>", response.request.url.path)
+        trace.append((name, f"{response.request.method} {path} -> {response.status_code}", changes))
+        return changes
+
+    async with _client(app) as seller, _client(app) as buyer:
+        shop = await _open_shop(seller, [("10.00", 20, 5)])  # sale price 8.00
+        product = shop.product_ids[0]
+        # a fixed name: the helper's default contains the user id, which differs between runs
+        assert (await seller.patch(f"/products/{product}", json={"name": "Trace product"})).status_code == 204
+        buyer_email = _unique_email("trace")
+        await register_user(buyer, buyer_email)
+
+        login_changes = await step(
+            "вхід", buyer.post("/auth/login", json={"email": buyer_email, "password": "supersecret"})
+        )
+        checkout = await step(
+            "checkout", buyer.post("/orders/checkout", json={"items": [{"product_id": product, "quantity": 2}]})
+        )
+        order_id = (await buyer.get("/orders/me")).json()[0]["id"]
+        paid = await step(
+            "вебхук оплати", provider.payment_succeeded(order_id, amount="16.00", transaction_id=f"tx-trace-{order_id}")
+        )
+        shipped = await step(
+            "відвантаження", seller.post(f"/orders/{order_id}/fulfill", json={"tracking_number": "TRK-9"})
+        )
+        second = await buyer.post("/orders/checkout", json={"items": [{"product_id": product, "quantity": 1}]})
+        cancelled = await step("скасування", buyer.post(f"/orders/{second.json()['id']}/cancel"))
+        logout = await step("вихід", buyer.post("/auth/logout"))
+
+    if out := os.environ.get("TRACE_OUT"):
+        body = ["# Data changes per scenario (generated by test_data_changes_per_scenario)", ""]
+        for name, call, changes in trace:
+            body += [f"## {name}", f"`{call}`", "", *(f"- `{change}`" for change in changes), ""]
+        Path(out).write_text("\n".join(body), encoding="utf-8")
+
+    # every request with a session also slides that session's expiry (sessions.expires_at)
+    slide = "sessions: UPDATE expires_at: <time> -> <time>"
+    assert login_changes == [
+        "sessions: INSERT session_id=<session_id>, user_id=<user_id>, created_at=<time>, expires_at=<time>,"
+        " user_agent=<user_agent>, ip_address=127.0.0.1"
+    ]
+    assert checkout == [
+        slide,
+        "products: UPDATE stock_quantity: 5 -> 3, updated_at: <time> -> <time>",
+        "orders: INSERT order_id=<order_id>, user_id=<user_id>, status=PENDING_PAYMENT,"
+        " created_at=<time>, updated_at=<time>",
+        "order_items: INSERT order_id=<order_id>, product_id=<product_id>, title=Trace product, quantity=2,"
+        " price_at_purchase=8.00, seller_id=<seller_id>",
+    ]
+    assert paid == [  # the provider has no session: nothing slides
+        "orders: UPDATE status: PENDING_PAYMENT -> PAID, transaction_id: None -> <transaction_id>,"
+        " paid_at: None -> <time>, updated_at: <time> -> <time>"
+    ]
+    assert shipped == [
+        slide,
+        "orders: UPDATE status: PAID -> FULFILLED, tracking_number: None -> TRK-9, shipped_at: None -> <time>,"
+        " updated_at: <time> -> <time>",
+    ]
+    assert cancelled == [
+        slide,
+        "products: UPDATE stock_quantity: 2 -> 3, updated_at: <time> -> <time>",
+        "orders: UPDATE status: PENDING_PAYMENT -> CANCELLED, cancelled_at: None -> <time>,"
+        " updated_at: <time> -> <time>",
+    ]
+    assert logout == ["sessions: UPDATE revoked_at: None -> <time>"]

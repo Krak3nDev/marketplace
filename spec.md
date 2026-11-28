@@ -40,13 +40,18 @@ erDiagram
 ```
 
 ## Як оновлюються дані
+Перевірено реальними запитами: знімок усіх таблиць до й після кожного кроку
+(`test_data_changes_per_scenario`, трейс — `docs/evidence/task1-data-changes.md`).
+
 | Сценарій | Зміни |
 |---|---|
-| вхід / вихід | `sessions` +рядок / `revoked_at` |
-| checkout | `orders` (PENDING_PAYMENT) + `order_items` (знімок ціни й назви); `products.stock_quantity` −к-сть (рядки заблоковані) |
-| вебхук оплати | `orders`: PAID, `transaction_id` (унікальний), `paid_at` |
-| відвантаження | `orders`: FULFILLED, `shipped_at`, `tracking_number` |
-| скасування | `orders`: CANCELLED, `cancelled_at`; `products.stock_quantity` +к-сть |
+| вхід | `sessions` +рядок (`expires_at` = зараз + 2 год) |
+| будь-який запит із сесією | `sessions.expires_at` продовжується (ковзний строк) |
+| checkout | `orders` +рядок PENDING_PAYMENT; `order_items` +рядок (знімок назви й ціни зі знижкою); `products.stock_quantity` −к-сть, `updated_at` |
+| вебхук оплати (без сесії) | `orders`: PAID, `transaction_id` (унікальний), `paid_at`, `updated_at` |
+| відвантаження | `orders`: FULFILLED, `shipped_at`, `tracking_number`, `updated_at` |
+| скасування | `orders`: CANCELLED, `cancelled_at`, `updated_at`; `products.stock_quantity` +к-сть, `updated_at` |
+| вихід | `sessions.revoked_at` |
 
 Стан замовлення — sum type `Draft | PendingPayment | Paid | Fulfilled | Cancelled` на одній таблиці; CHECK-обмеження
 БД забороняють стани, яких не збирають типи.
