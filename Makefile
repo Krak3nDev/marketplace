@@ -2,6 +2,8 @@
 
 UV := uv run
 LOG_CONFIG := src/marketplace/main/logging.json
+PORT ?= 8000
+SERVE := uvicorn marketplace.main.web_entrypoint:main --factory --reload --port $(PORT) --log-config $(LOG_CONFIG)
 
 help:
 	@echo "Available targets:"
@@ -18,7 +20,8 @@ help:
 	@echo "  test       - all tests: unit, integration and e2e (Docker: PostgreSQL, migrations, the service)"
 	@echo "  check      - format check + lint + mypy + pytest"
 	@echo "  db-up      - PostgreSQL in Docker on 127.0.0.1:55432 (POSTGRES_HOST_PORT; not 5432-5434)"
-	@echo "  run        - the API on PostgreSQL (.env), uvicorn with logging.json, autoreload"
+	@echo "  run        - the API on PostgreSQL (POSTGRES_* from the environment), uvicorn with logging.json,"
+	@echo "               autoreload, on 127.0.0.1:PORT (default 8000, e.g. make run PORT=8010)"
 	@echo "  run-memory - the static-data prototype: no database (MARKETPLACE_STORAGE=memory)"
 	@echo "  logs-demo  - real server + throwaway DB + requests -> docs/evidence/task2-log-sample.txt"
 
@@ -78,11 +81,11 @@ db-up:
 	docker compose up -d database
 
 run:
-	$(UV) uvicorn marketplace.main.web_entrypoint:main --factory --reload --log-config $(LOG_CONFIG)
+	$(UV) $(SERVE)
 
 run-memory:
 	MARKETPLACE_STORAGE=memory PAYMENT_WEBHOOK_SECRET=$${PAYMENT_WEBHOOK_SECRET:-memory-demo-secret} \
-		$(UV) uvicorn marketplace.main.web_entrypoint:main --factory --reload --log-config $(LOG_CONFIG)
+		$(UV) $(SERVE)
 
 logs-demo:
 	$(UV) python scripts/logs_demo.py

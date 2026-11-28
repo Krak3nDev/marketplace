@@ -1,9 +1,13 @@
 # 08 — Task 2: logger bound to a business-process id
 
-## My prompts (lightly edited)
+Prompts are quoted with spelling and punctuation corrected, filler removed, meaning unchanged.
+
+## My prompts
 > Сделай для задания 2 логгер с business-process id, а также мутационное тестирование.
 
-> [interrupting the AI's first file, which replaced the global LogRecord factory] Ты точно делаешь правильно? Как это идиоматично делают в Python — разве не через middleware FastAPI?
+[interrupting the AI's first file, which replaced the global LogRecord factory]
+
+> Ты точно делаешь правильно? Как это идиоматично делают в Python — разве не через middleware FastAPI?
 
 AI: the idiomatic way is a middleware setting a ContextVar + a logging.Filter; there is a standard library for it
 (asgi-correlation-id); the record-factory replacement was non-idiomatic. Options: the library or ~40 lines of our own.
@@ -16,14 +20,14 @@ AI: the idiomatic way is a middleware setting a ContextVar + a logging.Filter; t
 2. The id is not threaded through calls by hand.
 3. The id is returned in the response (`X-Business-Process-Id`); a usable incoming id is kept, otherwise a new one.
 
-## Task 2 completed after the critic's review (my prompts, spelling corrected)
+## Task 2 completed after the critic's review (my prompts)
 
 AI's question (verbatim): «Задание 2 требует сначала прототип на статических данных, потом БД. В истории такого этапа
 нет: код сразу работал с БД. Что делаем?» Options offered: «In-memory адаптер + честно (Recommended)» — in-memory
 implementations of the repository ports behind `MARKETPLACE_STORAGE=memory`, all API scenarios work without a DB, and
 the spec and DEFENSE say honestly that the prototype came after the DB; «Только обоснованный отказ» — no code, a
 written reason in the spec, with the risk that «схема БД без API прототипом не вважається».
-My answer:
+My answer (the option I picked, verbatim):
 > In-memory адаптер + честно (Recommended)
 
 ## What the AI did (one Opus session for Task 2, branch `task2/business-process-logging`)
@@ -49,5 +53,20 @@ exception text carries a value, but PostgreSQL's DETAIL repeats one; the claim w
 
 Found by the AI while doing the audit (statement counts): category ancestors were one SELECT per tree level (an N+1),
 and every command wrote the session expiry twice. Both were fixed in `b554477` (`tests/integration/test_sql_statement_counts.py`).
-The artifacts are `tasks/task2/spec.md`, `tasks/task2/audit.md` and ADRs 0009 and 0010, plus an update to 0008 so
-that every claim in it is true. DEFENSE.md is mine to write.
+The artifacts are `tasks/task2/spec.md`, `tasks/task2/audit.md` and ADRs 0009 and 0010 (0016 and 0017 after the
+third review, below), plus an update to 0008 so that every claim in it is true. DEFENSE.md is mine to write.
+
+## Third review (an independent AI critic of Task 2; fixed by an Opus session, branch `task2/business-process-logging`)
+The critic review the third prompt above asks for. The findings are the critic's; the AI fixed each one with a
+test or evidence.
+
+| Critic finding | Fix | Commit | Proof |
+|---|---|---|---|
+| `make run` / `make run-memory` crashed: `Unable to configure formatter 'colored'`; under `uvicorn --log-config`, `marketplace.main` resolved to the function `main()` in `marketplace/__init__.py` | `__init__.py` defines nothing; the console script is `marketplace.main.run:run`; `make run` takes `HOST` / `PORT` | `113e0e5` | `tests/test_run_targets.py` (a fresh process: `dictConfig` after `import marketplace`, and the `make run-memory` recipe answering `/api/health`) |
+| 6 parallel registrations of one email: `[201, 409×4, 500]` | SQLSTATE 23505 at flush / commit (and in `SQLOrderRepository.save`) → rollback + `UniqueViolation`; register, open shop and the payment webhook return their own 409 outcome; the in-memory unit of work checks the same keys | `9c92b5a` | `tests/integration/test_unique_races.py` |
+| A request with an unusable incoming id logged one line with `bp=-` (`asgi_correlation_id` warns before the id is set); the lifespan comment claimed the shutdown had its own id | that logger at ERROR in `logging.json`; the shutdown starts a new id | `d71277e` | `tests/test_business_process_lines.py`; `make logs-demo` fails on `bp=-` while serving |
+| A database outage was a 500 `INFRA_SERVER_UNEXPECTED` | 503 `INFRA_DATABASE_UNAVAILABLE` for a source failure, one log line without values | `856ecba` | `tests/integration/test_database_outage.py`, `tests/test_database_unreachable.py` |
+| No ADR on the database; the read side's SQL in `application/` not defended against «SQL і транзакції — лише в репозиторіях/DAO» | ADR 0016 and ADR 0017 (both proposed), AST rule 10 (no SQLAlchemy / psycopg in routes, domain, common) | `504bde1`, `418a8ba` | `tests/architecture/test_sql_boundaries.py` |
+| spec longer than a page; prompts only in edited form | spec cut to one page, details moved to the audit; this file keeps the originals verbatim next to the edited ones | `git log -- tasks/task2/spec.md` | `tasks/task2/spec.md`, the sections above |
+
+Evidence regenerated after the fixes: `f23798a` (`make logs-demo`).

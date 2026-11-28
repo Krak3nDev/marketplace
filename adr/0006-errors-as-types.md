@@ -20,7 +20,7 @@ outcomes handled with `match` in the business logic; sum types where needed.
 
 ## Decision
 Commands return `Outcome1 | Outcome2 | …`; presentation matches them (mypy's `assert_never` catches a new outcome
-without a branch). `AppException` subclasses map by MRO to 401/403/404/409/422/502, anything else is a logged 500;
+without a branch). `AppException` subclasses map by MRO to 401/403/404/409/422/502, anything else is a logged 500 (503 when the database cannot be reached, ADR 0008);
 every error is `application/problem+json` with an `ErrorCode`.
 
 ## Consequences
