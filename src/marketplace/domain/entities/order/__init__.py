@@ -1,21 +1,23 @@
-from marketplace.domain.entities.order.enums import (
-    DeliveryStatus,
-    OrderStatus,
-    PaymentStatus,
-)
+from marketplace.domain.entities.order.enums import OrderStatus
 from marketplace.domain.entities.order.order import (
-    Delivery,
+    AnyOrder,
+    CancelledOrder,
+    DraftOrder,
+    FulfilledOrder,
     Order,
     OrderItem,
-    Payment,
+    PaidOrder,
+    PendingPaymentOrder,
 )
 
 __all__ = [
-    "DeliveryStatus",
-    "OrderStatus",
-    "PaymentStatus",
-    "Delivery",
+    "AnyOrder",
+    "CancelledOrder",
+    "DraftOrder",
+    "FulfilledOrder",
     "Order",
     "OrderItem",
-    "Payment",
+    "OrderStatus",
+    "PaidOrder",
+    "PendingPaymentOrder",
 ]

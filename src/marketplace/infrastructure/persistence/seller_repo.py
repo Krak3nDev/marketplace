@@ -3,33 +3,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from marketplace.domain.entities.seller.repository import SellerRepository
 from marketplace.domain.entities.seller.seller import Seller
-from marketplace.infrastructure.persistence.base_repo import Repository
+from marketplace.infrastructure.persistence.tables.sellers import seller_profiles_table
+
+__all__ = ["SQLSellerRepository"]
 
 
-class SQLSellerRepository(Repository[Seller], SellerRepository):
-    model = Seller
-
+class SQLSellerRepository(SellerRepository):
     def __init__(self, session: AsyncSession) -> None:
-        super().__init__(session)
+        self._session = session
 
     async def by_id(self, seller_id: int) -> Seller | None:
-        seller: Seller | None = await self._session.get(self.model, seller_id)
-        return seller
+        found: Seller | None = await self._session.get(Seller, seller_id)
+        return found
 
     async def by_user_id(self, user_id: int) -> Seller | None:
-        stmt = select(self.model).where(
-            self.model.user_id == user_id  # type: ignore[arg-type]
-        )
-        seller: Seller | None = await self._session.scalar(stmt)
-        return seller
+        statement = select(Seller).where(seller_profiles_table.c.user_id == user_id)
+        found: Seller | None = (await self._session.scalars(statement)).first()
+        return found
 
-    async def list(self, limit: int = 20, offset: int = 0) -> list[Seller]:
-        stmt = select(self.model).limit(limit).offset(offset)
-        result = await self._session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def is_user_id_unique(self, user_id: int) -> bool:
-        stmt = select(self.model).where(
-            self.model.user_id == user_id  # type: ignore[arg-type]
-        )
-        return (await self._session.scalar(stmt)) is None
+    def add(self, seller: Seller) -> None:
+        self._session.add(seller)

@@ -5,25 +5,29 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
-    Numeric,
-    String,
     Table,
-    Text,
     func,
 )
 
 from marketplace.domain.entities.product.product import Product
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
+from marketplace.infrastructure.persistence.types import (
+    DiscountPercentType,
+    MoneyType,
+    ProductDescriptionType,
+    ProductNameType,
+    StockQuantityType,
+)
 
 products_table = Table(
     "products",
     mapper_registry.metadata,
     Column("product_id", Integer, primary_key=True, autoincrement=True),
-    Column("name", String(255), nullable=False),
-    Column("description", Text, nullable=True),
-    Column("price", Numeric(10, 2), nullable=False),
-    Column("discount", Integer, nullable=False, default=0),
-    Column("stock_quantity", Integer, nullable=False),
+    Column("name", ProductNameType(), nullable=False),
+    Column("description", ProductDescriptionType(), nullable=True),
+    Column("price", MoneyType(), nullable=False),
+    Column("discount", DiscountPercentType(), nullable=False),
+    Column("stock_quantity", StockQuantityType(), nullable=False),
     Column(
         "owner_id",
         Integer,

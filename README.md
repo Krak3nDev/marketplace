@@ -30,4 +30,6 @@ make arch    # лише архітектурні правила (tests/architect
 - `src/marketplace/{domain,application,infrastructure,presentation,main}` — шари; модулі users, sellers, catalog, orders
 - `tests/architecture` — AST-правила архітектури (CQRS-запити, форма use case, збереження переходів стану)
 - `docs/audit/` — аудит «invalid states should not be representable»; `docs/evidence/` — докази прогонів
+- `standards/` — формат spec, шаблон ADR, Definition of Done, quality gates; `adr/` — ключові рішення
+- `docs/architecture.md`, `docs/data-model.md` — діаграми модулів, потоків і моделі даних
 - `ai/` — дослівні промпти й рішення (робота виконана з AI)

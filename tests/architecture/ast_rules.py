@@ -18,6 +18,12 @@ ending in `Command`. Rules:
 7. Use cases: every application class with `execute()` is named `*Command` or `*Query`;
    `execute(self)` takes nothing, or exactly one keyword-only `request: <Name>Request`, a frozen
    dataclass defined in the same module; a Command returns a frozen dataclass (or a union of them).
+8. An order state transition (`.pay()`, `.ship()`, `.cancel()`, `.submit()`) returns a new state;
+   its result must reach `repository.save(...)` / `.add(...)` in the same function, directly or
+   through a variable (the ORM cannot change an object's class, so a forgotten save loses it).
+9. Dependencies point inwards: domain -> common; application -> domain, common (a *Query module may also
+   read `infrastructure.persistence.tables`); infrastructure and presentation -> application, domain, common,
+   never each other or `main`; `main` (the composition root) may import anything.
 
 Modeled on Krak3nDev/ad-product backend/tests/architecture/ast_rules.py.
 """
@@ -262,20 +268,6 @@ def http_exception_violations(*, source: str, path: str) -> list[Violation]:
 # ---------- rule 7: use case shape (input DTO, output DTO, naming) ----------
 
 USE_CASE_SUFFIXES: Final = ("Command", "Query")
-# Modules rewritten on fix/order-security or due for the Phase B rewrite; emptied after that merge.
-PENDING_USE_CASE_SHAPE: Final = frozenset(
-    {
-        "application/order/cancel_order.py",
-        "application/order/checkout_order.py",
-        "application/order/fulfill_order.py",
-        "application/order/pay_order.py",
-        *(
-            f"application/{feature}/{name}.py"
-            for feature in ("category", "product", "seller")
-            for name in ("create", "delete", "get", "list", "update")
-        ),
-    }
-)
 
 
 def frozen_dataclass_names(*, sources: Iterable[str]) -> frozenset[str]:
@@ -288,8 +280,6 @@ def frozen_dataclass_names(*, sources: Iterable[str]) -> frozenset[str]:
 
 
 def use_case_shape_violations(*, source: str, path: str, frozen_dataclasses: frozenset[str]) -> list[Violation]:
-    if path in PENDING_USE_CASE_SHAPE:
-        return []
     tree = ast.parse(source)
     requests = {
         node.name
@@ -357,6 +347,85 @@ def _is_frozen_dataclass(*, decorator: ast.expr) -> bool:
             for keyword in decorator.keywords
         )
     )
+
+
+# ---------- rule 8: an order transition's result is saved ----------
+
+ORDER_TRANSITIONS: Final = frozenset({"pay", "ship", "cancel", "submit"})
+PERSISTING_CALLS: Final = frozenset({"save", "add"})
+ORDER_USE_CASES: Final = "application/order/"
+
+
+def unsaved_transition_violations(*, source: str, path: str) -> list[Violation]:
+    if not path.startswith(ORDER_USE_CASES):
+        return []
+    violations: list[Violation] = []
+    for function in ast.walk(ast.parse(source)):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        persisted = [
+            argument
+            for call in ast.walk(function)
+            if isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Attribute)
+            and call.func.attr in PERSISTING_CALLS
+            for argument in call.args
+        ]
+        persisted_calls = {id(argument) for argument in persisted}
+        persisted_names = {argument.id for argument in persisted if isinstance(argument, ast.Name)}
+        assigned = {
+            id(node.value): node.targets[0].id
+            for node in ast.walk(function)
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+        }
+        for node in ast.walk(function):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ORDER_TRANSITIONS
+            ):
+                continue
+            if id(node) in persisted_calls or assigned.get(id(node)) in persisted_names:
+                continue
+            violations.append(Violation(path, node.lineno, f".{node.func.attr}() result never reaches save() / add()"))
+    return violations
+
+
+# ---------- rule 9: dependencies point inwards ----------
+
+ALLOWED_LAYERS: Final[dict[str, frozenset[str]]] = {
+    "common": frozenset({"common"}),
+    "domain": frozenset({"common", "domain"}),
+    "application": frozenset({"common", "domain", "application"}),
+    "infrastructure": frozenset({"common", "domain", "application", "infrastructure"}),
+    "presentation": frozenset({"common", "domain", "application", "presentation"}),
+}
+QUERY_READ_MODELS: Final = "marketplace.infrastructure.persistence.tables"
+
+
+def layer_dependency_violations(*, source: str, path: str) -> list[Violation]:
+    layer = path.split("/", 1)[0]
+    allowed = ALLOWED_LAYERS.get(layer)
+    if allowed is None:  # main/ and top-level modules
+        return []
+    tree = ast.parse(source)
+    query_module = is_query_module(tree=tree)
+    violations: list[Violation] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            modules = [] if node.level else [node.module or ""]
+        elif isinstance(node, ast.Import):
+            modules = [alias.name for alias in node.names]
+        else:
+            continue
+        for module in modules:
+            parts = module.split(".")
+            if parts[0] != PACKAGE or len(parts) < 2 or parts[1] in allowed:
+                continue
+            if layer == "application" and query_module and module.startswith(QUERY_READ_MODELS):
+                continue
+            violations.append(Violation(path, node.lineno, f"{layer} imports {module}"))
+    return violations
 
 
 # ---------- helpers ----------
