@@ -59,10 +59,13 @@ flowchart TB
     DO["domain: entities, value objects, sum types, repository ports"]
     IN["infrastructure: SQLAlchemy imperative mapping, repositories, TypeDecorators, HMAC provider, session cookie;<br/>memory/: the static-data prototype (same ports, *Query subclasses)"]
     MA["main: DI (dishka; storage chosen by MARKETPLACE_STORAGE), config, logging.json, global exception handler"]
+    LIB["packages/password-hashing (library): Protocols HashAlgorithm, BlockingRunner; AsyncPasswordHasher;<br/>adapters ExecutorRunner, BcryptAlgorithm — knows nothing of marketplace"]
     PR --> AP --> DO
     IN -.implements ports of.-> DO
     AP -->|"*Query only: tables for reads (CQRS)"| IN
+    IN -->|"hasher.py adapts the PasswordHasher port"| LIB
     MA --> PR & AP & IN
+    MA -->|"wires it: thread pool, bcrypt cost (adr/0019)"| LIB
 ```
 
 | Layer | May raise | Returns |

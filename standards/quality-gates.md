@@ -29,5 +29,7 @@ name is the required status check on `main`.
 8. An order transition's result reaches `save()` / `add()`.
 9. Dependencies point inwards (domain → common; infrastructure / presentation never import each other or `main`).
 10. No SQLAlchemy or psycopg in `presentation/`, `domain/`, `common/` (ADR 0017).
+11. A library in `packages/` imports nothing from `marketplace`; its base modules import only the standard library
+    and the library itself, a third-party implementation (bcrypt) only its adapter modules (ADR 0019).
 
 Each rule has a test with a good example and mutated bad ones, so a rule that silently stops working fails too.
