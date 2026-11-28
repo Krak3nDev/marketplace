@@ -5,6 +5,14 @@ Built from the code (imports between modules, the mapping, the commands); every 
 
 ## Modules and how they depend on each other
 
+- `users` gives every module the current user (`IdProvider`, session in a cookie);
+- `catalog` checks the category and the product's owner through `sellers`;
+- `orders` takes price, name and stock from `catalog` (rows locked), the right to ship from `sellers`;
+- only the `PaymentProvider` port (HMAC-signed webhook) moves an order to paid.
+
+Writes are `*Command` (frozen `*Request` → sum type of outcomes, `match` in presentation); reads are `*Query` →
+`TypedDict` (CQRS).
+
 ```mermaid
 flowchart LR
     subgraph users["users"]
@@ -49,8 +57,8 @@ flowchart TB
     PR["presentation/web: FastAPI routes<br/>JSON → value objects → *Request; match on outcome → HTTP / problem+json"]
     AP["application: *Command (writes) · *Query (reads → TypedDict via json_object)"]
     DO["domain: entities, value objects, sum types, repository ports"]
-    IN["infrastructure: SQLAlchemy imperative mapping, repositories, TypeDecorators, HMAC provider, session cookie"]
-    MA["main: DI (dishka), config, global exception handlers"]
+    IN["infrastructure: SQLAlchemy imperative mapping, repositories, TypeDecorators, HMAC provider, session cookie;<br/>memory/: the static-data prototype (same ports, *Query subclasses)"]
+    MA["main: DI (dishka; storage chosen by MARKETPLACE_STORAGE), config, logging.json, global exception handler"]
     PR --> AP --> DO
     IN -.implements ports of.-> DO
     AP -->|"*Query only: tables for reads (CQRS)"| IN

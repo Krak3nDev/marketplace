@@ -9,6 +9,7 @@ services:
     ports:
       - ${HOST_PORT:-8000}:8000
     command: uvicorn marketplace.main.web_entrypoint:main --host 0.0.0.0 --port 8000 --reload --factory --use-colors
+      --log-config /app/marketplace/main/logging.json
     volumes:
       - ./src/marketplace:/app/marketplace
     depends_on:
@@ -20,7 +21,9 @@ services:
     env_file:
       - .env
     ports:
-      - ${POSTGRES_PORT:-5432}:5432
+      # published on localhost only, and not on 5432-5434 (the course asks for an isolated local database);
+      # POSTGRES_PORT stays 5432: it is the port inside the compose network, used by the backend
+      - 127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
