@@ -28,3 +28,9 @@
    read it from there (no hard-coded statuses or column lists in `save`).
 3. DB CHECK constraints refuse the states the types cannot build; a migration converts old rows.
 4. AST rule 8: every transition's result reaches `save()` / `add()`.
+
+> [PR comment on `def _money(value: Decimal | int) -> Decimal: ... quantize(...)`] для чего функция _money ? invalid states should not be representable мы разве не пофиксили это?
+
+AI: the order *states* were made types, money was not: `_money` (two copies) and `Product.sale_price`
+rounded bare Decimals. Fix: a `Money` value object (non-negative, whole cents, fits Numeric(10, 2),
+rounds only in `minus_percent` for discounts) stored through a `MoneyType` TypeDecorator.

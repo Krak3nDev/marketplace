@@ -9,6 +9,7 @@ from marketplace.application.common.payment_provider import (
     PaymentProvider,
 )
 from marketplace.domain.exceptions import InvalidValue
+from marketplace.domain.value_objects import Money
 from marketplace.main.config import PaymentConfig
 
 
@@ -52,4 +53,4 @@ def _parse(body: bytes) -> PaymentConfirmation:
         raise InvalidValue("amount must be a decimal string") from error
     if not parsed.is_finite():
         raise InvalidValue("amount must be a finite number")
-    return PaymentConfirmation(order_id=order_id, transaction_id=transaction_id, amount=parsed)
+    return PaymentConfirmation(order_id=order_id, transaction_id=transaction_id, amount=Money(parsed))

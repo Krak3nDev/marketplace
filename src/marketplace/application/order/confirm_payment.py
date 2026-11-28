@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from decimal import Decimal
 from typing import assert_never
 
 from marketplace.application.common.payment_provider import PaymentProvider
@@ -18,6 +17,7 @@ from marketplace.domain.entities.order.order import (
     WrongAmount,
 )
 from marketplace.domain.entities.order.repository import OrderRepository
+from marketplace.domain.value_objects import Money
 
 __all__ = [
     "AmountMismatch",
@@ -51,8 +51,8 @@ class PaymentAlreadyRecorded:
 @dataclass(frozen=True, kw_only=True)
 class AmountMismatch:
     order_id: int
-    expected: Decimal
-    paid: Decimal
+    expected: Money
+    paid: Money
 
 
 @dataclass(frozen=True, kw_only=True)

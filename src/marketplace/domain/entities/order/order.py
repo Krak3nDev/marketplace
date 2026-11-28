@@ -9,12 +9,12 @@ an unpaid one) is a type error, not a runtime check.
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
 from typing import ClassVar, Final
 
 from marketplace.domain.entities.order.enums import OrderStatus
 from marketplace.domain.entities.order.order_item import OrderItem
 from marketplace.domain.exceptions import DomainError, InvalidValue
+from marketplace.domain.value_objects import Money
 
 __all__ = [
     "TRACKING_NUMBER_MAX_LENGTH",
@@ -35,16 +35,12 @@ TRANSACTION_ID_MAX_LENGTH: Final = 64
 TRACKING_NUMBER_MAX_LENGTH: Final = 128
 
 
-def _money(value: Decimal | int) -> Decimal:
-    return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-
 @dataclass(frozen=True, kw_only=True)
 class WrongAmount:
     """The provider charged a different amount than the order total."""
 
-    expected: Decimal
-    paid: Decimal
+    expected: Money
+    paid: Money
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -70,8 +66,11 @@ class Order:
         return self.items[0].seller_id if self.items else None
 
     @property
-    def total_amount(self) -> Decimal:
-        return _money(sum((item.line_total for item in self.items), Decimal(0)))
+    def total_amount(self) -> Money:
+        total = Money.zero()
+        for item in self.items:
+            total += item.line_total
+        return total
 
 
 @dataclass(kw_only=True)
@@ -115,7 +114,7 @@ class DraftOrder(Order):
 class PendingPaymentOrder(Order):
     STATUS: ClassVar[OrderStatus] = OrderStatus.PENDING_PAYMENT
 
-    def pay(self, *, transaction_id: str, amount: Decimal, now: datetime) -> "PaidOrder | WrongAmount":
+    def pay(self, *, transaction_id: str, amount: Money, now: datetime) -> "PaidOrder | WrongAmount":
         """Record a payment the provider confirmed; it must cover exactly the order total."""
         if not transaction_id or len(transaction_id) > TRANSACTION_ID_MAX_LENGTH:
             raise InvalidValue(f"Transaction id must be 1-{TRANSACTION_ID_MAX_LENGTH} characters")
