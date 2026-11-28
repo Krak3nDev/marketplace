@@ -2,15 +2,16 @@
 
 Starts a throwaway PostgreSQL in Docker (a free port, never 5432-5434), migrates it, starts the API the way it is
 deployed (the `marketplace` console script = uvicorn with logging.json), sends the main scenarios plus failing
-requests, stops the database to get a 500, stops the server and writes everything the server printed to
-docs/evidence/task2-log-sample.txt. Exits non-zero if a line has no `[bp=` or if a secret reached the log.
+requests, restarts the database (stale pooled connections must be replaced, not fail), stops it to get a 500,
+stops the server and writes everything the server printed to docs/evidence/task2-log-sample.txt. Then starts the
+server once more with no database (fail fast) -> docs/evidence/task2-log-startup-failure.txt.
+Exits non-zero if a line of either has no `[bp=`, if a secret reached the log, or if the start did not fail.
 """
 
 import hashlib
 import hmac
 import json
 import os
-import re
 import secrets
 import shutil
 import signal
@@ -27,6 +28,7 @@ import httpx
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 EVIDENCE: Final = ROOT / "docs" / "evidence" / "task2-log-sample.txt"
+STARTUP_EVIDENCE: Final = ROOT / "docs" / "evidence" / "task2-log-startup-failure.txt"
 BP_HEADER: Final = "X-Business-Process-Id"
 WEBHOOK_SECRET: Final = f"demo-webhook-{secrets.token_hex(4)}"
 PASSWORD: Final = f"demo-password-{secrets.token_hex(4)}"
@@ -88,17 +90,44 @@ def main() -> int:
             server = subprocess.Popen([entry_point], env=env, stdout=output, stderr=subprocess.STDOUT)
             base = f"http://127.0.0.1:{api_port}/api"
             _wait("the API", lambda: _answers(f"{base}/health"))
-            responses = _scenarios(base, stop_database=lambda: _stop(database))
+            responses = _scenarios(
+                base, restart_database=lambda: _restart(database), stop_database=lambda: _stop(database)
+            )
             server.send_signal(signal.SIGINT)
             server.wait(timeout=30)
         text = log.read_text(encoding="utf-8")
         log.unlink()
+        # the database is stopped now: the next start must fail at once, not on the first request
+        failed_start = subprocess.run([entry_point], env=env, capture_output=True, timeout=60, check=False)
     finally:
         if server is not None and server.poll() is None:
             server.kill()
         _stop(database)
+    text = _without_local_paths(text)
     EVIDENCE.write_text(text, encoding="utf-8")
-    return _check(text, responses)
+    startup = _without_local_paths((failed_start.stdout + failed_start.stderr).decode())
+    STARTUP_EVIDENCE.write_text(startup, encoding="utf-8")
+    problems = _check(text, responses)
+    problems += [f"start-up failure: {problem}" for problem in _every_line_tagged(startup)]
+    if failed_start.returncode == 0 or "is unreachable at startup" not in startup:
+        problems.append("the server started without a database")
+    print(f"start without a database: exit code {failed_start.returncode} -> {STARTUP_EVIDENCE.relative_to(ROOT)}")
+    for problem in problems:
+        print(f"FAIL {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+def _without_local_paths(text: str) -> str:
+    """The committed evidence names no directory of this machine (traceback frames)."""
+    for path, shown in ((ROOT, "<repo>"), (Path(sys.base_prefix), "<python>"), (Path.home(), "~")):
+        text = text.replace(str(path), shown)
+    return text
+
+
+def _restart(container: str) -> None:
+    subprocess.run(["docker", "restart", container], capture_output=True, check=True)
+    ready = ["docker", "exec", container, "pg_isready", "-U", "demo", "-d", "marketplace"]
+    _wait("PostgreSQL after the restart", lambda: subprocess.run(ready, capture_output=True).returncode == 0)
 
 
 def _migrated(env: dict[str, str]) -> bool:
@@ -153,7 +182,9 @@ class Session:
         self._client.close()
 
 
-def _scenarios(base: str, *, stop_database: Callable[[], None]) -> list[tuple[str, httpx.Response]]:
+def _scenarios(
+    base: str, *, restart_database: Callable[[], None], stop_database: Callable[[], None]
+) -> list[tuple[str, httpx.Response]]:
     done: list[tuple[str, httpx.Response]] = []
     seller, buyer, provider = Session(base, done), Session(base, done), Session(base, done)
     for actor, email in ((seller, "seller@demo.example"), (buyer, "buyer@demo.example")):
@@ -178,7 +209,8 @@ def _scenarios(base: str, *, stop_database: Callable[[], None]) -> list[tuple[st
     provider.call("webhook paid", "POST", "/payments/webhook", content=paid, headers=_signed(paid))
     provider.call("webhook repeated", "POST", "/payments/webhook", content=paid, headers=_signed(paid))
     seller.call("fulfil", "POST", f"/orders/{order_id}/fulfill", json={"tracking_number": "TRK-DEMO"})
-    buyer.call("my orders", "GET", "/orders/me")
+    restart_database()
+    buyer.call("my orders (after a DB restart)", "GET", "/orders/me")
     seller.call("stats", "GET", "/orders/stats/statuses")
     stop_database()
     buyer.call("database down -> 500", "GET", "/orders/me")
@@ -187,9 +219,13 @@ def _scenarios(base: str, *, stop_database: Callable[[], None]) -> list[tuple[st
     return done
 
 
-def _check(text: str, responses: list[tuple[str, httpx.Response]]) -> int:
+def _every_line_tagged(text: str) -> list[str]:
+    return [f"no business-process id: {line}" for line in text.splitlines() if line.strip() and "[bp=" not in line]
+
+
+def _check(text: str, responses: list[tuple[str, httpx.Response]]) -> list[str]:
     lines = [line for line in text.splitlines() if line.strip()]
-    problems = [f"no business-process id: {line}" for line in lines if not re.search(r"\[bp=[^\]]+\]", line)]
+    problems = _every_line_tagged(text)
     cookies = [value for _, response in responses for value in response.cookies.values()]
     for secret in (PASSWORD, WEBHOOK_SECRET, *cookies):
         problems += [f"a secret reached the log: {line}" for line in lines if secret in line]
@@ -200,10 +236,10 @@ def _check(text: str, responses: list[tuple[str, httpx.Response]]) -> int:
         print(f"{label:<32} {response.status_code:>6}  {process:<36} {count}")
         if not process or not count:
             problems.append(f"{label}: no {BP_HEADER} header or no log line with it")
+    if dict(responses)["my orders (after a DB restart)"].status_code != 200:
+        problems.append("the first request after a database restart failed (stale pooled connection)")
     print(f"\n{len(lines)} lines -> {EVIDENCE.relative_to(ROOT)}")
-    for problem in problems:
-        print(f"FAIL {problem}", file=sys.stderr)
-    return 1 if problems else 0
+    return problems
 
 
 if __name__ == "__main__":
