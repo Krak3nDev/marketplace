@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import ORJSONResponse
 
-from marketplace.main.business_process import BUSINESS_PROCESS_HEADER
+from marketplace.main.business_process import BUSINESS_PROCESS_HEADER, start_business_process
 from marketplace.main.config import load_config
 from marketplace.main.di.setup import prepare_storage, setup_ioc_container
 from marketplace.main.init_routers import init_routers
@@ -19,6 +19,7 @@ from marketplace.main.web_errors import UnexpectedErrorMiddleware, register_exce
 def create_app(container: AsyncContainer) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        start_business_process()  # the start-up check and the shutdown get an id of their own, not "-"
         await prepare_storage(container)  # an unreachable database stops the start, not the first request
         yield
         await container.close()

@@ -3,7 +3,7 @@
   "disable_existing_loggers": false,
   "formatters": {
     "colored": {
-      "()": "colorlog.ColoredFormatter",
+      "()": "marketplace.main.log.BusinessProcessFormatter",
       "format": "%(log_color)s%(asctime)s %(levelname)-8s [bp=%(correlation_id)s] %(name)s:%(lineno)d - %(message)s%(reset)s",
       "log_colors": {
         "DEBUG": "cyan",
