@@ -11,9 +11,12 @@ The pattern I use in `ad-product`: two kinds of errors — exceptions caught by 
 outcomes handled with `match` in the business logic; sum types where needed.
 
 ## Considered Options
-- **Exceptions for everything** (the imported code) — cons: invisible in signatures, one 409 for different cases.
+- **Exceptions for everything** (the imported code) — pros: no change needed, less code at call sites. Cons:
+  invisible in signatures, one 409 for different cases.
 - **Result-type library** — not considered in depth; frozen dataclass unions + `match` + `assert_never` need no library.
-- **Unions of frozen dataclasses + `AppException(code)` for the global handler** — chosen.
+- **Unions of frozen dataclasses + `AppException(code)` for the global handler** — pros: every expected outcome is
+  in the signature, mypy checks each is handled; one handler for the unexpected. Cons: more types, a `match` per
+  endpoint.
 
 ## Decision
 Commands return `Outcome1 | Outcome2 | …`; presentation matches them (mypy's `assert_never` catches a new outcome
