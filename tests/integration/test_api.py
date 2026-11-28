@@ -922,3 +922,62 @@ def test_order_states_migration_converts_old_rows(postgres_container: PostgresCo
     ]
     database.dispose()
     admin.dispose()
+
+
+# ---------- catalog: value objects and typed outcomes ----------
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_catalog_rejects_impossible_values_and_reports_outcomes(app: FastAPI) -> None:
+    async with _client(app) as seller, _client(app) as rival, _client(app) as buyer:
+        shop = await _open_shop(seller, [("10.00", 0, 5)])
+        product_id = shop.product_ids[0]
+        category_id = (await seller.get(f"/products/{product_id}")).json()["category_id"]
+
+        bad = {"name": "X", "description": None, "price": "10.00", "discount": 0, "stock_quantity": 1}
+        for field, value, code in [
+            ("discount", 150, "DOMAIN_DISCOUNT_INVALID"),
+            ("price", "-1.00", "DOMAIN_MONEY_INVALID"),
+            ("price", "1.001", "DOMAIN_MONEY_INVALID"),
+            ("stock_quantity", -1, "DOMAIN_STOCK_INVALID"),
+            ("name", "   ", "DOMAIN_PRODUCT_NAME_INVALID"),
+        ]:
+            resp = await seller.post("/products/", json={**bad, field: value, "category_id": category_id})
+            assert (resp.status_code, resp.json()["code"]) == (422, code), resp.text
+
+        # someone else's product looks like a missing one; a non-seller cannot list products
+        await _open_shop(rival, [("1.00", 0, 1)])
+        foreign = await rival.patch(f"/products/{product_id}", json={"discount": 10})
+        assert _problem(foreign)[:2] == (404, "DOMAIN_PRODUCT_NOT_FOUND"), foreign.text
+        await _sign_in(buyer, "notseller")
+        denied = await buyer.post("/products/", json={**bad, "category_id": category_id})
+        assert (denied.status_code, denied.json()["code"]) == (403, "APP_NOT_A_SELLER"), denied.text
+
+        # archived products leave the listing
+        assert (await seller.delete(f"/products/{product_id}")).status_code == 204
+        listed = await seller.get("/products/", params={"category_id": category_id})
+        assert product_id not in [product["id"] for product in listed.json()]
+
+        # a category in use cannot be deleted (it was a 500 from the foreign key)
+        in_use = await seller.delete(f"/categories/{category_id}")
+        assert (in_use.status_code, in_use.json()["code"]) == (409, "DOMAIN_CATEGORY_IN_USE"), in_use.text
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_categories_need_a_session_and_cannot_form_a_cycle(app: FastAPI, anon_client: httpx.AsyncClient) -> None:
+    assert (await anon_client.post("/categories/", json={"name": "Anon"})).status_code == 401
+    async with _client(app) as user:
+        await _sign_in(user, "cats")
+        root = (await user.post("/categories/", json={"name": "Root"})).json()["id"]
+        child = (await user.post("/categories/", json={"name": "Child", "parent_category_id": root})).json()["id"]
+        # the root under its own child, and a category under itself
+        for target, parent in ((root, child), (child, child)):
+            cycle = await user.patch(f"/categories/{target}", json={"parent_category_id": parent})
+            assert (cycle.status_code, cycle.json()["code"]) == (409, "DOMAIN_CATEGORY_CYCLE"), cycle.text
+        renamed = await user.patch(f"/categories/{child}", json={"name": "Renamed", "make_root": True})
+        assert renamed.status_code == 204, renamed.text
+        assert (await user.get(f"/categories/{child}")).json() == {
+            "id": child,
+            "name": "Renamed",
+            "parent_category_id": None,
+        }

@@ -1,5 +1,4 @@
 from collections.abc import Collection
-from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,37 +29,8 @@ class SQLProductRepository(Repository[Product], ProductRepository):
         )
         return list((await self._session.scalars(stmt)).all())
 
-    async def list_by_seller(self, seller_id: int) -> list[Product]:
-        stmt = select(self.model).where(self.model.owner_id == seller_id)  # type: ignore[arg-type]
-        result = await self._session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def list_by_category(self, category_id: int) -> list[Product]:
-        stmt = select(self.model).where(self.model.category_id == category_id)  # type: ignore[arg-type]
-        result = await self._session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def list(
-        self,
-        category_id: int | None = None,
-        min_price: Decimal | None = None,
-        max_price: Decimal | None = None,
-        is_active: bool = True,
-        limit: int = 20,
-        offset: int = 0,
-    ) -> list[Product]:
-        stmt = select(self.model).where(self.model.is_active == is_active)  # type: ignore[arg-type]
-
-        if category_id:
-            stmt = stmt.where(self.model.category_id == category_id)  # type: ignore[arg-type]
-        if min_price is not None:
-            stmt = stmt.where(self.model.price >= min_price)  # type: ignore[arg-type]
-        if max_price is not None:
-            stmt = stmt.where(self.model.price <= max_price)  # type: ignore[arg-type]
-
-        stmt = stmt.limit(limit).offset(offset).order_by(self.model.id)  # type: ignore[arg-type]
-        result = await self._session.execute(stmt)
-        return list(result.scalars().all())
+    def add(self, product: Product) -> None:
+        self._session.add(product)
 
     async def remove(self, product: Product) -> None:
         await self._session.delete(product)

@@ -1,22 +1,21 @@
-from abc import abstractmethod
 from typing import Protocol
 
 from marketplace.domain.entities.category.category import Category
 
+__all__ = ["CategoryRepository"]
+
 
 class CategoryRepository(Protocol):
-    @abstractmethod
-    async def by_id(self, category_id: int) -> Category | None:
-        raise NotImplementedError
+    async def by_id(self, category_id: int) -> Category | None: ...
 
-    @abstractmethod
-    async def list(self) -> list[Category]:
-        raise NotImplementedError
+    async def ancestor_ids(self, category_id: int) -> list[int]:
+        """Ids from the category's parent up to its root."""
+        ...
 
-    @abstractmethod
-    def add(self, category: Category) -> None:
-        raise NotImplementedError
+    async def is_in_use(self, category_id: int) -> bool:
+        """It has products or child categories (the database would refuse to delete it)."""
+        ...
 
-    @abstractmethod
-    async def remove(self, category: Category) -> None:
-        raise NotImplementedError
+    def add(self, category: Category) -> None: ...
+
+    async def remove(self, category: Category) -> None: ...
