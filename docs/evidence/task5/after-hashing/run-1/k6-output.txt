@@ -1,0 +1,1 @@
+time="2026-11-28T20:52:10Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:register}' have been crossed"
