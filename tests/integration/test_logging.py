@@ -35,6 +35,9 @@ from tests.log_capture import formatted_lines, shipped_log_output
 BP_HEADER: Final = "X-Business-Process-Id"
 
 
+pytestmark = pytest.mark.own_db
+
+
 @pytest.fixture(scope="module")
 def database() -> Iterator[PostgresContainer]:
     with postgres() as container:

@@ -23,6 +23,9 @@ from tests.integration.test_api import WEBHOOK_SECRET, _client, _open_shop, _sig
 type Request = Callable[[], Awaitable[httpx.Response]]
 
 
+pytestmark = pytest.mark.own_db
+
+
 @pytest.fixture(scope="module")
 def database() -> Iterator[PostgresContainer]:
     with postgres() as container:
