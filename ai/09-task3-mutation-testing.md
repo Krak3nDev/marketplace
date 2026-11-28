@@ -5,6 +5,11 @@
 
 > Самое важное, по-моему, — прикладная и доменная логика, часть инфраструктурных адаптеров и auth.
 
+Originals (verbatim, typos included):
+> давай делай логгер с business-process id для задания 2. и плюс делай мутационное тестирование. будет идти
+
+> самое важное я считаю прикладная + доменная логика + некоторые адаптеры инфарструктурные. + auth
+
 ## Scope (from my answer)
 domain/ and application/ (whole), auth (`application/user`, `infrastructure/session_id_provider.py`,
 `infrastructure/hasher.py`, `presentation/web/cookies.py`), adapters where a bug costs money or data
@@ -23,8 +28,8 @@ the tests added for the real gaps.
 
 ## Result
 - **Before:** 896 of 1285 killed (69.7 %); 339 survived, 50 had no covering test.
-- **After:** 1232 of 1285 killed (95.9 %), 0 with no covering test. Without the 43 equivalent mutants the score
-  is 99.2 %.
+- **After the first pass:** 1232 of 1285 killed (95.9 %) — superseded: that report called 43 survivors
+  equivalent, 19 of them wrongly (see the second pass below). **Final:** 1286 of 1320 killed (97.4 %) on `d7808b7`.
 - **Real bug-shaped gap:** moving a category to another parent was never checked
   (`parent_category_id = None` survived).
 - **Common gaps:**
@@ -81,3 +86,13 @@ killed.
 
 The AI's own mistake: the e2e test first expected `204` from `POST /auth/logout`, but the API returns `200`.
 The assertion was corrected to match the API; the API was not changed.
+
+### Third pass: after merging Task 2 (coordinator)
+
+| Step | Result |
+|---|---|
+| Task 2 merged (`60a97b0`) | 1311 mutants, 45 survived: 11 new ones were the log lines of pay, fulfil and cancel, which no test read → `test_each_order_transition_logs_what_happened_to_which_order` (`3fcc00e`) |
+| Task 2 race fixes merged (`9f1d3fc`) | 39 survived + 2 with no test: the `UniqueViolation` branch of payment had no unit test; `by_transaction_id` was observable only on an order that can no longer be paid → two tests (`d7808b7`) |
+| Second critic (Fable) on this branch | fixed: `by_id` 12 is equivalent (one table), not "accepted"; `datetime.now(None)` is not equivalent and its reason is honest now; `make mutation` writes only the survivors, the report is by hand; the first-run table's unitemised ~42 mutants are stated; spec cut to one page; `fulfill_order` now locks the order row (`6781b29`) |
+| Final (`d7808b7`) | 1320 mutants, 1286 killed, 34 survived (24 equivalent, 10 accepted, 0 gaps): 97.4 %, 99.2 % without the equivalent ones |
+

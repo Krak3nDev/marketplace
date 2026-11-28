@@ -1,10 +1,10 @@
 # Mutation testing report
 
-Tool: mutmut 3.9 (`adr/0011-mutation-testing-mutmut.md`) · run with `make mutation` (3–4 min here: 4:14 for run 4, 2:55 for run 5).
-**Final numbers measured on commit `7439e87`**, the last commit that changes `src/`, `tests/` or the mutmut
-config. Later commits only touch docs. Raw list of survivors:
-[`docs/evidence/mutation-survivors.txt`](evidence/mutation-survivors.txt). Merging the Task 2 logger changes the
-mutant count; rerun `make mutation` after that merge and update this report.
+Tool: mutmut 3.9 (`adr/0011-mutation-testing-mutmut.md`) · run with `make mutation` (about 2–4 min here).
+**Final numbers measured on commit `d7808b7`**, which contains Task 1, Task 2 (the logger, the static-data
+prototype, the race fixes) and Task 3. `make mutation` writes only the raw list of survivors,
+[`docs/evidence/mutation-survivors.txt`](evidence/mutation-survivors.txt); this report is written by hand from that
+list and `uv run mutmut show <mutant>`.
 
 **Terms.**
 - **Killed:** some test fails on the mutant.
@@ -35,10 +35,14 @@ Not mutated: `application/common/json_shape.py`, a byte-identical copy of a modu
 | 2 — tests for the gaps, in progress | (none) | 1285 | 1210 | 75 | 0 | 94.2 % | no: intermediate state, never committed |
 | 3 — first report | `c11173b` | 1285 | 1232 | 53 | 0 | 95.9 % | not re-run in this pass; run 4, on a descendant with the same tests, left the survivors file byte-identical |
 | 4 — after merging Task 1 | `224af52` | 1286 | 1233 | 53 | 0 | 95.9 % | yes |
-| 5 — **final** (this pass) | **`7439e87`** | **1279** | **1245** | **34** | 0 | **97.3 %** | yes |
+| 5 — before merging Task 2 | `7439e87` | 1279 | 1245 | 34 | 0 | 97.3 % | yes |
+| 6 — Task 2 merged | `42e5023` | 1311 | 1266 | 45 | 0 | 96.6 % | yes: 11 new survivors, the log lines of pay, fulfil and cancel (no test read them) |
+| 7 — log lines tested | `3fcc00e` | 1311 | 1277 | 34 | 0 | 97.4 % | yes |
+| 8 — Task 2 race fixes merged | `9f1d3fc` | 1320 | 1279 | 39 | 2 | 96.9 % | yes: the `UniqueViolation` branch untested; `by_transaction_id` observable only on an unpayable order |
+| 9 — **final** | **`d7808b7`** | **1320** | **1286** | **34** | 0 | **97.4 %** | yes |
 
 Of the 34 survivors, 24 are equivalent and 10 are accepted; no real gap is left. Excluding the equivalent ones,
-the score is **1245 / 1255 = 99.2 %**. Each row below lists mutant numbers that can be checked against the
+the score is **1286 / 1296 = 99.2 %**. Each row below lists mutant numbers that can be checked against the
 evidence file: 24 + 10 = 34 = `grep -c survived docs/evidence/mutation-survivors.txt`.
 
 **Run 1 cannot be regenerated from a commit.** The mutmut config and the first tests written for its gaps
@@ -55,6 +59,8 @@ mutants because the unused default messages of `DomainError` and `BaseNotFound` 
 ## What the first run found (real gaps, closed in `c11173b`)
 
 The counts marked "~" were made by grouping survivors by function; the exact list is in the run 1 evidence file.
+The rows add up to about 294 of the 336 mutants closed between run 1 (389) and run 3 (53); the other ~42 are
+small groups of one to three mutants in the same functions (mostly messages and outcome fields), not itemised here.
 
 | Gap | Survivors (run 1) | Test added |
 |---|---|---|
@@ -96,7 +102,7 @@ In this pass the *input* was fixed: each mutant got a killing test, or its dead 
 
 | Count | Mutants | Why no allowed input can tell them apart |
 |---|---|---|
-| 8 | `ConfirmPaymentCommand` 17, 46; `FulfillOrderCommand` 16, 28; `CancelOrderCommand` 14, 29; `LogOutCommand` 10, 13: `case _: assert_never(...)` removed or given `None` | the `match` covers every member of a closed union and mypy checks that it is exhaustive, so no value of the declared type reaches `case _` |
+| 7 | `ConfirmPaymentCommand` 17, 55; `FulfillOrderCommand` 20, 38; `CancelOrderCommand` 35; `LogOutCommand` 10, 13: `case _: assert_never(...)` removed or given `None` | the `match` covers every member of a closed union and mypy checks that it is exhaustive, so no value of the declared type reaches `case _` |
 | 2 | `order_repo._state` 3, 4: the `TypeError` message | only the five states can reach it. With the mapping loaded, `Order` is `polymorphic_abstract` (constructing one raises `InvalidRequestError`), and an unmapped subclass cannot be constructed at all (checked by hand: no `_sa_instance_state`) |
 | 4 | `CheckoutOrderCommand` 51–54: the second "Order must contain at least one item" | unreachable: an empty request returns earlier, and a non-empty one adds a line or raises before `submit`. The branch only narrows the type |
 | 1 | `CheckoutOrderCommand` 17: the draft's `updated_at=None` | the draft is never stored. `submit` builds the pending order with `updated_at=now` and drops the draft's value |
@@ -105,15 +111,17 @@ In this pass the *input* was fixed: each mutant got a killing test, or its dead 
 | 2 | `DailyRevenueQuery` 50, 52: the join condition removed | SQLAlchemy infers the same `ON` from the only foreign key, `order_items.order_id → orders` |
 | 1 | `DailyRevenueQuery` 27: `paid_at IS NOT NULL` removed | `paid_at >= :since` is already not true for a NULL `paid_at` |
 | 1 | `OrderStatusStatsQuery` 15: `select(None)` inside `EXISTS` | `EXISTS` ignores the select list |
+| 1 | `SQLOrderRepository.by_id` 12: `with_for_update(of=None)` | the statement selects from `orders` only (the lines load in a separate query), so `FOR UPDATE` and `FOR UPDATE OF orders` lock the same rows (an earlier version of this report called it accepted, "more locks than needed": wrong) |
 
 ### Accepted (10)
 
 | Count | Mutants | Why it is accepted |
 |---|---|---|
 | 6 | `Password.__repr__` 1–3, `PasswordHash.__repr__` 1–3: case of the class name | cosmetic; the test checks what matters, that the secret never appears and `***` does |
-| 2 | `SQLOrderRepository.by_id` 1 (`for_update=True` by default), 12 (`with_for_update(of=None)`) | both take more locks than needed. That only shows under contention, and the tests use one session at a time |
+| 1 | `SQLOrderRepository.by_id` 1: `for_update=True` by default | every read would lock the order row until commit: visible only under contention, and the tests use one session at a time |
+| 1 | `SQLOrderRepository.save` 9: `unique_keys_checked(None)` | reached only when a concurrent payment takes the same transaction id between the check and the UPDATE; `tests/integration/test_unique_races.py` forces that race, but it starts a database of its own and is outside mutation runs |
 | 1 | `DailyRevenueQuery` 54: `paid_at >= since` → `>` | differs only for an order paid at the exact microsecond of the window edge, which the query computes from the clock |
-| 1 | `DailyRevenueQuery` 12: `datetime.now(None)` (naive local time) | shifts the window edge by the machine's UTC offset (+02:00 here). No test order is paid within hours of the 30-day edge, so nothing moves across it; a test would need a fake clock in the query |
+| 1 | `DailyRevenueQuery` 12: `datetime.now(None)` (naive local time) | **not equivalent**: on a machine outside UTC (+02:00 here) it moves the window edge by the offset, so an order paid within that many hours of the 30-day edge flips in or out. Accepted because killing it needs a test that changes the process time zone (on a UTC host, CI included, the mutant behaves the same); the code passes an aware UTC time |
 
 ## How it runs
 
@@ -129,7 +137,9 @@ make mutation        # optional: MUTATION_DB=<container name> MUTATION_PORT=<por
 Skipped in mutation runs, but still run by `make test`:
 - the data-change trace and the migration tests, which need a database of their own;
 - the architecture rules, which read the source and would flag mutmut's trampolines;
-- the e2e tests, whose server process runs the unmutated code and so cannot kill anything.
+- the e2e tests, whose server process runs the unmutated code and so cannot kill anything;
+- modules marked `own_db` (Task 2's logging, statement-count, race and outage tests, `make run` targets), which
+  start a database or a process of their own and would do so for every mutant.
 
 Running the suite twice on one shared database exposed a test that depended on a fixed email, and that email is
 now unique per run. To inspect one mutant, run `uv run mutmut show <name>`.
