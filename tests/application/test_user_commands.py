@@ -22,9 +22,6 @@ class FakeHasher:
         self.verified.append(password_hash)
         return password_hash.value == f"hashed:{password.value}"
 
-    def dummy_hash(self) -> PasswordHash:
-        return PasswordHash("dummy")
-
 
 class FakeTransactionManager:
     def __init__(self) -> None:
@@ -126,8 +123,7 @@ async def test_wrong_password_and_unknown_email_are_the_same_outcome() -> None:
     hasher.verified.clear()
     assert await _log_in(users, sessions, hasher, "user@example.com", "wrong-password") == InvalidCredentials()
     assert await _log_in(users, sessions, hasher, "nobody@example.com", "supersecret") == InvalidCredentials()
-    # the unknown email still pays for a hash check (no timing oracle)
-    assert hasher.verified == [PasswordHash("hashed:supersecret"), PasswordHash("dummy")]
+    assert hasher.verified == [PasswordHash("hashed:supersecret")]  # unknown email: no hash check
     assert sessions.rows == {}
 
 

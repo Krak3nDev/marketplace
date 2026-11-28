@@ -45,3 +45,6 @@ Added criterion 5: every use case is `*Command` / `*Query` with `execute(self, *
 
 Criterion 5 corrected: `execute(self)` with no input needs no request; any input → exactly one
 keyword-only frozen-dataclass `request`. Empty request DTOs removed.
+
+> [question about `PasswordHasher.dummy_hash`] для чего ты добавил этот метод?
+> [after the AI explained the timing oracle and that registration's 409 already reveals taken emails] второе. Убрать, раз через регистрацию email всё равно перечисляется, и вернуть простой return InvalidCredentials().

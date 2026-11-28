@@ -28,7 +28,10 @@ class LoggedIn:
 
 @dataclass(frozen=True, kw_only=True)
 class InvalidCredentials:
-    """Unknown email and wrong password look the same to the caller (no account enumeration)."""
+    """Unknown email and wrong password give the same outcome.
+
+    Timing is not equalized: registration already tells whether an email is taken (409 EmailTaken).
+    """
 
 
 class LogInCommand:
@@ -47,10 +50,7 @@ class LogInCommand:
 
     async def execute(self, *, request: LogInRequest) -> LoggedIn | InvalidCredentials:
         user = await self._users.by_email(request.email)
-        if user is None:
-            self._hasher.verify(request.password, self._hasher.dummy_hash())  # same work as a real check
-            return InvalidCredentials()
-        if not self._hasher.verify(request.password, user.hashed_password):
+        if user is None or not self._hasher.verify(request.password, user.hashed_password):
             return InvalidCredentials()
         session = Session.open(
             user_id=user.id, now=datetime.now(UTC), user_agent=request.user_agent, ip_address=request.ip_address
