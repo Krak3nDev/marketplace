@@ -1,4 +1,4 @@
-.PHONY: help hooks arch e2e mutation ruff ruff-fix format format-check mypy test check
+.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check
 
 UV := uv run
 
@@ -7,6 +7,7 @@ help:
 	@echo "  hooks      - install git hooks (lefthook)"
 	@echo "  arch       - architecture rules (AST checks for queries)"
 	@echo "  e2e        - end-to-end: the service as a separate process on a migrated PostgreSQL, over real HTTP"
+	@echo "  coverage   - all tests with line + branch coverage; report in docs/evidence/coverage.txt and htmlcov/"
 	@echo "  mutation   - mutation testing (mutmut) on one PostgreSQL in Docker; results in mutants/"
 	@echo "  ruff       - run ruff lint"
 	@echo "  ruff-fix   - run ruff lint with autofix"
@@ -24,6 +25,14 @@ arch:
 
 e2e:
 	$(UV) pytest -m e2e
+
+coverage:
+	$(UV) pytest -q --cov=marketplace --cov-branch --cov-report=html
+	mkdir -p docs/evidence
+	$(UV) coverage report | tee docs/evidence/coverage.txt
+	@for layer in domain application; do \
+		echo "$$layer (lines + branches): $$($(UV) coverage report --include="src/marketplace/$$layer/*" --format=total)%"; \
+	done | tee -a docs/evidence/coverage.txt
 
 MUTATION_DB ?= marketplace-mutation-db
 MUTATION_PORT ?= 55432
