@@ -43,5 +43,7 @@ required on `main`; commit messages checked by our own script in the hook and in
 - Old imported commits (`fix`, `Init users …`) are not conventional; they are already in `main`, so no PR range
   contains them. Two later, already published commits on the task branches break the rule (`bfb0984`: a 103-character
   subject; `9f1d3fc`: a regular commit titled "Merge …"). History is not rewritten; they are listed in
-  `scripts/commit-exemptions.txt` with the reason, and the check reports them as exempted instead of failing.
+  `scripts/commit-exemptions.txt` with the reason, and the check reports them as exempted instead of failing. In CI the list is read from the PR's base, so a PR
+  cannot exempt its own commit; only where the base has no list yet (the first merge into `main`) is the PR's own
+  list used, with a warning annotation for the reviewer.
 - A contributor without `make hooks` can still push a bad commit; CI is what stops it (`scripts/ci-break-demo.sh`).
