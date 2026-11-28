@@ -5,31 +5,45 @@
 
 ## Context
 Task 2: every log line from any layer, including database operations and their result, must carry the id of the
-business process (request), so all operations of one request can be found by it; passing a raw id through every
+business process (request), so all operations of one request can be found by it. Passing a raw id through every
 call is not acceptable.
 
 ## Decision Drivers
 - Idiomatic Python: a per-request `contextvars.ContextVar` (Python's AsyncLocalStorage) set by a FastAPI/ASGI
-  middleware, and a `logging.Filter` that adds it to each record — no parameter threading.
-- Less own code to defend; a library that is widely used for exactly this.
+  middleware, and a `logging.Filter` that adds it to each record, with no parameter threading.
+- Less of our own code to defend; a library that is widely used for exactly this.
 
 ## Considered Options
-- **`asgi-correlation-id`** — ASGI middleware + `CorrelationIdFilter`. Pros: standard, typed (`py.typed`), the id is
-  validated (uuid4) or generated and returned in the response header. Cons: one more dependency.
-- **Own ContextVar + ASGI middleware + `logging.Filter`** (~40 lines) — pros: no dependency. Cons: same thing,
+- **`asgi-correlation-id`** — ASGI middleware + `CorrelationIdFilter`. Pros: standard and typed (`py.typed`); the id
+  is validated (uuid4) or generated, and returned in the response header. Cons: one more dependency.
+- **Own ContextVar + ASGI middleware + `logging.Filter`** (~40 lines) — pros: no dependency. Cons: the same thing,
   written and tested by us.
 - **Replacing the global `LogRecord` factory** (my first attempt) — rejected in review: non-idiomatic, a hidden global
   change for every record in the process.
 - **structlog with `bind_contextvars`** — cons: would replace the whole logging setup.
 
 ## Decision
-`CorrelationIdMiddleware(header_name="X-Business-Process-Id")` is the outermost middleware; `CorrelationIdFilter`
-on the console handler; format `[bp=%(correlation_id)s]`. SQLAlchemy events (`after_cursor_execute`, `handle_error`)
-log every statement as `db <VERB> <table> -> rows=N in X ms` (no parameter values: they can be personal data).
+- `CorrelationIdMiddleware(header_name="X-Business-Process-Id")` is the outermost middleware. `CorrelationIdFilter` is
+  on the one console handler in `logging.json`, with the format `… [bp=%(correlation_id)s] %(name)s:%(lineno)d - …`.
+- uvicorn's loggers (`uvicorn`, `uvicorn.error`, `uvicorn.access`) have no handlers of their own and propagate to
+  that handler. Every way of starting the server uses the file: the `marketplace` console script (the Docker CMD)
+  passes `log_config`, `make run` and docker compose pass `--log-config`, and the app factory applies it again in case
+  uvicorn was started without it.
+- SQLAlchemy engine events log every statement as `db <VERB> <tables> -> rows=N in X ms`, every `db COMMIT` /
+  `db ROLLBACK`, and a failure as `db <VERB> <tables> failed: <driver error class>`. The engine has
+  `hide_parameters=True`, so no bound value is in any exception text.
+- Unexpected errors: `UnexpectedErrorMiddleware` (inside the correlation middleware) answers 500 problem+json with
+  the id header and logs ONE line: the exception type, the driver error class, the SQL verb and tables (or the
+  innermost source line), and never a message. It does not re-raise, so the server prints no second, multi-line
+  traceback.
 
 ## Consequences
-- The id is not reset after the request, so the global 500 handler (which runs outside user middleware) still logs it;
-  under uvicorn every request has its own context anyway.
+- No parameter values reach the log: the SQL lines name only verbs and tables, the 500 line only types, and bound
+  values are hidden in exception texts. The price: an unexpected error has no traceback in the log and is
+  reproduced locally.
+- Lines outside any request (server start-up and shutdown, the start-up `SELECT now()`) carry `bp=-`.
 - A caller may pass its own uuid4 to follow a process across systems; anything else is replaced by a new id.
-- Proven by `test_every_log_line_of_a_request_carries_its_business_process_id` (all records of a checkout, SQL lines
-  included, carry the same id).
+- Proof: `tests/integration/test_logging.py` (logging configured from the shipped `logging.json`: app, SQL,
+  COMMIT/ROLLBACK and uvicorn lines carry the request's id; a failed statement with a sentinel value gives a 500 with
+  the header and no value in the output), `tests/test_database_unreachable.py`, and a real uvicorn run:
+  `make logs-demo` → `docs/evidence/task2-log-sample.txt`, where every line has `[bp=…]`.
