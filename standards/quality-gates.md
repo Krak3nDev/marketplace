@@ -1,7 +1,8 @@
 # Quality gates
 
-Every gate runs on **every commit** (lefthook `pre-commit`, `make hooks` once per clone) and in **CI** on every pull
-request. A red gate blocks the commit / the merge; skipping hooks (`--no-verify`, `LEFTHOOK=0`) is not allowed.
+Every gate runs on every commit that touches the files it checks (lefthook `pre-commit`, `make hooks` once per clone:
+format, lint, types and architecture run when Python files are staged; smoke and build on every commit) and in **CI**
+on every pull request, where all of them always run. A red gate blocks the commit / the merge; skipping hooks (`--no-verify`, `LEFTHOOK=0`) is not allowed.
 
 | Gate | Command | Blocks |
 |---|---|---|

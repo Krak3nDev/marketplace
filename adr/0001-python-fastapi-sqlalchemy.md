@@ -19,7 +19,8 @@ existing Python codebase (imported from the original repository) that is being b
   Cons: not the course's reference platform; more wiring than a full framework.
 - **Django** — pros: batteries included. Cons: a combine; the ORM couples models to the framework (no imperative
   mapping onto plain domain classes), its structure dictates the architecture — no sense taking it.
-- **Node.js** (the course's reference) — cons: not my main language; the existing codebase is Python.
+- **Node.js** (the course's reference) — pros: the course's examples and tools apply as is. Cons: not my main
+  language; the existing codebase is Python.
 
 ## Decision
 Python with FastAPI, SQLAlchemy 2 (imperative mapping), Alembic and dishka.
