@@ -4,19 +4,14 @@ Staging: <https://marketplace-staging-xnvu.onrender.com> (API under `/api`, docs
 `marketplace-staging` (`render.yaml`), linked to `task4/ci-cd` until the stack is merged into `main`.
 
 ## A deploy waits for CI (`autoDeployTrigger: checksPass`), 2026-12-01 (UTC)
-| Commit | Pushed | Last of the 8 checks done (all success) | `/api/version` switches |
+| Commit | CI started | Last of the 8 checks done (all success) | `/api/version` switches |
 |---|---|---|---|
-| `edfe60d` | 15:17:07 | 15:18:57 (Tests; Commits first at 15:17:27) | 15:19:37 (+40 s) |
+| `0bd863d` | 15:37:21 | 15:39:21 (Tests) | 15:40:03 (+42 s) |
 
 ## The switch: no failed request (blue-green via `healthCheckPath: /api/ready`)
-`/api/ready` and `/api/version` polled once a second from 15:17:00 to 15:21:38 UTC:
-**221 samples, 0 not 200**. Changes seen:
-```
-15:17:00 ready=200 version=ef9c24f
-15:19:37 ready=200 version=edfe60d
-```
-The old version answered until the new one was ready, and the version changed between two successful samples
-(15:19:36 `ef9c24f` → 15:19:37 `edfe60d`).
+`/api/ready` and `/api/version` polled once a second from 15:38:23 to 15:42:03 UTC: **172 samples, 0 not 200**.
+The previous build answered until 15:40:01; `0bd863d` answered from 15:40:03 — the version changed between two
+successful samples.
 
 ## A user journey on staging over HTTPS (`make staging-smoke` → `scripts/staging_smoke.py`, the E2E path without the signed payment)
 The payment webhook is signed with `PAYMENT_WEBHOOK_SECRET`, which Render generated and only the Dashboard shows, so
