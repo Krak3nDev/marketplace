@@ -170,5 +170,5 @@ The in-memory adapters behind the same ports; these details were chosen by the A
 - one `asyncio.Lock` held from `lock_by_ids` / `by_id(for_update=True)` until commit, standing in for
   `SELECT … FOR UPDATE`;
 - the database's three unique keys (email, one shop per user, transaction id) checked on `commit()`: a lost
-  check-then-write race raises `UniqueViolation` and writes nothing, as the unique index does (`9c92b5a`);
+  check-then-write race raises `UniqueViolation` and writes nothing, as the unique index does (`c07ab3e`);
 - the read side is subclasses of the SQL `*Query` classes, which dishka provides for the same types (`main/di/storage.py`).

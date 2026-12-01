@@ -36,7 +36,7 @@
 ## Review by an independent critic (Fable), fixed by the coordinator
 | Finding | Fix |
 |---|---|
-| `main` could never take the stack: `Commits` over `main..head` failed on two published commits (`bfb0984`, `9f1d3fc`) | `scripts/commit-exemptions.txt` (full SHA + reason), reported as exempted; test; ADR 0013 consequence; no rewrite |
+| `main` could never take the stack: `Commits` over `main..head` failed on two published commits (`de3d788`, `4848437`) | `scripts/commit-exemptions.txt` (full SHA + reason), reported as exempted; test; ADR 0013 consequence; no rewrite |
 | PR into `main` from Task 1 reports only the old job names | merge order top-down (4 → 3 → 2 → 1 → `main`), in the spec |
 | Spec over one page, "9 AST rules" | one page, 10 rules |
 | Red-run evidence: drafts (unmergeable anyway), no `Build` demo, the protection left on `task4/ci-cd` unmentioned | re-run as ready (non-draft) PRs; `Build` explained; the protection documented — `docs/evidence/task4-ci-red-runs.md` |
@@ -48,7 +48,7 @@
 
 > Ты деплой проверил — что у нас есть стейджинг и что всё работает?
 
-AI: деплой `21c1820` після зелених перевірок, 507 опитувань `/api/ready` під час перемикання без жодного не-200,
+AI: деплой `05a699e` після зелених перевірок, 507 опитувань `/api/ready` під час перемикання без жодного не-200,
 сценарій користувача на стейджі 20/20 — `docs/evidence/task4-staging-deploy.md`, `make staging-smoke`.
 
 AI звів у «Намір» `tasks/task4/spec.md` мої повідомлення вище і мій підсумок для DEFENSE: «Научился практикам CI/CD, которые помогают требовать соблюдения правил на уровне CI в команде разработчиков; понял, что такое blue-green deploy; знаю разницу между stage и prod». Нових вимог не додано.
