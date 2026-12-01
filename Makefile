@@ -1,4 +1,4 @@
-.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check db-up run run-memory logs-demo commits image \
+.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check db-up run run-memory logs-demo commits image staging-smoke \
 	load-up load-data load profile explain load-down
 
 UV := uv run
@@ -132,3 +132,6 @@ explain:
 
 load-down:
 	$(LOAD) down
+
+staging-smoke:
+	$(UV) python scripts/staging_smoke.py
