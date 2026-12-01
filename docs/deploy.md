@@ -22,7 +22,8 @@ CI [`.github/workflows/code-quality.yaml`](../.github/workflows/code-quality.yam
 Передумова (робить координатор): репозиторій публічний, на `main` увімкнено захист гілки з обов'язковими
 перевірками `Format`, `Lint`, `Types`, `Architecture`, `Tests`, `Build`, `Docker`, `Commits`, без прямих push.
 
-1. Зареєструватися на <https://render.com> через GitHub (картка для free-плану не потрібна).
+1. Зареєструватися на <https://render.com> через GitHub. Render просить картку для верифікації акаунта (тимчасова
+   авторизація $1, не списується); free-план безкоштовний. GitHub App Render — лише на цей репозиторій.
 2. Dashboard → **New → Blueprint** → дати Render доступ до репозиторію `Krak3nDev/marketplace` → гілка `main`,
    файл `render.yaml`.
 3. Render попросить значення `PAYMENT_WEBHOOK_SECRET` (`sync: false`). Згенерувати й вставити, ніде не комітити:
@@ -59,8 +60,11 @@ CI [`.github/workflows/code-quality.yaml`](../.github/workflows/code-quality.yam
   відновити: видалити БД у Dashboard → Blueprint → **Sync** (створить нову) → контейнер на старті сам накатить
   міграції → знову `seed`.
 - Один екземпляр, 512 MB; без бекапів БД. Для навчального стейджу цього достатньо; для prod — платний план.
-- Документація Render не каже окремо про free-план для zero-downtime перемикання, `maxShutdownDelaySeconds` і
-  `ipAllowList` бази — **перевірити на першому деплої** (цикл нижче; Settings → Health Check; Networking бази).
+- `maxShutdownDelaySeconds` free-план не приймає (Blueprint відхиляє: «not supported for free tier services»), тож
+  діє значення Render за замовчуванням. Zero-downtime перемикання й `ipAllowList` бази — **перевірити на першому
+  деплої** (цикл нижче; Settings → Health Check; Networking бази).
+- Гілка не зафіксована в `render.yaml`: сервіс деплоїть гілку, до якої прив'язано Blueprint — `task4/ci-cd`, доки
+  стек не злито, потім `main` (Blueprint → Settings → Branch).
 
 ## Відкат
 Render → сервіс → Events → попередній деплой → **Rollback** (або revert-коміт у `main` через PR). Схема назад не
