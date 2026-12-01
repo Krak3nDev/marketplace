@@ -64,7 +64,7 @@ class DbConfig:
             password=url.password,
             user=url.username,
             database=url.database,
-            port=url.port or 5432,
+            port=url.port or 5433,
         )
 
 
