@@ -1,7 +1,6 @@
 # 08 — Task 2: logger bound to a business-process id
 
 Prompts are quoted with spelling and punctuation corrected, filler removed, meaning unchanged.
-
 ## My prompts
 > Сделай для задания 2 логгер с business-process id, а также мутационное тестирование.
 
