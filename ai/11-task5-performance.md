@@ -31,7 +31,7 @@ existing endpoints; I have not answered questions about them yet.
 - Two hashing threads got the 1-CPU container throttled (14–28 s a minute); one thread measured better and became
   the default, the count a setting (`PASSWORD_HASHING_THREADS`).
 
-## Options the AI weighed (in the ADRs; my choice is still open)
+## Options the AI weighed (in the ADRs, accepted after my review)
 - Load and profiling (`adr/0018`): k6 vs Locust; py-spy vs yappi / cProfile inside the app.
 - The module (`adr/0019`): a workspace library vs `asyncio.to_thread` in place vs a lower bcrypt cost vs
   extracting the whole auth.
@@ -39,5 +39,11 @@ existing endpoints; I have not answered questions about them yet.
   `ListMyOrdersQuery`.
 
 ## Not done here (needs me)
-- My intent paragraph in the spec, answers on the scenario mix and the targets, accepting ADRs 0018–0020;
-  `DEFENSE.md` (mine).
+- Answers on the scenario mix and the targets; `DEFENSE.md` (mine). ADRs 0018–0020 are accepted (2026-12-01, after
+  my review of all ADRs); the spec's intent is gathered from my messages (below).
+
+## 2026-12-01 — перевірка виносу хешування і «Намір» у spec із моїх слів
+
+AI: вимір лагу циклу подій до/після і перевірка GIL — `perf/loop_lag.py`, `docs/evidence/task5/loop-lag.md`.
+
+AI звів у «Намір» `tasks/task5/spec.md` мої повідомлення вище. Нових вимог не додано.
