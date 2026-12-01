@@ -1,8 +1,9 @@
 # 11 — Task 5: performance and the extracted library
 
 ## Spec
-`tasks/task5/spec.md` — from the text of Task 5; its intent is gathered from my words (2026-12-01, below). The scenarios, rates and targets were proposed by the AI from the
-existing endpoints; I have not answered questions about them yet.
+`tasks/task5/spec.md` — from the text of Task 5; its intent is gathered from my words (2026-12-01, below). The
+scenarios, rates and targets were proposed by the AI from the existing endpoints; I have not answered questions about
+them yet.
 
 ## How the AI worked
 - Separate session (git worktree, branch `task5/performance` on top of `task4/ci-cd`), in parallel with the other
