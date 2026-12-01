@@ -1,4 +1,4 @@
-# Task 4 audit, local dry run (2026-11-28) of scripts/ci-break-demo.sh on task4/ci-cd @ 9c1dabc
+# Task 4 audit, local dry run (2026-11-28) of scripts/ci-break-demo.sh on task4/ci-cd @ cbcdf65
 # $ ORIGIN=<this clone> scripts/ci-break-demo.sh task4/ci-cd
 # Each branch: its gate passes on the base and fails on the branch; format, lint, types, architecture, commits
 # and the full pytest (Tests job) stay green on every other branch. Build/Docker are not run per branch locally.
