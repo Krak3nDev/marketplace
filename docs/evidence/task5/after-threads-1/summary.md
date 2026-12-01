@@ -1,6 +1,6 @@
 # after-threads-1: 3 run(s)
 
-- commit (`/version`): 99f3c8dd4a9a47446a858e078aef31639996f325
+- commit (`/version`): 93c77e79c406f01eb60ff1c7808357ac14b02595
 - host: Apple M5 Pro, 18 logical CPUs, Darwin 25.5.0; Docker VM: 18 CPUs, 25230258176 bytes, server 29.8.2
 - limits: api 1 CPU / 512m, db 2 CPU / 1g, k6 2 CPU; other containers running: 10, 9, 9
 - API settings: PASSWORD_HASHING_THREADS=1; scenarios: all, rate scale 1.0, 10 s warm-up + 60 s measured per run

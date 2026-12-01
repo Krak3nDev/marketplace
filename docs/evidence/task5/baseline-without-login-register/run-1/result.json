@@ -1,7 +1,7 @@
 {
  "label": "baseline-without-login-register",
  "run": 1,
- "commit": "2888a0a675159d44a0d7ee26d4d0d69ed47afc5c",
+ "commit": "c32e4575e44d479d7920e604aec355f814f5c29b",
  "image_dirty": false,
  "started_at": "2026-11-28T20:40:48+00:00",
  "rate_scale": 1.0,

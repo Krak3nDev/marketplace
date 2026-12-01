@@ -1,7 +1,7 @@
 {
  "label": "baseline",
  "run": 1,
- "commit": "e5780724e958b6ef3095c42a2128254fa7ceba1c",
+ "commit": "a6aa133d299bed369b74ccc2b15b8e3f6219caf5",
  "image_dirty": false,
  "started_at": "2026-11-28T20:24:08+00:00",
  "rate_scale": 1.0,

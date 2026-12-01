@@ -4,7 +4,7 @@
 - **Date:** 2026-11-28
 
 ## Context
-The baseline (`docs/evidence/task5/baseline/summary.md`, 3 runs at `2888a0a`) misses every target: the whole mix has
+The baseline (`docs/evidence/task5/baseline/summary.md`, 3 runs at `c32e457`) misses every target: the whole mix has
 p50 102 ms, p95 936 ms [359–1053 across runs], 0.63 % errors. The profile
 (`docs/evidence/task5/baseline-profile/profile.md`) puts 70.8 % of the event loop's busy samples into
 `infrastructure/hasher.py` (`bcrypt.checkpw` / `hashpw`), called synchronously from `async` handlers in the one

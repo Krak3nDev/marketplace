@@ -1,6 +1,6 @@
 # baseline-without-login-register: 3 run(s)
 
-- commit (`/version`): 2888a0a675159d44a0d7ee26d4d0d69ed47afc5c
+- commit (`/version`): c32e4575e44d479d7920e604aec355f814f5c29b
 - host: Apple M5 Pro, 18 logical CPUs, Darwin 25.5.0; Docker VM: 18 CPUs, 25230258176 bytes, server 29.8.2
 - limits: api 1 CPU / 512m, db 2 CPU / 1g, k6 2 CPU; other containers running: 0, 0, 0
 - API settings: -; scenarios: browse_catalog,categories,product_page,my_orders,seller_stats,checkout_pay, rate scale 1.0, 10 s warm-up + 60 s measured per run

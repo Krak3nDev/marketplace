@@ -58,13 +58,13 @@ make load-down           # прибрати контейнери t5-*
 
 | Мітка | SHA | Команда після `make load-up` |
 |---|---|---|
-| `baseline`, `baseline-profile`, `baseline` explain | `2888a0a` | `make load LABEL=baseline` · `make profile LABEL=baseline-profile` · `make explain LABEL=baseline` |
-| `baseline-without-login-register` | `2888a0a` | `make load LABEL=… SCENARIOS=browse_catalog,categories,product_page,my_orders,seller_stats,checkout_pay` |
-| `after-hashing`, `after-hashing-x3` | `fd85dc0` | `make load LABEL=after-hashing` · `make load LABEL=after-hashing-x3 RUNS=1 RATE_SCALE=3` |
-| `after`, `after-threads-1`, `after-x3` | `99f3c8d` | `make load LABEL=after` · `API_ENV=PASSWORD_HASHING_THREADS=1 make load LABEL=after-threads-1` · `make load LABEL=after-x3 RUNS=1 RATE_SCALE=3` |
-| `after-deadlock-fix`, `…-x3`, `…-profile` | `3e24af5` | `make load` · `make load RUNS=1 RATE_SCALE=3` · `make profile` (з відповідними `LABEL=`) |
+| `baseline`, `baseline-profile`, `baseline` explain | `c32e457` | `make load LABEL=baseline` · `make profile LABEL=baseline-profile` · `make explain LABEL=baseline` |
+| `baseline-without-login-register` | `c32e457` | `make load LABEL=… SCENARIOS=browse_catalog,categories,product_page,my_orders,seller_stats,checkout_pay` |
+| `after-hashing`, `after-hashing-x3` | `150e155` | `make load LABEL=after-hashing` · `make load LABEL=after-hashing-x3 RUNS=1 RATE_SCALE=3` |
+| `after`, `after-threads-1`, `after-x3` | `93c77e7` | `make load LABEL=after` · `API_ENV=PASSWORD_HASHING_THREADS=1 make load LABEL=after-threads-1` · `make load LABEL=after-x3 RUNS=1 RATE_SCALE=3` |
+| `after-deadlock-fix`, `…-x3`, `…-profile` | `84ac4f0` | `make load` · `make load RUNS=1 RATE_SCALE=3` · `make profile` (з відповідними `LABEL=`) |
 
-Код (`src`, `packages`, `perf`, `Dockerfile`, залежності) після `3e24af5` не змінювався: на HEAD `/version` покаже
+Код (`src`, `packages`, `perf`, `Dockerfile`, залежності) після `84ac4f0` не змінювався: на HEAD `/version` покаже
 інший SHA, але той самий код, що й кінцеві виміри.
 
 Сценарії й цілі — [`tasks/task5/spec.md`](tasks/task5/spec.md), висновки — [`tasks/task5/audit.md`](tasks/task5/audit.md);
