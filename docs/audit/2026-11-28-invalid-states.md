@@ -18,7 +18,7 @@ Items marked ✔ were re-checked by hand against the code; the rest are the revi
 | B9 | sellers / categories / products routers | no authentication/ownership: anyone can update any seller profile, create a seller for another user (`user_id` from body), create/delete categories | |
 | B10 | `domain/entities/user/value_objects.py` | `Password` allows 128 chars, bcrypt uses 72 bytes | |
 | B11 | orders | no row lock / version on `by_id` → concurrent `/pay` + `/cancel` both pass the status check; `transaction_id` not unique | |
-| B12 | everywhere | `IntegrityError` (unique races: email, seller per user) not handled → 500 | ✔ fixed in `c07ab3e` (`tests/integration/test_unique_races.py`) |
+| B12 | everywhere | `IntegrityError` (unique races: email, seller per user) not handled → 500 | ✔ fixed in `f76f8b4` (`tests/integration/test_unique_races.py`) |
 
 Security issues in orders (client price, client-confirmed payment, unscoped stats) are being fixed separately on `fix/order-security`.
 
