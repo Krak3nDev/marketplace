@@ -23,7 +23,8 @@ existing Python codebase (imported from the original repository) that is being b
   language; the existing codebase is Python.
 
 ## Decision
-Python with FastAPI, SQLAlchemy 2 (imperative mapping), Alembic and dishka.
+Chosen: Python with FastAPI, SQLAlchemy 2 (imperative mapping), Alembic and dishka, because it is my main language and
+its stack lets me keep the domain free of the framework and choose the architecture myself.
 
 ## Consequences
 - The architecture (vertical modules, CQRS, sum types) is chosen by me, not imposed by a framework; the price is

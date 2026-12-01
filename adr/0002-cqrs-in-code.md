@@ -27,8 +27,9 @@ do both mix display concerns into the domain.
 - **Physical CQRS (separate read store, events)** — cons: infrastructure and consistency cost with no need at this scale.
 
 ## Decision
-Logical CQRS: writes are `*Command` over domain entities and repositories; reads are `*Query` returning `TypedDict`
-built with `json_object` / `json_list`.
+Chosen: logical CQRS in code — writes are `*Command` over domain entities and repositories, reads are `*Query`
+returning a `TypedDict` built with `json_object` / `json_list` — because it separates reads from writes explicitly and
+makes the layer rules checkable on every commit.
 
 ## Consequences
 - Repositories keep only what commands need (lookups and locks for a write, e.g. `by_id`, `by_email`, `lock_by_ids`,
