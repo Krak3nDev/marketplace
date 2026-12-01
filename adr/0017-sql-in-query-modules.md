@@ -1,6 +1,6 @@
 # 0017 — SQL of the read side lives in `*Query` modules (the read DAO), transactions only behind `TransactionManager`
 
-- **Status:** proposed (the student accepts or changes it)
+- **Status:** accepted
 - **Date:** 2026-11-28
 
 ## Context
@@ -48,11 +48,11 @@ SQL in `application`. This ADR records why the boundary still holds and what rea
   for screens grow in the repositories, and the results were untyped dicts.
 
 ## Decision
-Keep the read side's SQL in the `*Query` modules and treat them as the read DAO. Transactions are committed only
-through `TransactionManager`. Rule 10 is added so that no route, entity or common module can import SQLAlchemy or
-the driver.
+Chosen: keep the read side's SQL in the `*Query` modules as the read DAO, with transactions committed only through
+`TransactionManager`, because the reads stay with their feature and the AST rules keep SQL out of routes and the domain.
 
 ## Consequences
+- Rule 10 was added with this decision: no route, entity or common module imports SQLAlchemy or the driver.
 What still deviates from «SQL і транзакції — лише в репозиторіях/DAO», stated plainly:
 - `*Query` modules hold SQL in `application/` and import `infrastructure.persistence.tables`. They are a DAO by
   role, not by folder.
