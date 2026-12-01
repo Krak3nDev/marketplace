@@ -1,5 +1,5 @@
 # Commits that are already public and break the Conventional Commits rule. History is never rewritten
 # (DoD: no rewrite after showing the work), so each is listed here with the reason instead (adr/0013).
 # <full sha> <reason>
-bfb0984043b77a1c2164888a875d72eb03bd119e subject has 103 characters (limit 100); written before the limit was checked on this branch
-9f1d3fc421046ab63835b74ac481309f04811e7b a regular commit titled "Merge …" (conflict follow-up recorded after an automatic merge)
+de3d78872eb98a618ab0a9e24fd696e06a8e5af4 subject has 103 characters (limit 100); written before the limit was checked on this branch
+4848437505a936c9365c5ef5d0358fb92c40f66d a regular commit titled "Merge …" (conflict follow-up recorded after an automatic merge)
