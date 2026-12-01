@@ -70,3 +70,8 @@ test or evidence.
 | spec longer than a page; prompts only in edited form | spec cut to one page, details moved to the audit; this file keeps the originals verbatim next to the edited ones | `git log -- tasks/task2/spec.md` | `tasks/task2/spec.md`, the sections above |
 
 Evidence regenerated after the fixes: `f23798a` (`make logs-demo`).
+
+## 2026-12-01 — «Намір» у spec із моїх слів
+
+AI звів у «Намір» `tasks/task2/spec.md` мої повідомлення вище (middleware, asgi-correlation-id, in-memory) і мій
+підсумок для DEFENSE: «Научился правильно логировать данные, правильно встраивать архитектуру и декомпозировать модули», «понял важность глобального exception handler». Нових вимог не додано.
