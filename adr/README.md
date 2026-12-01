@@ -16,5 +16,8 @@ MADR format (`standards/adr-template.md`). Numbers are never reused.
 | [0010](0010-in-memory-prototype.md) | Static-data prototype: in-memory adapters, added after the database (Task 2) |
 | [0011](0011-mutation-testing-mutmut.md) | Mutation testing with mutmut: scope, one shared database (Task 3) |
 | [0012](0012-e2e-uvicorn-process-on-migrated-postgres.md) | E2E as a real uvicorn process on a migrated PostgreSQL (Task 3) |
+| [0013](0013-ci-github-actions-conventional-commits.md) | CI on GitHub Actions: one job per gate, our own Conventional Commits check (Task 4) |
+| [0014](0014-cd-render-staging.md) | Staging on Render: Docker web service + Postgres, deployed after CI passes (Task 4) |
+| [0015](0015-migrations-on-start-separate-data-index-seed.md) | Structural migrations on start; data updates, indexes and seed as separate steps (Task 4) |
 | [0016](0016-database-postgresql.md) | Database: PostgreSQL, kept from the imported code; SQLite and in-memory weighed (Task 2) |
 | [0017](0017-sql-in-query-modules.md) | Read-side SQL in `*Query` modules (the read DAO), transactions only via `TransactionManager` (Task 2) |

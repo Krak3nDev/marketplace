@@ -52,10 +52,12 @@ Readiness while migrating:
   compatible with the previous version of the code — a rule kept by review, not checked by a tool.
 
 ## Decision
-`CMD ["marketplace", "start"]`: structural migrations, then the API. `update-data`, `create-indexes` and `seed` are
-separate commands of the same image. `/api/ready` is the health check.
+Chosen: structural migrations in `marketplace start` (the image's CMD) and `update-data`, `create-indexes`, `seed` as
+separate commands of the same image, because the same start then works on every platform without CI reaching the
+database, and long work never runs inside the start-up window.
 
 ## Consequences
+- `/api/ready` is the health check: ready at head or when the database is ahead, 503 when behind or unreachable.
 - Every structural migration must work with the previous version of the code: add columns nullable/with a default,
   backfill with `update-data`, add NOT NULL / drop old columns in a later release (expand → backfill → contract).
 - A migration that cannot get its lock within 5 s fails the deploy; it is retried, not forced.
