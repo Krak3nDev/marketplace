@@ -11,7 +11,8 @@ checked the assignment texts, the course intro, the announcements and the teache
 is named.
 
 ## Decision Drivers
-- Free, and no payment card: a student account.
+- Free for a student account. (Checked on 2026-12-01: Render asks for a card to verify the account, a $1
+  authorisation that is not charged; the plan itself is free.)
 - Builds the existing `Dockerfile` from the repository; managed PostgreSQL next to it.
 - Pull model: the platform watches the repository and deploys only after the GitHub checks pass, so CI holds no
   deploy credentials and never sees the database.
@@ -23,16 +24,18 @@ is named.
   for the free tier; two providers and two accounts to set up.
 - **Fly.io (+ Fly Postgres)** — pros: Docker-native, `release_command` for migrations. Cons: a payment card is
   required even for the free allowance; deploy is `flyctl deploy` from Actions with an API token.
-- **Render (free web service + free Postgres)** — pros: no card; Blueprint `render.yaml` in the repository;
+- **Render (free web service + free Postgres)** — pros: free (a card only to verify the account); Blueprint `render.yaml` in the repository;
   `autoDeployTrigger: checksPass`; `healthCheckPath` keeps the old instance serving until the new one answers 2xx;
   internal DB URL injected as `DATABASE_URL`. Cons: free Postgres expires 30 days after creation; the service sleeps
   after 15 min idle (cold start up to ~1 min); one instance; no Shell, one-off jobs or `preDeployCommand` on free.
 
 ## Decision
-Render: `render.yaml` with a Docker web service on `main` (`autoDeployTrigger: checksPass`,
-`healthCheckPath: /api/ready`) and a free Postgres closed to the internet. Steps for the account — `docs/deploy.md`.
+Chosen: Render (a Docker web service and a free Postgres from `render.yaml`), because it builds our Dockerfile, deploys
+only after the GitHub checks pass without giving CI any credentials, and switches traffic on a health check.
 
 ## Consequences
+- `render.yaml`: `autoDeployTrigger: checksPass`, `healthCheckPath: /api/ready`, the database closed to the internet;
+  the account steps are in `docs/deploy.md`.
 - CD depends on CI: a red check on `main` means no deploy (the old version keeps running).
 - The database must be recreated every 30 days (Blueprint sync, migrations run on start, `seed` again); staging data
   is disposable.

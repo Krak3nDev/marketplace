@@ -24,13 +24,18 @@ def test_the_health_check_is_the_readiness_route() -> None:
     assert "/api/ready" in routes
 
 
-def test_main_is_deployed_only_after_the_checks_pass() -> None:
+def test_a_commit_is_deployed_only_after_the_checks_pass() -> None:
     assert _settings("autoDeployTrigger") == ["checksPass"]
-    assert _settings("branch") == ["main"]
+    # not pinned: the service follows the branch the Blueprint is linked to (main once the stack is merged)
+    assert _settings("branch") == []
+
+
+def test_no_setting_the_free_plan_refuses() -> None:
+    assert _settings("maxShutdownDelaySeconds") == []  # Render: "not supported for free tier services"
 
 
 def test_no_environment_value_is_committed() -> None:
     assert _settings("value") == []  # every variable comes from the database or is entered in the Dashboard
     keys = _settings("key")
     assert keys == ["DATABASE_URL", "PAYMENT_WEBHOOK_SECRET"]
-    assert re.search(r"key: PAYMENT_WEBHOOK_SECRET\n\s+sync: false", BLUEPRINT)
+    assert re.search(r"key: PAYMENT_WEBHOOK_SECRET\n\s+generateValue: true", BLUEPRINT)

@@ -1,6 +1,6 @@
-# 0012 — E2E tests: the service as a uvicorn process on a migrated PostgreSQL  (MADR)
+# 0012 — E2E tests: the service as a uvicorn process on a migrated PostgreSQL
 
-- **Status:** proposed (worked out with the AI during Task 3; accepted only after my review)
+- **Status:** accepted
 - **Date:** 2026-11-28
 
 ## Context
@@ -30,12 +30,14 @@ separate process, no startup from environment variables and no migrations, so it
   image Task 4 is changing.
 
 ## Decision
-`tests/e2e/`: a session fixture starts a PostgreSQL testcontainer, migrates it with `alembic upgrade head`
-(a subprocess, as in a deployment), starts uvicorn on a free port with an explicit environment, waits for
-`/api/health` and stops the process at the end. The tests are marked `e2e` (`make e2e`) and are part of
-`make test`. The integration tests now also build their schema with `alembic upgrade head`.
+Chosen: a uvicorn subprocess on a PostgreSQL testcontainer migrated with `alembic upgrade head`, because the service
+then starts the way it is deployed while `make test` stays one command and does not depend on the Task 4 image.
 
 ## Consequences
+- `tests/e2e/`: a session fixture starts the container, migrates it (a subprocess, as in a deployment), starts uvicorn
+  on a free port with an explicit environment, waits for `/api/health` and stops the process at the end. The tests
+  are marked `e2e` (`make e2e`) and are part of `make test`; the integration tests also build their schema with
+  `alembic upgrade head`.
 - Two journeys cover the paths that matter most to the business: a full purchase (sign-up, shop, catalog,
   checkout, signed webhook and its retry, fulfilment, stats, logout) and the failure path (forged, missing or
   tampered signature, a stranger's cancel, stock given back on cancel, a payment that comes too late).

@@ -1,6 +1,6 @@
-# 0011 — Mutation testing with mutmut, on one shared PostgreSQL per run  (MADR)
+# 0011 — Mutation testing with mutmut, on one shared PostgreSQL per run
 
-- **Status:** proposed (the scope is mine; the tool was the AI's default and is accepted only after my review)
+- **Status:** accepted
 - **Date:** 2026-11-28
 
 ## Context
@@ -37,12 +37,13 @@ Database per run:
   container start for each of ~1300 mutants, more than the tests themselves.
 
 ## Decision
-mutmut 3 over `domain/`, `application/` (without the byte-identical `json_shape.py`), auth
-(`session_id_provider.py`, `hasher.py`, `presentation/web/cookies.py`) and the adapters where a bug costs
-money or data (`payment_provider.py`, `persistence/order_repo.py`, `persistence/types.py`), with one shared
-PostgreSQL per run started by `make mutation`.
+Chosen: mutmut 3 over the scope I set, with one shared PostgreSQL per run started by `make mutation`, because it runs
+only the tests that cover each mutant and so finishes in minutes on this suite.
 
 ## Consequences
+- The scope: `domain/`, `application/` (without the byte-identical `json_shape.py`), auth (`session_id_provider.py`,
+  `hasher.py`, `presentation/web/cookies.py`) and the adapters where a bug costs money or data (`payment_provider.py`,
+  `persistence/order_repo.py`, `persistence/types.py`); the list lives in `[tool.mutmut]` of `pyproject.toml`.
 - `make mutation` takes 3–4 minutes here; the report is `docs/mutation-report.md`.
 - Skipped in mutation runs, and still run by `make test`: architecture rules, data-change trace, migration
   tests, e2e (the server process runs unmutated code, so it cannot kill a mutant).
