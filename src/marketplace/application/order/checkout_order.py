@@ -1,3 +1,4 @@
+import logging
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -13,6 +14,8 @@ from marketplace.domain.entities.order.repository import OrderRepository
 from marketplace.domain.entities.product.repository import ProductRepository
 from marketplace.domain.exceptions import DomainError, EntityNotFound
 from marketplace.domain.value_objects import Quantity
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -84,5 +87,6 @@ class CheckoutOrderCommand:
         if isinstance(order, EmptyOrder):  # unreachable: an empty request returned above
             raise DomainError("Order must contain at least one item")
         self._order_repo.add(order)
+        logger.info("checkout: %d line(s), total %s, waiting for payment", len(order.items), order.total_amount)
         await self._tm.commit()
         return CheckedOut(order_id=order.id)

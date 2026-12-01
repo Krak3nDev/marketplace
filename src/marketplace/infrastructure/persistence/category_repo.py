@@ -18,14 +18,16 @@ class SQLCategoryRepository(CategoryRepository):
         return found
 
     async def ancestor_ids(self, category_id: int) -> list[int]:
-        ancestors: list[int] = []
-        current = await self.by_id(category_id)
-        while current is not None and current.parent_category_id is not None:
-            if current.parent_category_id in ancestors:  # a cycle already stored: stop, the caller reports it
-                break
-            ancestors.append(current.parent_category_id)
-            current = await self.by_id(current.parent_category_id)
-        return ancestors
+        # one recursive statement for the whole chain (it was one SELECT per level: an N+1 over the tree depth);
+        # UNION, not UNION ALL, drops a repeated id, so a cycle already stored ends the walk
+        parent = categories_table.c.parent_category_id
+        chain = select(parent.label("ancestor_id")).where(categories_table.c.category_id == category_id)
+        ancestors = chain.cte("ancestors", recursive=True)
+        ancestors = ancestors.union(
+            select(parent).where(categories_table.c.category_id == ancestors.c.ancestor_id, parent.is_not(None))
+        )
+        found = await self._session.scalars(select(ancestors.c.ancestor_id).where(ancestors.c.ancestor_id.is_not(None)))
+        return list(found.all())
 
     async def is_in_use(self, category_id: int) -> bool:
         has_products = exists().where(products_table.c.category_id == category_id)

@@ -1,5 +1,6 @@
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm.attributes import set_committed_value
 
 from marketplace.domain.entities.session import Session
 from marketplace.domain.entities.session_repository import SessionRepository
@@ -28,3 +29,5 @@ class SQLSessionRepository(Repository[Session], SessionRepository):
                 .where(sessions_table.c.session_id == session.session_id)
                 .values(expires_at=session.expires_at)
             )
+        # already stored: otherwise the request's own transaction would autoflush the same UPDATE a second time
+        set_committed_value(session, "expires_at", session.expires_at)

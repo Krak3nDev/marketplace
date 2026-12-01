@@ -57,8 +57,8 @@ flowchart TB
     PR["presentation/web: FastAPI routes<br/>JSON → value objects → *Request; match on outcome → HTTP / problem+json"]
     AP["application: *Command (writes) · *Query (reads → TypedDict via json_object)"]
     DO["domain: entities, value objects, sum types, repository ports"]
-    IN["infrastructure: SQLAlchemy imperative mapping, repositories, TypeDecorators, HMAC provider, session cookie"]
-    MA["main: DI (dishka), config, global exception handlers"]
+    IN["infrastructure: SQLAlchemy imperative mapping, repositories, TypeDecorators, HMAC provider, session cookie;<br/>memory/: the static-data prototype (same ports, *Query subclasses)"]
+    MA["main: DI (dishka; storage chosen by MARKETPLACE_STORAGE), config, logging.json, global exception handler"]
     PR --> AP --> DO
     IN -.implements ports of.-> DO
     AP -->|"*Query only: tables for reads (CQRS)"| IN
@@ -158,3 +158,14 @@ sequenceDiagram
 
 What each step writes to the database is traced by `test_data_changes_per_scenario`
 (`docs/evidence/task1-data-changes.md`).
+
+## Static-data prototype (`MARKETPLACE_STORAGE=memory`, ADR 0010)
+The in-memory adapters behind the same ports; these details were chosen by the AI and reviewed in the Task 2 PR:
+- an APP-scoped `MemoryStore` seeded with static data (`seed.py`: two users, a shop, a category tree, three products);
+- a REQUEST-scoped unit of work that hands out private copies and writes back only changed rows on `commit()`, so a
+  refused command changes nothing, as a rolled-back transaction would;
+- one `asyncio.Lock` held from `lock_by_ids` / `by_id(for_update=True)` until commit, standing in for
+  `SELECT … FOR UPDATE`;
+- the database's three unique keys (email, one shop per user, transaction id) checked on `commit()`: a lost
+  check-then-write race raises `UniqueViolation` and writes nothing, as the unique index does (`f76f8b4`);
+- the read side is subclasses of the SQL `*Query` classes, which dishka provides for the same types (`main/di/storage.py`).

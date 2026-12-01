@@ -11,3 +11,8 @@ MADR format (`standards/adr-template.md`). Numbers are never reused.
 | 0005 | withdrawn on review: order states as single-table inheritance — an implementation detail, kept in `ai/05` |
 | [0006](0006-errors-as-types.md) | Errors as types: exceptions only for the global handler |
 | 0007 | withdrawn on review: line length 120 — a formatting setting, kept in `ai/02` |
+| [0008](0008-business-process-id-logging.md) | Business-process id on every log line: asgi-correlation-id (Task 2) |
+| [0009](0009-dependency-management.md) | Dependencies: dishka DI, a ContextVar for the business-process id (Task 2) |
+| [0010](0010-in-memory-prototype.md) | Static-data prototype: in-memory adapters, added after the database (Task 2) |
+| [0016](0016-database-postgresql.md) | Database: PostgreSQL, kept from the imported code; SQLite and in-memory weighed (Task 2) |
+| [0017](0017-sql-in-query-modules.md) | Read-side SQL in `*Query` modules (the read DAO), transactions only via `TransactionManager` (Task 2) |

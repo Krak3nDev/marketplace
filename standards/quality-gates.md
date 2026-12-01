@@ -24,5 +24,6 @@ on every pull request, where all of them always run. A red gate blocks the commi
 7. Every use case is `*Command` / `*Query`; input is one keyword-only frozen `*Request` (or none); a Command returns frozen dataclass(es).
 8. An order transition's result reaches `save()` / `add()`.
 9. Dependencies point inwards (domain → common; infrastructure / presentation never import each other or `main`).
+10. No SQLAlchemy or psycopg in `presentation/`, `domain/`, `common/` (ADR 0017).
 
 Each rule has a test with a good example and mutated bad ones, so a rule that silently stops working fails too.
