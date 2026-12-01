@@ -1,7 +1,5 @@
 # 10 — Task 4: CI/CD and deployment
 
-## My prompts (lightly edited)
-
 ## My answers to the AI's questions
 - **Hosting** (on where to host staging): «Что нам подойдёт, и говорил ли преподаватель, где это можно
   взять?» (original: «что подойдет нам и говорил ли преподователь где мы можем это взять?») — AI checked the assignment texts, the course intro, the announcements and the teacher's showcase repository:
@@ -10,7 +8,7 @@
 - **Repository visibility** (free-plan branch protection needs a public repository): «Сделать публичным».
 
 ## Spec
-`tasks/task4/spec.md` — from the assignment text, as I said above; my words are quoted in its «Намір».
+`tasks/task4/spec.md` — from the assignment text; my words are quoted in its «Намір».
 
 ## How the AI worked
 - Separate session (git worktree, branch `task4/ci-cd` on top of Task 3), in parallel with Tasks 2 and 3; a critic
