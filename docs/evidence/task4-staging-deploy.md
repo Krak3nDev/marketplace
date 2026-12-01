@@ -4,20 +4,24 @@ Staging: <https://marketplace-staging-sn2r.onrender.com> (API under `/api`, docs
 `marketplace-staging` (`render.yaml`), linked to `task4/ci-cd` until the stack is merged into `main`.
 
 ## A deploy waits for CI (`autoDeployTrigger: checksPass`), 2026-12-01 (UTC)
-| Time | Event |
-|---|---|
-| 10:57:32 | commit `21c1820` pushed |
-| 10:57:50–10:59:30 | the eight checks finish (Commits 10:57:50 … Tests 10:59:30), all success |
-| 11:00:13 | `/api/version` switches from `ee55b6c` to `21c1820` |
+Three pushes to `task4/ci-cd`; each deployed only after all eight checks of that commit were green.
+| Commit | Pushed | Last of the 8 checks done (all success) | `/api/version` switches |
+|---|---|---|---|
+| `21c1820` | 10:57:32 | 10:59:30 | 11:00:13 (+43 s) |
+| `abd452d` | 11:10:56 | 11:12:58 | 11:13:42 (+44 s) |
+| `b23033c` | 11:14:56 | 11:17:08 | 11:17:53 (+45 s) |
 
 ## The switch: no failed request (blue-green via `healthCheckPath: /api/ready`)
-`/api/ready` and `/api/version` polled once a second from 10:59:25 to 11:10:19 UTC: **507 samples, 0 not 200**.
-Changes seen:
+`/api/ready` and `/api/version` polled once a second from 10:59:25 to 11:19:24 UTC, through all three deploys:
+**922 samples, 0 not 200**. Changes seen:
 ```
 10:59:25 ready=200 version=ee55b6c
 11:00:13 ready=200 version=21c1820
+11:13:42 ready=200 version=abd452d
+11:17:53 ready=200 version=b23033c
 ```
-The old version answered until the new one was ready; the version changed between two successful samples.
+Each time the old version answered until the new one was ready, and the version changed between two successful
+samples (e.g. 11:13:41 `21c1820` → 11:13:42 `abd452d`).
 
 ## A user journey on staging over HTTPS (`make staging-smoke` → `scripts/staging_smoke.py`, the E2E path without the signed payment)
 The payment webhook is signed with `PAYMENT_WEBHOOK_SECRET`, which Render generated and only the Dashboard shows, so
