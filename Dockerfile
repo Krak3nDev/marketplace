@@ -51,4 +51,4 @@ EXPOSE 8000
 
 # Structural migrations (alembic upgrade head), then the API on $PORT — the same start on staging and prod.
 # Data updates, online indexes and seed are separate commands: marketplace update-data | create-indexes | seed
-CMD ["marketplace", "start"]
+CMD ["marketplace", "strat"]
