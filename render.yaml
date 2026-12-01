@@ -7,12 +7,12 @@ services:
     runtime: docker  # built from ./Dockerfile; its CMD `marketplace start` migrates, then serves
     plan: free
     region: frankfurt
-    branch: main
-    # CD: a commit on main is deployed only after all its GitHub checks pass (the CI jobs); a red CI deploys nothing
+    # no `branch:` — the service deploys the branch the Blueprint is linked to (main; task4/ci-cd until the stack is
+    # merged). CD: a commit there is deployed only after all its GitHub checks pass; a red CI deploys nothing
     autoDeployTrigger: checksPass
     # blue-green: the new instance gets traffic only once this answers 2xx; until then the old one keeps serving
     healthCheckPath: /api/ready
-    maxShutdownDelaySeconds: 30  # after the switch, the old instance gets SIGTERM and 30 s to finish its requests
+    # maxShutdownDelaySeconds is refused on the free plan ("not supported for free tier services"): Render's default applies
     envVars:
       - key: DATABASE_URL
         fromDatabase:
