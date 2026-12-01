@@ -19,7 +19,7 @@ services:
           name: marketplace-staging-db
           property: connectionString  # internal network URL; the CI runner has no access to it
       - key: PAYMENT_WEBHOOK_SECRET
-        sync: false  # the payment provider's webhook secret: entered in the Dashboard, never committed
+        generateValue: true  # Render generates it once: nobody types it, it is never committed (Dashboard → Environment)
 
 databases:
   - name: marketplace-staging-db

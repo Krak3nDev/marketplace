@@ -24,10 +24,10 @@ CI [`.github/workflows/code-quality.yaml`](../.github/workflows/code-quality.yam
 
 1. Зареєструватися на <https://render.com> через GitHub. Render просить картку для верифікації акаунта (тимчасова
    авторизація $1, не списується); free-план безкоштовний. GitHub App Render — лише на цей репозиторій.
-2. Dashboard → **New → Blueprint** → дати Render доступ до репозиторію `Krak3nDev/marketplace` → гілка `main`,
-   файл `render.yaml`.
-3. Render попросить значення `PAYMENT_WEBHOOK_SECRET` (`sync: false`). Згенерувати й вставити, ніде не комітити:
-   `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`.
+2. Dashboard → **New → Blueprint** → дати Render доступ до репозиторію `Krak3nDev/marketplace` → гілка `main`
+   (до злиття стеку — `task4/ci-cd`), файл `render.yaml`.
+3. `PAYMENT_WEBHOOK_SECRET` Render генерує сам (`generateValue: true`): ніхто його не вводить і не комітить;
+   переглянути — сервіс → Environment.
 4. **Apply**. Render створить `marketplace-staging-db` і `marketplace-staging`, перший деплой піде одразу.
 5. Перевірити у вебсервісі: Settings → Build & Deploy → *Auto-Deploy*: **After CI Checks Pass**; Health Check Path:
    `/api/ready`.

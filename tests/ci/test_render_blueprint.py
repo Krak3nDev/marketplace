@@ -38,4 +38,4 @@ def test_no_environment_value_is_committed() -> None:
     assert _settings("value") == []  # every variable comes from the database or is entered in the Dashboard
     keys = _settings("key")
     assert keys == ["DATABASE_URL", "PAYMENT_WEBHOOK_SECRET"]
-    assert re.search(r"key: PAYMENT_WEBHOOK_SECRET\n\s+sync: false", BLUEPRINT)
+    assert re.search(r"key: PAYMENT_WEBHOOK_SECRET\n\s+generateValue: true", BLUEPRINT)
