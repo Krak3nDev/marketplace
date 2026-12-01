@@ -74,3 +74,33 @@
   — до 14: при CPU 99.8 % транзакція запиту «простоює», поки її цикл чекає на CPU; критерій 6 у першому
   формулюванні («жодного idle») для такого режиму був надто суворий і уточнений (`ai/11`). Обмеження частоти
   login не зроблено.
+
+## Докази до ADR 0019 і 0020 (перенесено з ADR: вимірювання й тести — тут, рішення — там)
+
+### ADR 0019 — бібліотека хешування
+- Good: the event loop keeps serving while a hash runs: p95 of the mix 936 → 65 ms (`after-hashing`), 26 ms on the
+  final code with one hashing thread (`after-deadlock-fix`), every target met;
+  a password over bcrypt's 72-byte limit is now a 422 instead of an unhandled 500 (found by the library's tests:
+  bcrypt>=5 raises on more than 72 bytes, while `Password` allows 128 characters).
+- Bad: the hash still costs ~0.2 s of CPU; on a 1-CPU instance logins compete with requests for the CPU. With two
+  hashing threads the container hit its CPU quota (throttled 14–28 s a minute, p95 58–65 ms); one thread, now the
+  default (`PASSWORD_HASHING_THREADS`), 2–9 s and p95 17–27 ms. A flood of logins queues in the semaphore without a bound — rate limiting of
+  `/auth/login` is not done.
+- Watch: `HashingConfig.threads` / `max_concurrent` must follow the instance's CPU count; tests that build
+  `Config` get the defaults (cost 12) unless they pass a `HashingConfig`.
+
+### ADR 0020 — індекс `orders(user_id)` і обмежений пул
+- After (`docs/evidence/task5/after/`, `3c6e956`): no refused connections, at most 12 in use; the plan of
+  `/orders/me` is a Bitmap Index Scan, 1.49 → 0.12 ms (`after/explain.txt`). The index's effect on the latency of
+  the whole mix is within the spread — the honest size of this fix at 60 000 orders.
+- The bound alone was not enough: at 3× the rate (`after-x3`) no connection was refused, but 84 % of requests timed
+  out in the pool while the CPU was a third used — the 20 connections sat idle in transactions (logins during the
+  hash, `02569e0`; the identity check holding one connection while asking for a second, a pool deadlock,
+  `74d8a32`). After both: 42 % errors at 3×, 204 req/s served, the CPU (99.8 %) is the limit
+  (`after-deadlock-fix-x3`).
+- Rule that follows: the identity check never holds a connection while it asks for a second, when it is the
+  request's first statement (every route asks who is signed in first). A command that reads before asking would
+  still nest (`by_id` falls back to the request's connection) — watch it. `tests/integration/test_pool_deadlock.py`
+  serves `/orders/me`, the seller statistics, checkout and logout from a pool of one connection.
+- Watch: `POOL_SIZE + MAX_OVERFLOW` per instance × instances must stay well under `max_connections`
+  (`tests/infrastructure/test_connection_pool.py`); `marketplace create-indexes` must run after this deploy.

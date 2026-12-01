@@ -1,6 +1,6 @@
 # 0020 — Database: an online index on `orders(user_id)` and a pool bounded below `max_connections`
 
-- **Status:** proposed (the student accepts or changes it)
+- **Status:** accepted
 - **Date:** 2026-11-28
 
 ## Context
@@ -35,20 +35,15 @@ Two database findings of the Task 5 baseline (`docs/evidence/task5/baseline/`, `
   `user_id` filter into the scan (the plan filters at the Seq Scan); paging `/orders/me` changes the API.
 
 ## Decision
-Bound the pool to 10 + 10 with a 5 s timeout, and add `ix_orders_user_id` as an online index.
+Chosen: bound the pool to 10 + 10 with a 5 s timeout and add `ix_orders_user_id` as an online index, because one
+process must never take the database's shared connection limit and `/orders/me` must not scan every order.
 
 ## Consequences
-- After (`docs/evidence/task5/after/`, `3c6e956`): no refused connections, at most 12 in use; the plan of
-  `/orders/me` is a Bitmap Index Scan, 1.49 → 0.12 ms (`after/explain.txt`). The index's effect on the latency of
-  the whole mix is within the spread — the honest size of this fix at 60 000 orders.
-- The bound alone was not enough: at 3× the rate (`after-x3`) no connection was refused, but 84 % of requests timed
-  out in the pool while the CPU was a third used — the 20 connections sat idle in transactions (logins during the
-  hash, `02569e0`; the identity check holding one connection while asking for a second, a pool deadlock,
-  `74d8a32`). After both: 42 % errors at 3×, 204 req/s served, the CPU (99.8 %) is the limit
-  (`after-deadlock-fix-x3`).
-- Rule that follows: the identity check never holds a connection while it asks for a second, when it is the
-  request's first statement (every route asks who is signed in first). A command that reads before asking would
-  still nest (`by_id` falls back to the request's connection) — watch it. `tests/integration/test_pool_deadlock.py`
-  serves `/orders/me`, the seller statistics, checkout and logout from a pool of one connection.
-- Watch: `POOL_SIZE + MAX_OVERFLOW` per instance × instances must stay well under `max_connections`
-  (`tests/infrastructure/test_connection_pool.py`); `marketplace create-indexes` must run after this deploy.
+- Good: no refused connections; `/orders/me` uses an index scan. The index's effect on the whole mix is within the
+  spread at 60 000 orders.
+- Bad: under overload the excess waits up to 5 s for a connection before its 503; the bound alone exposed a pool
+  deadlock, fixed separately (logins no longer hold a connection during the hash; the identity check no longer holds
+  one while it asks for a second).
+- Watch: `POOL_SIZE + MAX_OVERFLOW` per instance × instances must stay well under `max_connections`;
+  `marketplace create-indexes` must run after this deploy.
+- The measurements and tests behind this ADR: `tasks/task5/audit.md`, section «Докази до ADR 0019 і 0020».

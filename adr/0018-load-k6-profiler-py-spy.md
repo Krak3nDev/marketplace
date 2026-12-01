@@ -1,6 +1,6 @@
 # 0018 — Load and profiling: k6 (open model) in Docker, py-spy as a sidecar, pg_stat_statements
 
-- **Status:** proposed (the student accepts or changes it)
+- **Status:** accepted
 - **Date:** 2026-11-28
 
 ## Context
@@ -38,11 +38,13 @@ criteria 1–3). The system is the Task 4 image (`marketplace start`, one uvicor
   `pg_stat_statements` ranks the statements of the real load by total time, EXPLAIN shows their plans.
 
 ## Decision
-k6 in Docker with one constant-arrival-rate executor per scenario; py-spy as a sidecar, one nonblocking recorder;
-`pg_stat_statements` reset before each run and dumped after it; all driven by `perf/run.py` (`make load-up`,
-`load`, `profile`, `explain`, `load-down`).
+Chosen: k6 (open model, one constant-arrival-rate executor per scenario) in Docker, py-spy as a sidecar, and
+`pg_stat_statements` + `EXPLAIN`, because arrivals must not wait for a slow server, the profiler must see waiting as
+well as CPU, and nothing has to be added to the image.
 
 ## Consequences
+- One nonblocking py-spy recorder; `pg_stat_statements` reset before each run and dumped after it; all driven by
+  `perf/run.py` (`make load-up`, `load`, `profile`, `explain`, `load-down`).
 - Fixed CPU limits (API 1, DB 2, k6 2) make runs comparable on a shared laptop, but the numbers are the laptop's,
   not staging's; the comparison before/after is what counts. Other containers on the host are recorded per run.
 - k6 counts a refused or failed request as an error, so a saturated server shows up as errors and dropped

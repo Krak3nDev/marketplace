@@ -1,6 +1,6 @@
 # 0019 — The most vulnerable module, password hashing, becomes the library `packages/password-hashing`
 
-- **Status:** proposed (the student accepts or changes it)
+- **Status:** accepted
 - **Date:** 2026-11-28
 
 ## Context
@@ -44,18 +44,14 @@ implementations.
   the app's tables and cookies; extracting them would move SQL into the library.
 
 ## Decision
-The workspace member with Protocols, a stdlib-only core and adapters; the application owns and injects the thread
-pool and picks bcrypt with cost 12 (`HashingConfig`: 1 thread and 1 hash at once by default, measured), all in
-`main/`.
+Chosen: a uv workspace member with Protocols, a stdlib-only core and adapters, with the thread pool and bcrypt injected
+by the application, because the hash leaves the event loop while the library knows no implementation of its ports.
 
 ## Consequences
-- Good: the event loop keeps serving while a hash runs: p95 of the mix 936 → 65 ms (`after-hashing`), 26 ms on the
-  final code with one hashing thread (`after-deadlock-fix`), every target met;
-  a password over bcrypt's 72-byte limit is now a 422 instead of an unhandled 500 (found by the library's tests:
-  bcrypt>=5 raises on more than 72 bytes, while `Password` allows 128 characters).
-- Bad: the hash still costs ~0.2 s of CPU; on a 1-CPU instance logins compete with requests for the CPU. With two
-  hashing threads the container hit its CPU quota (throttled 14–28 s a minute, p95 58–65 ms); one thread, now the
-  default (`PASSWORD_HASHING_THREADS`), 2–9 s and p95 17–27 ms. A flood of logins queues in the semaphore without a bound — rate limiting of
-  `/auth/login` is not done.
-- Watch: `HashingConfig.threads` / `max_concurrent` must follow the instance's CPU count; tests that build
-  `Config` get the defaults (cost 12) unless they pass a `HashingConfig`.
+- Good: the event loop keeps serving while a hash runs, and every latency target of the spec is met; a password
+  over bcrypt's 72-byte limit is a 422 instead of an unhandled 500.
+- Bad: a hash still costs ~0.2 s of CPU, so on a 1-CPU instance logins compete with requests; more than one hashing
+  thread there makes it worse. A flood of logins queues without a bound: `/auth/login` has no rate limit.
+- Watch: `HashingConfig` (threads, concurrent hashes, bcrypt cost 12; one thread by default,
+  `PASSWORD_HASHING_THREADS`) must follow the instance's CPU count; it is wired in `main/`.
+- The measurements behind this ADR: `tasks/task5/audit.md`, section «Докази до ADR 0019 і 0020».
