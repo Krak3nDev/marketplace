@@ -23,7 +23,7 @@ AI: removed both; the decisions stay recorded in ai/05 (order states) and ai/02 
 AI: an independent critic (Claude Fable) read the assignment, the DoD (з AI) and the branches. Fixed on this branch:
 - the sliding session expiry was never written on read-only requests (spec claimed it was) — `SessionRepository.save_expiry`;
 - six commit SHAs cited in the audits died with the history rewrite — replaced; the audit no longer claims rule 9
-  landed before the fixes (both are in `4372c13`);
+  landed before the fixes (both are in `baaa80d`);
 - hook evidence regenerated on the current hook set;
 - CI had no build step although `standards/quality-gates.md` said every gate runs in CI; `make check` rewrote files;
 - `spec.md` cut to one page: the intent is my own words only, details moved to `docs/`;
