@@ -55,4 +55,4 @@ summary: (done in 1.50 seconds)
 🥊 ruff-lint (0.15 seconds)
 🥊 mypy (1.50 seconds)
 $ git log --oneline -1   # commit was rejected, HEAD unchanged
-1c44d25 build: uv build gate in CI, make check no longer rewrites files, real project description
+2817f30 build: uv build gate in CI, make check no longer rewrites files, real project description
