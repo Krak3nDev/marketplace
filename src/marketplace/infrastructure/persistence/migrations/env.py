@@ -7,6 +7,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from marketplace.infrastructure.config import DbConfig
+from marketplace.infrastructure.persistence.operations.indexes import ONLINE_INDEXES
 from marketplace.infrastructure.persistence.tables.base import mapper_registry
 
 # this is the Alembic Config object, which provides
@@ -28,6 +29,20 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 target_metadata = mapper_registry.metadata
+
+# indexes built online by `marketplace create-indexes` (operations/indexes.py) are not in the metadata:
+# autogenerate and `alembic check` must not ask to drop them
+ONLINE_INDEX_NAMES = frozenset(index.name for index in ONLINE_INDEXES)
+
+# a structural migration that waits for a lock longer than this fails instead of queueing every query behind it;
+# the start fails, the old version keeps serving, and the deploy can be retried
+LOCK_TIMEOUT = "5s"
+MIGRATION_LOCK = 7_202_603  # pg_advisory_xact_lock key: two instances starting at once migrate one after the other
+
+
+def include_object(obj: object, name: str | None, type_: str, reflected: bool, compare_to: object) -> bool:
+    return not (type_ == "index" and name in ONLINE_INDEX_NAMES)
+
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -51,6 +66,7 @@ def run_migrations_offline() -> None:
     context.configure(
         url=url,
         target_metadata=target_metadata,
+        include_object=include_object,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
@@ -60,9 +76,11 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(connection=connection, target_metadata=target_metadata, include_object=include_object)
 
     with context.begin_transaction():
+        connection.exec_driver_sql(f"SELECT pg_advisory_xact_lock({MIGRATION_LOCK})")  # first: may wait long
+        connection.exec_driver_sql(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT}'")
         context.run_migrations()
 
 

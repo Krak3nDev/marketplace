@@ -1163,9 +1163,6 @@ async def test_data_changes_per_scenario(
     assert logout == ["sessions: UPDATE revoked_at: None -> <time>"]
 
 
-# ---------- written after mutation testing: behaviour no test pinned down ----------
-
-
 @pytest.mark.asyncio(loop_scope="session")
 async def test_owner_updates_every_product_field_and_others_cannot(app: FastAPI) -> None:
     async with _client(app) as seller, _client(app) as outsider:

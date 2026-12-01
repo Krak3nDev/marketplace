@@ -1,0 +1,76 @@
+# Task 4: the image starts the API, migrating first (local run, 2026-11-28, image built at cbcdf65, postgres:16)
+# replay: make image; then the docker run / curl commands below (docs/deploy.md)
+
+$ docker build --build-arg GIT_SHA=cbcdf65fdead848a05c11107d28ace64257dfb86 -t marketplace:task4 .
+$ docker run -d --name mkt-t4-api --network mkt-t4 -p 18000:10000 -e PORT=10000 \
+    -e DATABASE_URL=postgresql://shop:***@mkt-t4-db/shop -e PAYMENT_WEBHOOK_SECRET=*** marketplace:task4
+INFO     alembic.runtime.migration:211 - Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:214 - Will assume transactional DDL.
+INFO     marketplace.main.cli:57 - structural migrations: alembic upgrade head
+INFO     alembic.runtime.migration:211 - Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:214 - Will assume transactional DDL.
+INFO     alembic.runtime.migration:622 - Running upgrade  -> 098ffa38f75e, init
+INFO     alembic.runtime.migration:622 - Running upgrade 098ffa38f75e -> 7387826afee5, add order tables
+INFO     alembic.runtime.migration:622 - Running upgrade 7387826afee5 -> fa37c53c448c, add catalog tables
+INFO     alembic.runtime.migration:622 - Running upgrade fa37c53c448c -> eb60ef8cef4c, add seller to order items
+INFO     alembic.runtime.migration:622 - Running upgrade eb60ef8cef4c -> 37d254e73805, unique order transaction id
+INFO     alembic.runtime.migration:622 - Running upgrade 37d254e73805 -> 5b1e0c7d2a91, enum server defaults store names, like the ORM does
+INFO     alembic.runtime.migration:622 - Running upgrade 5b1e0c7d2a91 -> 9c3d2f1a7b64, orders: one row per state of the Order sum type, guarded by CHECK constraints
+INFO     alembic.runtime.migration:622 - Running upgrade 9c3d2f1a7b64 -> b4e8a1c9d2f3, seller details are required, like the Seller entity says
+INFO     marketplace.main.cli:59 - structural migrations: done
+INFO     uvicorn.error:84 - Started server process [1]
+INFO     uvicorn.error:48 - Waiting for application startup.
+INFO     uvicorn.error:62 - Application startup complete.
+INFO     uvicorn.error:216 - Uvicorn running on http://0.0.0.0:10000 (Press CTRL+C to quit)
+$ curl -s localhost:18000/api/health
+{"message":"success"} [200]
+$ curl -s localhost:18000/api/ready
+{"status":"ready","schema":"b4e8a1c9d2f3"} [200]
+$ curl -s localhost:18000/api/version
+{"commit":"cbcdf65fdead848a05c11107d28ace64257dfb86","version":"0.1.0"} [200]
+
+$ docker restart mkt-t4-api   # a second start: migrations already at head
+INFO     uvicorn.error:264 - Shutting down
+INFO     uvicorn.error:67 - Waiting for application shutdown.
+INFO     uvicorn.error:76 - Application shutdown complete.
+INFO     uvicorn.error:94 - Finished server process [1]
+INFO     alembic.runtime.migration:211 - Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:214 - Will assume transactional DDL.
+INFO     marketplace.main.cli:57 - structural migrations: alembic upgrade head
+INFO     alembic.runtime.migration:211 - Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:214 - Will assume transactional DDL.
+INFO     marketplace.main.cli:59 - structural migrations: done
+INFO     uvicorn.error:84 - Started server process [1]
+INFO     uvicorn.error:48 - Waiting for application startup.
+INFO     uvicorn.error:62 - Application startup complete.
+INFO     uvicorn.error:216 - Uvicorn running on http://0.0.0.0:10000 (Press CTRL+C to quit)
+$ curl -s localhost:18000/api/ready
+{"status":"ready","schema":"b4e8a1c9d2f3"} [200]
+$ docker run --rm --network mkt-t4 -e DATABASE_URL=... marketplace:task4 marketplace seed
+INFO     marketplace.main.cli:93 - seed: 4 categories added
+$ docker run --rm --network mkt-t4 -e DATABASE_URL=... marketplace:task4 marketplace seed
+INFO     marketplace.main.cli:93 - seed: 0 categories added
+$ docker run --rm --network mkt-t4 -e DATABASE_URL=... marketplace:task4 marketplace create-indexes
+INFO     marketplace.main.cli:91 - online indexes: built ['ix_products_category_id', 'ix_categories_parent_category_id']
+$ docker run --rm --network mkt-t4 -e DATABASE_URL=... marketplace:task4 marketplace create-indexes
+INFO     marketplace.main.cli:91 - online indexes: built none (all exist)
+$ docker run --rm --network mkt-t4 -e DATABASE_URL=... marketplace:task4 marketplace update-data
+INFO     marketplace.main.cli:89 - data updates: rows changed {}
+$ docker run --rm -e RENDER_GIT_COMMIT=0123abc ... (runtime variable wins over the baked GIT_SHA)
+{"commit":"0123abc","version":"0.1.0"} [200]
+$ docker stop mkt-t4-db; curl /api/ready; curl /api/health
+{"status":"database unreachable","error":"OperationalError"} [503]
+{"message":"success"} [200]
+
+# the database restarted; then a rollback: the image is older than the database
+$ psql -c "UPDATE alembic_version SET version_num = 'ffffffffffff'"   # as if a newer version had migrated
+$ docker rm -f mkt-t4-api; docker run ... marketplace:task4   # the older image starts (a rollback)
+INFO     alembic.runtime.migration:211 - Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:214 - Will assume transactional DDL.
+WARNING  marketplace.main.cli:55 - structural migrations: skipped, the database is at ('ffffffffffff',), newer than this version
+INFO     uvicorn.error:84 - Started server process [1]
+INFO     uvicorn.error:48 - Waiting for application startup.
+INFO     uvicorn.error:62 - Application startup complete.
+INFO     uvicorn.error:216 - Uvicorn running on http://0.0.0.0:10000 (Press CTRL+C to quit)
+$ curl -s localhost:18000/api/ready
+{"status":"ready","schema":["ffffffffffff"],"note":"database is ahead"} [200]

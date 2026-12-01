@@ -1,0 +1,13 @@
+$ git commit -m "added commit checker"      # local run, 2026-11-28; pre-commit passed, then:
+╭─────────────────────────────────────────╮
+│ 🥊 lefthook  v2.2.2   hook:  commit-msg │
+╰─────────────────────────────────────────╯
+┃  conventional-commits ❯
+this commit: not `type(scope): description`, type one of feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
+    'added commit checker'
+1 of 1 commit(s) are not Conventional Commits
+exit status 1
+  ────────────────────────────────────
+summary: (done in 0.08 seconds)
+🥊 conventional-commits (0.08 seconds)
+(commit refused; nothing was committed)

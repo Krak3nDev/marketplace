@@ -1,18 +1,22 @@
 # Quality gates
 
-Every gate runs on every commit that touches the files it checks (lefthook `pre-commit`, `make hooks` once per clone:
-format, lint, types and architecture run when Python files are staged; smoke and build on every commit) and in **CI**
-on every pull request, where all of them always run. A red gate blocks the commit / the merge; skipping hooks (`--no-verify`, `LEFTHOOK=0`) is not allowed.
+Format, lint, types and architecture run on every commit that stages Python files; smoke, build and the commit
+message on every commit (lefthook `pre-commit` / `commit-msg`, `make hooks` once per clone). **Every** gate always runs
+in **CI** (`.github/workflows/code-quality.yaml`) on every pull request and every push to `main`. A red gate blocks the
+commit / the merge; skipping hooks (`--no-verify`, `LEFTHOOK=0`) is not allowed. Each CI job has a stable name: that
+name is the required status check on `main`.
 
-| Gate | Command | Blocks |
-|---|---|---|
-| Format | `uv run ruff format --check` | unformatted code (line length 120) |
-| Lint | `uv run ruff check` | lint errors, unused imports, import order |
-| Types | `uv run mypy src tests` | anything strict mypy rejects, explicit `Any`, untyped imports (`disallow_any_explicit/decorated/unimported`), `# type: ignore` without a code |
-| Architecture | `uv run pytest tests/architecture` (`make arch`) | the AST rules below |
-| Smoke | `uv run pytest tests/test_smoke.py` | the app not assembling or an endpoint not routed |
-| Build | `uv build` | a package that does not build |
-| Tests (CI, `make check`) | `uv run pytest` | unit, integration (PostgreSQL in Docker), migration (`alembic upgrade head` + `alembic check`), data-change trace |
+| Gate | CI job | Command | Blocks |
+|---|---|---|---|
+| Format | `Format` | `uv run ruff format --check` | unformatted code (line length 120) |
+| Lint | `Lint` | `uv run ruff check` | lint errors, unused imports, import order |
+| Types | `Types` | `uv run mypy src tests` | anything strict mypy rejects, explicit `Any`, untyped imports (`disallow_any_explicit/decorated/unimported`), `# type: ignore` without a code |
+| Architecture | `Architecture` | `uv run pytest tests/architecture` (`make arch`) | the AST rules below |
+| Smoke | (in `Tests`) | `uv run pytest tests/test_smoke.py` | the app not assembling or an endpoint not routed |
+| Build | `Build` | `uv build` | a package that does not build |
+| Tests | `Tests` | `uv run pytest` (`make check`; in CI without `tests/architecture`, which has its own job) | unit, integration (PostgreSQL in Docker), migration (`alembic upgrade head` + `alembic check`), deploy steps, data-change trace |
+| Image | `Docker` | `docker build` + run against an empty PostgreSQL (`make image`) | an image that does not build, migrate, reach `/api/ready` or report this commit at `/api/version` |
+| Commits | `Commits` (PRs) | `python3 scripts/check_commits.py` (`make commits`; hook: `--file`) | a commit subject that is not `type(scope): description` (Conventional Commits) |
 
 ## Architecture rules (`tests/architecture/ast_rules.py`)
 1. SQLAlchemy in `application` only inside query modules, only query-building names.

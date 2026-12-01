@@ -25,6 +25,13 @@ make run                   # uvicorn з --log-config logging.json (PORT=8000 з�
 `buyer@example.com` / `seller@example.com`, пароль `supersecret` (`infrastructure/memory/seed.py`).
 Реальний лог сервера з business-process id: `make logs-demo` → `docs/evidence/task2-log-sample.txt`.
 
+Як на стейджі (той самий образ і старт — міграції структури, потім API; `/api/ready`, `/api/version`):
+```bash
+docker compose up --build  # або: make image && docker run -e DATABASE_URL=… -e PAYMENT_WEBHOOK_SECRET=… marketplace:local
+```
+CI, CD на Render, міграції / дані / індекси / seed — [`tasks/task4/spec.md`](tasks/task4/spec.md),
+[`docs/deploy.md`](docs/deploy.md).
+
 ## Перевірки
 ```bash
 make check   # ruff format + ruff check + mypy src tests + AST-правила + pytest (інтеграційні — у Docker)

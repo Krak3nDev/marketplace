@@ -3,7 +3,7 @@
 import os
 from dataclasses import dataclass
 
-from sqlalchemy import URL
+from sqlalchemy import URL, make_url
 
 __all__ = ["DbConfig", "PaymentConfig"]
 
@@ -40,12 +40,31 @@ class DbConfig:
 
     @classmethod
     def from_env(cls) -> "DbConfig":
+        # a hosting platform gives one connection string (Render: `fromDatabase.connectionString`); locally and in
+        # tests the separate POSTGRES_* variables are used
+        if database_url := os.environ.get("DATABASE_URL", "").strip():
+            return cls.from_url(database_url)
         return cls(
             host=os.environ["POSTGRES_HOST"],
             password=os.environ["POSTGRES_PASSWORD"],
             user=os.environ["POSTGRES_USER"],
             database=os.environ["POSTGRES_DB"],
             port=int(os.environ["POSTGRES_PORT"]),
+        )
+
+    @classmethod
+    def from_url(cls, database_url: str) -> "DbConfig":
+        url = make_url(database_url)
+        if url.get_backend_name() != "postgresql":
+            raise RuntimeError(f"DATABASE_URL must be a postgresql:// URL, not {url.get_backend_name()}://")
+        if not (url.host and url.username and url.password and url.database):
+            raise RuntimeError("DATABASE_URL must name the host, user, password and database")
+        return cls(
+            host=url.host,
+            password=url.password,
+            user=url.username,
+            database=url.database,
+            port=url.port or 5432,
         )
 
 

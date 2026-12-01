@@ -20,3 +20,10 @@ pre-commit:
       run: uv run pytest -q tests/test_smoke.py
     build:
       run: uv build --quiet --out-dir "$(mktemp -d)"
+
+# commit-msg blocks a subject that is not a Conventional Commit (`type(scope): description`); merges are not checked.
+# CI runs the same script over every commit of a pull request (`.github/workflows/code-quality.yaml`, job Commits).
+commit-msg:
+  commands:
+    conventional-commits:
+      run: uv run python scripts/check_commits.py --file {1}

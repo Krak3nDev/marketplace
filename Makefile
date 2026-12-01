@@ -1,4 +1,4 @@
-.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check db-up run run-memory logs-demo
+.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check db-up run run-memory logs-demo commits image staging-smoke
 
 UV := uv run
 LOG_CONFIG := src/marketplace/main/logging.json
@@ -19,6 +19,8 @@ help:
 	@echo "  mypy       - type-check src/ and tests/ with strict mypy"
 	@echo "  test       - all tests: unit, integration and e2e (Docker: PostgreSQL, migrations, the service)"
 	@echo "  check      - format check + lint + mypy + pytest"
+	@echo "  commits    - Conventional Commits check of this branch's commits since BASE (default origin/main)"
+	@echo "  image      - docker build of the image staging runs (GIT_SHA = HEAD, shown by /version)"
 	@echo "  db-up      - PostgreSQL in Docker on 127.0.0.1:55432 (POSTGRES_HOST_PORT; not 5432-5434)"
 	@echo "  run        - the API on PostgreSQL (POSTGRES_* from the environment), uvicorn with logging.json,"
 	@echo "               autoreload, on 127.0.0.1:PORT (default 8000, e.g. make run PORT=8010)"
@@ -77,6 +79,14 @@ test:
 
 check: format-check ruff mypy arch test
 
+BASE ?= origin/main
+
+commits:
+	python3 scripts/check_commits.py --range $(BASE)..HEAD
+
+image:
+	docker build --build-arg GIT_SHA=$$(git rev-parse HEAD) -t marketplace:local .
+
 db-up:
 	docker compose up -d database
 
@@ -89,3 +99,6 @@ run-memory:
 
 logs-demo:
 	$(UV) python scripts/logs_demo.py
+
+staging-smoke:
+	$(UV) python scripts/staging_smoke.py

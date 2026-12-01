@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.scripts]
-marketplace = "marketplace.main.run:run"
+marketplace = "marketplace.main.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.8.3,<0.9.0"]
@@ -129,11 +129,16 @@ also_copy = ["src/", "tests/", "alembic.ini"]
 # one shared database for every mutant (make mutation starts it): skip the tests that need a database of their own
 # architecture rules read the source and would flag mutmut's own trampolines: not part of mutation runs
 # e2e tests drive a separate server process, which runs the unmutated code: they can kill nothing, so they are skipped;
-# own_db modules would start a container per mutant
+# own_db modules would start a container per mutant; tests/ci reads scripts/ and render.yaml (not copied)
 pytest_add_cli_args = [
     "-k", "not data_changes and not alembic and not migration", "-m", "not e2e and not own_db", "-p", "no:cacheprovider",
 ]
-pytest_add_cli_args_test_selection = ["tests/", "--ignore=tests/architecture"]
+pytest_add_cli_args_test_selection = [
+    "tests/",
+    "--ignore=tests/architecture",
+    "--ignore=tests/ci",
+    "--ignore=tests/integration/test_deploy_steps.py",
+]
 
 [tool.coverage.run]
 source = ["marketplace"]
