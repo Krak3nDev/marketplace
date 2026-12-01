@@ -1,6 +1,7 @@
 # 08 — Task 2: logger bound to a business-process id
 
 Prompts are quoted with spelling and punctuation corrected, filler removed, meaning unchanged.
+
 ## My prompts
 > Сделай для задания 2 логгер с business-process id, а также мутационное тестирование.
 
@@ -65,10 +66,11 @@ test or evidence.
 | A request with an unusable incoming id logged one line with `bp=-` (`asgi_correlation_id` warns before the id is set); the lifespan comment claimed the shutdown had its own id | that logger at ERROR in `logging.json`; the shutdown starts a new id | `9c96daa` | `tests/test_business_process_lines.py`; `make logs-demo` fails on `bp=-` while serving |
 | A database outage was a 500 `INFRA_SERVER_UNEXPECTED` | 503 `INFRA_DATABASE_UNAVAILABLE` for a source failure, one log line without values | `a0af442` | `tests/integration/test_database_outage.py`, `tests/test_database_unreachable.py` |
 | No ADR on the database; the read side's SQL in `application/` not defended against «SQL і транзакції — лише в репозиторіях/DAO» | ADR 0016 and ADR 0017 (both proposed), AST rule 10 (no SQLAlchemy / psycopg in routes, domain, common) | `4779498`, `43a7519` | `tests/architecture/test_sql_boundaries.py` |
-| spec longer than a page; prompts only in edited form | spec cut to one page, details moved to the audit; this file keeps the originals verbatim next to the edited ones | `git log -- tasks/task2/spec.md` | `tasks/task2/spec.md`, the sections above |
+| spec longer than a page | spec cut to one page, details moved to the audit | `git log -- tasks/task2/spec.md` | `tasks/task2/spec.md`, the sections above |
 
 Evidence regenerated after the fixes: `1724b8e` (`make logs-demo`).
 
 ## 2026-12-01 — «Намір» у spec із моїх слів
 AI звів у «Намір» `tasks/task2/spec.md` мої повідомлення вище (middleware, asgi-correlation-id, in-memory) і мій
-підсумок для DEFENSE: «Научился правильно логировать данные, правильно встраивать архитектуру и декомпозировать модули», «понял важность глобального exception handler». Нових вимог не додано.
+підсумок для DEFENSE: «Научился правильно логировать данные, правильно встраивать архитектуру и декомпозировать
+модули», «понял важность глобального exception handler». Нових вимог не додано.
