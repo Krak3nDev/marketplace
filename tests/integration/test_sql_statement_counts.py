@@ -23,6 +23,9 @@ from tests.integration.test_api import WEBHOOK_SECRET, _client, _open_shop, _sig
 type Request = Callable[[], Awaitable[httpx.Response]]
 
 
+pytestmark = pytest.mark.own_db
+
+
 @pytest.fixture(scope="module")
 def database() -> Iterator[PostgresContainer]:
     with postgres() as container:
@@ -32,7 +35,7 @@ def database() -> Iterator[PostgresContainer]:
 @pytest_asyncio.fixture(scope="module", loop_scope="session")
 async def container(database: PostgresContainer) -> AsyncIterator[AsyncContainer]:
     container = setup_ioc_container(config=postgres_config(database))
-    await create_schema(container)
+    create_schema(database)
     yield container
     await container.close()
 

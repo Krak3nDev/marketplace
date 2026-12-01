@@ -1,23 +1,20 @@
 """A throwaway PostgreSQL for test modules other than test_api.py (each module gets its own database)."""
 
-import asyncio
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from dishka import AsyncContainer
-from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.postgres import PostgresContainer
 
-from marketplace.infrastructure.persistence.tables import base as tables_base
 from marketplace.main.config import Config, DbConfig, PaymentConfig, PostgresStorage
-from tests.integration.test_api import WEBHOOK_SECRET, _ensure_docker_host
+from tests.db import alembic, ensure_docker_host, postgres_env
+from tests.integration.test_api import WEBHOOK_SECRET
 
 __all__ = ["create_schema", "postgres", "postgres_config"]
 
 
 @contextmanager
 def postgres() -> Iterator[PostgresContainer]:
-    _ensure_docker_host()
+    ensure_docker_host()
     with PostgresContainer(
         image="postgres:16", username="test", password="test", dbname="marketplace", driver="psycopg"
     ) as container:
@@ -36,14 +33,9 @@ def postgres_config(container: PostgresContainer) -> Config:
     return Config(storage=PostgresStorage(db=db), payment=PaymentConfig(webhook_secret=WEBHOOK_SECRET))
 
 
-async def create_schema(container: AsyncContainer) -> None:
-    engine = await container.get(AsyncEngine)
-    for attempt in range(20):
-        try:
-            async with engine.begin() as connection:
-                await connection.run_sync(tables_base.mapper_registry.metadata.create_all)
-            return
-        except Exception:
-            if attempt == 19:
-                raise
-            await asyncio.sleep(0.5)
+def create_schema(container: PostgresContainer) -> None:
+    """The schema comes from the migrations, as in production (`alembic upgrade head`), never from create_all."""
+    env = postgres_env(
+        host=container.get_container_host_ip(), port=int(container.get_exposed_port(5432)), database="marketplace"
+    )
+    alembic("upgrade", "head", env=env)

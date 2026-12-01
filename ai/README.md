@@ -17,3 +17,4 @@ filler words and repetitions removed; the meaning is unchanged. My review feedba
 | `06-catalog-value-objects.md` | Catalog: value objects, typed outcomes, CQRS reads |
 | `07-task1-standards-adr-audit.md` | Task 1: standards, ADRs, dependency audit, smoke test |
 | `08-task2-business-process-logging.md` | Task 2: business-process id logger, critic fixes, static-data prototype |
+| `09-task3-mutation-testing.md` | Task 3: mutation testing, E2E, coverage, an honest mutation report |

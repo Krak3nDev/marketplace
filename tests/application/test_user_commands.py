@@ -57,8 +57,10 @@ class FakeUsers:
 class FakeSessions:
     def __init__(self) -> None:
         self.rows: dict[str, Session] = {}
+        self.lookups: list[str] = []
 
     async def by_id(self, session_id: str) -> Session | None:
+        self.lookups.append(session_id)
         return self.rows.get(session_id)
 
     def add(self, session: Session) -> None:
@@ -158,5 +160,33 @@ async def test_log_out_revokes_only_a_live_session() -> None:
     assert await command.execute(request=LogOutRequest(session_id=session.session_id)) == LoggedOut()
     assert await command.execute(request=LogOutRequest(session_id=session.session_id)) == NoSession()
     assert await command.execute(request=LogOutRequest(session_id=None)) == NoSession()
+    assert await command.execute(request=LogOutRequest(session_id="")) == NoSession()
     assert await command.execute(request=LogOutRequest(session_id="unknown")) == NoSession()
     assert tm.commits == 1
+    # no cookie (or an empty one) never reaches the database; found by mutation testing (`if session_id or True`)
+    assert sessions.lookups == [session.session_id, session.session_id, "unknown"]
+
+
+def test_a_session_remembers_who_opened_it_and_from_where() -> None:
+    session = Session.open(user_id=7, now=NOW, user_agent="curl/8", ip_address="10.0.0.1")
+    assert (session.user_id, session.created_at, session.revoked_at) == (7, NOW, None)
+    assert (session.user_agent, session.ip_address) == ("curl/8", "10.0.0.1")
+    assert len(session.session_id) == 36  # a uuid4
+
+
+@pytest.mark.asyncio
+async def test_log_in_records_the_client_on_the_session() -> None:
+    users, sessions, hasher = FakeUsers(), FakeSessions(), FakeHasher()
+    await RegisterUserCommand(users=users, hasher=hasher, transaction_manager=FakeTransactionManager()).execute(
+        request=_register_request()
+    )
+    command = LogInCommand(users=users, sessions=sessions, hasher=hasher, transaction_manager=FakeTransactionManager())
+    outcome = await command.execute(
+        request=LogInRequest(
+            email=Email("user@example.com"), password=Password("supersecret"), user_agent="UA", ip_address="1.2.3.4"
+        )
+    )
+    assert isinstance(outcome, LoggedIn)
+    stored = sessions.rows[outcome.session_id]
+    assert (stored.user_agent, stored.ip_address, stored.expires_at) == ("UA", "1.2.3.4", outcome.expires_at)
+    assert users.by_email_map["user@example.com"].registered_at.tzinfo is not None

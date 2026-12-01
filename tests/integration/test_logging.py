@@ -35,6 +35,9 @@ from tests.log_capture import formatted_lines, shipped_log_output
 BP_HEADER: Final = "X-Business-Process-Id"
 
 
+pytestmark = pytest.mark.own_db
+
+
 @pytest.fixture(scope="module")
 def database() -> Iterator[PostgresContainer]:
     with postgres() as container:
@@ -44,7 +47,7 @@ def database() -> Iterator[PostgresContainer]:
 @pytest_asyncio.fixture(scope="module", loop_scope="session")
 async def container(database: PostgresContainer) -> AsyncIterator[AsyncContainer]:
     container = setup_ioc_container(config=postgres_config(database))
-    await create_schema(container)
+    create_schema(database)
     yield container
     await container.close()
 

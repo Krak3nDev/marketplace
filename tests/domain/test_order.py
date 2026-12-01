@@ -133,3 +133,57 @@ def test_discount_is_0_to_100_percent(value: int) -> None:
 
 def test_quantities_add_up() -> None:
     assert Quantity(2) + Quantity(3) == Quantity(5)
+
+
+def test_a_stored_draft_can_be_cancelled() -> None:
+    draft = _draft()
+    draft.add_item(_line())
+    draft.id = 7  # old rows may still be drafts
+    cancelled = draft.cancel(now=T1)
+    assert (cancelled.id, cancelled.user_id, cancelled.items, cancelled.created_at) == (7, 1, draft.items, T0)
+    assert (cancelled.updated_at, cancelled.cancelled_at) == (T1, T1)
+
+
+def test_submit_keeps_the_draft_and_merged_lines() -> None:
+    draft = _draft()
+    draft.add_item(_line(product_id=5, quantity=1))
+    draft.add_item(_line(product_id=5, quantity=2))
+    pending = draft.submit(now=T1)
+    assert isinstance(pending, PendingPaymentOrder)
+    assert (pending.user_id, pending.created_at, pending.updated_at) == (1, T0, T1)
+    [line] = pending.items
+    assert (line.product_id, line.title, line.quantity, line.seller_id) == (5, "X", Quantity(3), 7)
+
+
+def test_ship_without_a_tracking_number() -> None:
+    paid = _pending().pay(transaction_id="tx-1", amount=Money(Decimal("5.00")), now=T1)
+    assert isinstance(paid, PaidOrder)
+    assert paid.ship(tracking_number=None, now=T2).tracking_number is None
+
+
+@pytest.mark.parametrize(("length", "accepted"), [(64, True), (65, False)])
+def test_transaction_id_length_boundary(length: int, accepted: bool) -> None:
+    def pay() -> object:
+        return _pending().pay(transaction_id="t" * length, amount=Money(Decimal("5.00")), now=T1)
+
+    if accepted:
+        assert isinstance(pay(), PaidOrder)
+    else:
+        with pytest.raises(InvalidValue, match="^Transaction id must be 1-64 characters$"):
+            pay()
+
+
+@pytest.mark.parametrize(("length", "accepted"), [(1, True), (128, True), (0, False), (129, False)])
+def test_tracking_number_length_boundary(length: int, accepted: bool) -> None:
+    paid = _pending().pay(transaction_id="tx-1", amount=Money(Decimal("5.00")), now=T1)
+    assert isinstance(paid, PaidOrder)
+    if accepted:
+        assert paid.ship(tracking_number="T" * length, now=T2).tracking_number == "T" * length
+    else:
+        with pytest.raises(InvalidValue, match="^Tracking number must be 1-128 characters$"):
+            paid.ship(tracking_number="T" * length, now=T2)
+
+
+def test_an_order_line_cannot_be_free() -> None:
+    with pytest.raises(InvalidValue, match="^Price must be greater than zero$"):
+        _line(price="0.00")

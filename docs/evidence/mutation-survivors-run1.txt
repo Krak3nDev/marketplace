@@ -1,0 +1,389 @@
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_2: survived
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_4: survived
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_10: survived
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_13: survived
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_14: survived
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_15: survived
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_20: survived
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_21: survived
+    marketplace.domain.value_objects.xǁEmailǁ__post_init____mutmut_23: survived
+    marketplace.domain.value_objects.xǁPersonNameǁ__post_init____mutmut_4: survived
+    marketplace.domain.value_objects.xǁPersonNameǁ__post_init____mutmut_7: survived
+    marketplace.domain.value_objects.xǁPersonNameǁ__post_init____mutmut_8: survived
+    marketplace.domain.value_objects.xǁPersonNameǁ__post_init____mutmut_9: survived
+    marketplace.domain.value_objects.xǁPersonNameǁ__post_init____mutmut_10: survived
+    marketplace.domain.value_objects.xǁPersonNameǁ__post_init____mutmut_12: survived
+    marketplace.domain.value_objects.xǁPhoneǁ__post_init____mutmut_5: survived
+    marketplace.domain.value_objects.xǁPhoneǁ__post_init____mutmut_8: survived
+    marketplace.domain.value_objects.xǁPhoneǁ__post_init____mutmut_9: survived
+    marketplace.domain.value_objects.xǁPhoneǁ__post_init____mutmut_10: survived
+    marketplace.domain.value_objects.xǁQuantityǁ__post_init____mutmut_4: survived
+    marketplace.domain.value_objects.xǁQuantityǁ__post_init____mutmut_6: survived
+    marketplace.domain.value_objects.xǁQuantityǁ__str____mutmut_1: no tests
+    marketplace.domain.value_objects.xǁDiscountPercentǁ__post_init____mutmut_7: survived
+    marketplace.domain.value_objects.xǁDiscountPercentǁ__post_init____mutmut_10: survived
+    marketplace.domain.value_objects.xǁDiscountPercentǁ__post_init____mutmut_11: survived
+    marketplace.domain.value_objects.xǁDiscountPercentǁ__post_init____mutmut_12: survived
+    marketplace.domain.value_objects.xǁMoneyǁ__post_init____mutmut_6: survived
+    marketplace.domain.value_objects.xǁMoneyǁ__post_init____mutmut_8: survived
+    marketplace.domain.value_objects.xǁMoneyǁ__post_init____mutmut_14: survived
+    marketplace.domain.value_objects.xǁMoneyǁ__post_init____mutmut_17: survived
+    marketplace.domain.value_objects.xǁMoneyǁ__post_init____mutmut_18: survived
+    marketplace.domain.value_objects.xǁMoneyǁ__post_init____mutmut_19: survived
+    marketplace.domain.value_objects.xǁMoneyǁ__str____mutmut_1: survived
+    marketplace.domain.exceptions.xǁDomainErrorǁ__init____mutmut_2: survived
+    marketplace.domain.exceptions.xǁDomainErrorǁ__init____mutmut_4: survived
+    marketplace.domain.exceptions.xǁDomainErrorǁ__init____mutmut_5: survived
+    marketplace.domain.exceptions.xǁDomainErrorǁ__init____mutmut_6: survived
+    marketplace.domain.exceptions.xǁDomainErrorǁ__init____mutmut_7: survived
+    marketplace.domain.exceptions.xǁDomainErrorǁ__init____mutmut_8: survived
+    marketplace.domain.exceptions.xǁBaseNotFoundǁ__init____mutmut_1: survived
+    marketplace.domain.exceptions.xǁBaseNotFoundǁ__init____mutmut_2: survived
+    marketplace.domain.exceptions.xǁBaseNotFoundǁ__init____mutmut_3: survived
+    marketplace.domain.exceptions.xǁBaseNotFoundǁ__init____mutmut_5: survived
+    marketplace.domain.exceptions.xǁBaseNotFoundǁ__init____mutmut_7: survived
+    marketplace.domain.exceptions.xǁEntityNotFoundǁ__init____mutmut_1: survived
+    marketplace.domain.exceptions.xǁInvalidValueǁ__init____mutmut_2: survived
+    marketplace.domain.entities.session.xǁSessionǁopen__mutmut_3: survived
+    marketplace.domain.entities.session.xǁSessionǁopen__mutmut_5: survived
+    marketplace.domain.entities.session.xǁSessionǁopen__mutmut_6: survived
+    marketplace.domain.entities.session.xǁSessionǁopen__mutmut_11: survived
+    marketplace.domain.entities.session.xǁSessionǁopen__mutmut_12: survived
+    marketplace.domain.entities.seller.value_objects.xǁStoreNameǁ__post_init____mutmut_5: survived
+    marketplace.domain.entities.seller.value_objects.xǁStoreNameǁ__post_init____mutmut_6: survived
+    marketplace.domain.entities.seller.value_objects.xǁStoreNameǁ__post_init____mutmut_7: survived
+    marketplace.domain.entities.seller.value_objects.xǁStoreNameǁ__post_init____mutmut_8: survived
+    marketplace.domain.entities.seller.value_objects.xǁStoreNameǁ__post_init____mutmut_9: survived
+    marketplace.domain.entities.seller.value_objects.xǁShopTextǁ__post_init____mutmut_5: survived
+    marketplace.domain.entities.seller.value_objects.xǁShopTextǁ__post_init____mutmut_7: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁadd_item__mutmut_4: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁadd_item__mutmut_5: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁadd_item__mutmut_6: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁadd_item__mutmut_7: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁadd_item__mutmut_17: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁadd_item__mutmut_20: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁsubmit__mutmut_4: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁsubmit__mutmut_5: survived
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_1: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_2: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_3: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_4: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_5: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_6: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_7: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_8: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_9: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_10: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_11: no tests
+    marketplace.domain.entities.order.order.xǁDraftOrderǁcancel__mutmut_12: no tests
+    marketplace.domain.entities.order.order.xǁPendingPaymentOrderǁpay__mutmut_3: survived
+    marketplace.domain.entities.order.order.xǁPendingPaymentOrderǁpay__mutmut_4: survived
+    marketplace.domain.entities.order.order.xǁPaidOrderǁship__mutmut_2: survived
+    marketplace.domain.entities.order.order.xǁPaidOrderǁship__mutmut_6: survived
+    marketplace.domain.entities.order.order.xǁPaidOrderǁship__mutmut_7: survived
+    marketplace.domain.entities.order.order_item.xǁOrderItemǁ__post_init____mutmut_2: survived
+    marketplace.domain.entities.order.order_item.xǁOrderItemǁ__post_init____mutmut_3: survived
+    marketplace.domain.entities.order.order_item.xǁOrderItemǁ__post_init____mutmut_4: survived
+    marketplace.domain.entities.order.order_item.xǁOrderItemǁ__post_init____mutmut_5: survived
+    marketplace.domain.entities.category.value_objects.xǁCategoryNameǁ__post_init____mutmut_3: survived
+    marketplace.domain.entities.category.value_objects.xǁCategoryNameǁ__post_init____mutmut_4: survived
+    marketplace.domain.entities.category.value_objects.xǁCategoryNameǁ__post_init____mutmut_5: survived
+    marketplace.domain.entities.category.value_objects.xǁCategoryNameǁ__post_init____mutmut_6: survived
+    marketplace.domain.entities.category.value_objects.xǁCategoryNameǁ__post_init____mutmut_7: survived
+    marketplace.domain.entities.category.value_objects.xǁCategoryNameǁ__post_init____mutmut_8: survived
+    marketplace.domain.entities.category.value_objects.xǁCategoryNameǁ__post_init____mutmut_9: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordǁ__post_init____mutmut_2: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordǁ__post_init____mutmut_3: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordǁ__post_init____mutmut_5: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordǁ__repr____mutmut_1: no tests
+    marketplace.domain.entities.user.value_objects.xǁPasswordǁ__repr____mutmut_2: no tests
+    marketplace.domain.entities.user.value_objects.xǁPasswordǁ__repr____mutmut_3: no tests
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__post_init____mutmut_2: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__post_init____mutmut_3: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__post_init____mutmut_4: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__post_init____mutmut_5: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__post_init____mutmut_6: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__post_init____mutmut_7: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__post_init____mutmut_8: survived
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__repr____mutmut_1: no tests
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__repr____mutmut_2: no tests
+    marketplace.domain.entities.user.value_objects.xǁPasswordHashǁ__repr____mutmut_3: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductNameǁ__post_init____mutmut_5: survived
+    marketplace.domain.entities.product.value_objects.xǁProductNameǁ__post_init____mutmut_7: survived
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_1: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_2: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_3: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_4: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_5: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_6: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_7: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_8: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_9: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_10: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_11: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_12: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_13: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_14: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_15: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_16: no tests
+    marketplace.domain.entities.product.value_objects.xǁProductDescriptionǁ__post_init____mutmut_17: no tests
+    marketplace.domain.entities.product.value_objects.xǁStockQuantityǁ__post_init____mutmut_4: survived
+    marketplace.domain.entities.product.value_objects.xǁStockQuantityǁ__post_init____mutmut_6: survived
+    marketplace.domain.entities.product.product.xǁProductǁtake_from_stock__mutmut_3: survived
+    marketplace.application.seller.queries.xǁListSellersQueryǁ__init____mutmut_1: no tests
+    marketplace.application.seller.queries.xǁListSellersQueryǁexecute__mutmut_1: no tests
+    marketplace.application.seller.queries.xǁListSellersQueryǁexecute__mutmut_2: no tests
+    marketplace.application.seller.queries.xǁListSellersQueryǁexecute__mutmut_3: no tests
+    marketplace.application.seller.queries.xǁListSellersQueryǁexecute__mutmut_4: no tests
+    marketplace.application.seller.queries.xǁListSellersQueryǁexecute__mutmut_5: no tests
+    marketplace.application.seller.queries.xǁListSellersQueryǁexecute__mutmut_6: no tests
+    marketplace.application.seller.queries.xǁListSellersQueryǁexecute__mutmut_7: no tests
+    marketplace.application.seller.commands.xǁOpenShopCommandǁexecute__mutmut_5: survived
+    marketplace.application.seller.commands.xǁUpdateShopCommandǁexecute__mutmut_7: survived
+    marketplace.application.seller.commands.xǁUpdateShopCommandǁexecute__mutmut_11: survived
+    marketplace.application.seller.commands.xǁUpdateShopCommandǁexecute__mutmut_13: survived
+    marketplace.application.seller.commands.xǁUpdateShopCommandǁexecute__mutmut_15: survived
+    marketplace.application.seller.commands.xǁUpdateShopCommandǁexecute__mutmut_16: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_8: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_10: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_11: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_13: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_17: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_19: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_22: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_30: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_31: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_32: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_33: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_38: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_41: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_42: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_43: survived
+    marketplace.application.order.confirm_payment.xǁConfirmPaymentCommandǁexecute__mutmut_46: survived
+    marketplace.application.order.order_status_stats.xǁOrderStatusStatsQueryǁexecute__mutmut_4: survived
+    marketplace.application.order.order_status_stats.xǁOrderStatusStatsQueryǁexecute__mutmut_6: survived
+    marketplace.application.order.order_status_stats.xǁOrderStatusStatsQueryǁexecute__mutmut_7: survived
+    marketplace.application.order.order_status_stats.xǁOrderStatusStatsQueryǁexecute__mutmut_8: survived
+    marketplace.application.order.order_status_stats.xǁOrderStatusStatsQueryǁexecute__mutmut_9: survived
+    marketplace.application.order.order_status_stats.xǁOrderStatusStatsQueryǁexecute__mutmut_15: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_4: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_5: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_6: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_7: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_11: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_12: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_16: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_17: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_26: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_27: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_30: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_31: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_33: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_50: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_51: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_52: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_53: survived
+    marketplace.application.order.checkout_order.xǁCheckoutOrderCommandǁexecute__mutmut_54: survived
+    marketplace.application.order.daily_revenue.xǁReportDaysǁ__post_init____mutmut_2: survived
+    marketplace.application.order.daily_revenue.xǁReportDaysǁ__post_init____mutmut_3: survived
+    marketplace.application.order.daily_revenue.xǁReportDaysǁ__post_init____mutmut_4: survived
+    marketplace.application.order.daily_revenue.xǁReportDaysǁ__post_init____mutmut_6: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_4: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_6: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_7: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_8: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_9: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_12: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_20: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_22: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_27: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_28: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_50: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_52: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_54: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_58: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_59: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_61: survived
+    marketplace.application.order.daily_revenue.xǁDailyRevenueQueryǁexecute__mutmut_76: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_15: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_16: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_22: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_23: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_24: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_25: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_26: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_27: survived
+    marketplace.application.order.fulfill_order.xǁFulfillOrderCommandǁexecute__mutmut_28: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_4: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_6: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_7: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_14: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_17: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_24: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_25: survived
+    marketplace.application.order.cancel_order.xǁCancelOrderCommandǁexecute__mutmut_29: survived
+    marketplace.application.category.queries.xǁListCategoriesQueryǁ__init____mutmut_1: no tests
+    marketplace.application.category.queries.xǁListCategoriesQueryǁexecute__mutmut_1: no tests
+    marketplace.application.category.queries.xǁListCategoriesQueryǁexecute__mutmut_2: no tests
+    marketplace.application.category.queries.xǁListCategoriesQueryǁexecute__mutmut_3: no tests
+    marketplace.application.category.queries.xǁListCategoriesQueryǁexecute__mutmut_4: no tests
+    marketplace.application.category.queries.xǁListCategoriesQueryǁexecute__mutmut_5: no tests
+    marketplace.application.category.commands.xǁCreateCategoryCommandǁexecute__mutmut_6: survived
+    marketplace.application.category.commands.xǁUpdateCategoryCommandǁexecute__mutmut_4: survived
+    marketplace.application.category.commands.xǁUpdateCategoryCommandǁexecute__mutmut_9: survived
+    marketplace.application.category.commands.xǁUpdateCategoryCommandǁexecute__mutmut_14: survived
+    marketplace.application.category.commands.xǁUpdateCategoryCommandǁexecute__mutmut_15: survived
+    marketplace.application.category.commands.xǁUpdateCategoryCommandǁexecute__mutmut_18: survived
+    marketplace.application.category.commands.xǁUpdateCategoryCommandǁexecute__mutmut_22: survived
+    marketplace.application.category.commands.xǁDeleteCategoryCommandǁ__init____mutmut_2: survived
+    marketplace.application.category.commands.xǁDeleteCategoryCommandǁexecute__mutmut_4: survived
+    marketplace.application.category.commands.xǁDeleteCategoryCommandǁexecute__mutmut_5: survived
+    marketplace.application.category.commands.xǁDeleteCategoryCommandǁexecute__mutmut_6: survived
+    marketplace.application.category.commands.xǁDeleteCategoryCommandǁexecute__mutmut_7: survived
+    marketplace.application.category.commands.xǁDeleteCategoryCommandǁexecute__mutmut_8: survived
+    marketplace.application.user.register.xǁRegisterUserCommandǁexecute__mutmut_10: survived
+    marketplace.application.user.register.xǁRegisterUserCommandǁexecute__mutmut_18: survived
+    marketplace.application.user.log_in.xǁLogInCommandǁexecute__mutmut_13: survived
+    marketplace.application.user.log_in.xǁLogInCommandǁexecute__mutmut_14: survived
+    marketplace.application.user.log_in.xǁLogInCommandǁexecute__mutmut_17: survived
+    marketplace.application.user.log_in.xǁLogInCommandǁexecute__mutmut_18: survived
+    marketplace.application.user.log_out.xǁLogOutCommandǁexecute__mutmut_3: survived
+    marketplace.application.user.log_out.xǁLogOutCommandǁexecute__mutmut_10: survived
+    marketplace.application.user.log_out.xǁLogOutCommandǁexecute__mutmut_13: survived
+    marketplace.application.product.archive_product.xǁArchiveProductCommandǁexecute__mutmut_5: survived
+    marketplace.application.product.archive_product.xǁArchiveProductCommandǁexecute__mutmut_6: survived
+    marketplace.application.product.archive_product.xǁArchiveProductCommandǁexecute__mutmut_10: survived
+    marketplace.application.product.archive_product.xǁArchiveProductCommandǁexecute__mutmut_11: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁ__init____mutmut_3: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁ__init____mutmut_4: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_1: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_2: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_3: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_4: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_6: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_7: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_8: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_10: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_11: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_12: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_13: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_14: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_15: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_16: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_17: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_18: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_19: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_20: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_21: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_22: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_23: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_24: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_25: survived
+    marketplace.application.product.update_product.xǁUpdateProductCommandǁexecute__mutmut_26: survived
+    marketplace.application.product.create_product.xǁCreateProductCommandǁexecute__mutmut_6: survived
+    marketplace.application.product.create_product.xǁCreateProductCommandǁexecute__mutmut_9: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_2: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_3: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_4: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_5: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_7: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_9: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_11: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_13: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_15: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_17: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_19: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_20: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_21: survived
+    marketplace.application.product.queries.xǁListProductsQueryǁexecute__mutmut_22: survived
+    marketplace.application.common.payment_provider.xǁPaymentNotificationRejectedǁ__init____mutmut_1: survived
+    marketplace.application.common.payment_provider.xǁPaymentNotificationRejectedǁ__init____mutmut_2: survived
+    marketplace.application.common.payment_provider.xǁPaymentNotificationRejectedǁ__init____mutmut_3: survived
+    marketplace.application.common.payment_provider.xǁPaymentNotificationRejectedǁ__init____mutmut_5: survived
+    marketplace.application.common.payment_provider.xǁPaymentNotificationRejectedǁ__init____mutmut_7: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_5: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_9: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_11: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_12: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_13: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_14: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_18: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_19: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_22: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_23: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_24: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_25: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_26: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_27: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_28: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_29: survived
+    marketplace.infrastructure.session_id_provider.xǁHTTPIdentityProviderǁget_current_user_id__mutmut_30: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_3: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_4: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_5: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_6: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_8: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_9: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_10: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_11: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_24: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_26: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_27: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_28: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_30: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_31: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_32: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_34: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_35: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_36: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_39: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_40: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_41: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_43: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_44: survived
+    marketplace.infrastructure.payment_provider.x__parse__mutmut_45: survived
+    marketplace.infrastructure.persistence.order_repo.x__state__mutmut_3: survived
+    marketplace.infrastructure.persistence.order_repo.x__state__mutmut_4: survived
+    marketplace.infrastructure.persistence.order_repo.xǁSQLOrderRepositoryǁby_id__mutmut_1: survived
+    marketplace.infrastructure.persistence.order_repo.xǁSQLOrderRepositoryǁby_id__mutmut_12: survived
+    marketplace.infrastructure.persistence.order_repo.xǁSQLOrderRepositoryǁsave__mutmut_1: survived
+    marketplace.infrastructure.persistence.order_repo.xǁSQLOrderRepositoryǁsave__mutmut_2: survived
+    marketplace.infrastructure.persistence.order_repo.xǁSQLOrderRepositoryǁsave__mutmut_7: survived
+    marketplace.infrastructure.persistence.types.xǁMoneyTypeǁprocess_bind_param__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁMoneyTypeǁprocess_result_value__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁQuantityTypeǁprocess_bind_param__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁQuantityTypeǁprocess_result_value__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁStockQuantityTypeǁprocess_bind_param__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁStockQuantityTypeǁprocess_result_value__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁDiscountPercentTypeǁprocess_bind_param__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁDiscountPercentTypeǁprocess_result_value__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁProductNameTypeǁprocess_bind_param__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁProductNameTypeǁprocess_result_value__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁProductDescriptionTypeǁprocess_bind_param__mutmut_2: survived
+    marketplace.infrastructure.persistence.types.xǁProductDescriptionTypeǁprocess_result_value__mutmut_2: survived
+    marketplace.infrastructure.persistence.types.xǁProductDescriptionTypeǁprocess_result_value__mutmut_4: survived
+    marketplace.infrastructure.persistence.types.xǁCategoryNameTypeǁprocess_bind_param__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁCategoryNameTypeǁprocess_result_value__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁCategoryNameTypeǁprocess_result_value__mutmut_2: survived
+    marketplace.infrastructure.persistence.types.xǁCategoryNameTypeǁprocess_result_value__mutmut_3: survived
+    marketplace.infrastructure.persistence.types.xǁStoreNameTypeǁprocess_bind_param__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁStoreNameTypeǁprocess_result_value__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁStoreNameTypeǁprocess_result_value__mutmut_2: survived
+    marketplace.infrastructure.persistence.types.xǁStoreNameTypeǁprocess_result_value__mutmut_3: survived
+    marketplace.infrastructure.persistence.types.xǁShopTextTypeǁprocess_bind_param__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁShopTextTypeǁprocess_result_value__mutmut_1: survived
+    marketplace.infrastructure.persistence.types.xǁShopTextTypeǁprocess_result_value__mutmut_2: survived
+    marketplace.infrastructure.persistence.types.xǁShopTextTypeǁprocess_result_value__mutmut_3: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_3: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_4: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_5: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_6: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_7: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_10: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_11: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_12: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_13: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_14: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_15: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_18: survived
+    marketplace.presentation.web.cookies.x_set_session_cookie__mutmut_26: survived
