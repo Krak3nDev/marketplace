@@ -20,8 +20,7 @@ AI: the idiomatic way is a middleware setting a ContextVar + a logging.Filter; t
 2. The id is not threaded through calls by hand.
 3. The id is returned in the response (`X-Business-Process-Id`); a usable incoming id is kept, otherwise a new one.
 
-## Task 2 completed after the critic's review (my prompts)
-
+## Task 2 completed after the critic's review (my answer)
 AI's question (verbatim): «Задание 2 требует сначала прототип на статических данных, потом БД. В истории такого этапа
 нет: код сразу работал с БД. Что делаем?» Options offered: «In-memory адаптер + честно (Recommended)» — in-memory
 implementations of the repository ports behind `MARKETPLACE_STORAGE=memory`, all API scenarios work without a DB, and
@@ -72,6 +71,5 @@ test or evidence.
 Evidence regenerated after the fixes: `f23798a` (`make logs-demo`).
 
 ## 2026-12-01 — «Намір» у spec із моїх слів
-
 AI звів у «Намір» `tasks/task2/spec.md` мої повідомлення вище (middleware, asgi-correlation-id, in-memory) і мій
 підсумок для DEFENSE: «Научился правильно логировать данные, правильно встраивать архитектуру и декомпозировать модули», «понял важность глобального exception handler». Нових вимог не додано.
