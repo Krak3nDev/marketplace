@@ -41,14 +41,13 @@
 | Spec over one page, "9 AST rules" | one page, 10 rules |
 | Red-run evidence: drafts (unmergeable anyway), no `Build` demo, the protection left on `task4/ci-cd` unmentioned | re-run as ready (non-draft) PRs; `Build` explained; the protection documented — `docs/evidence/task4-ci-red-runs.md` |
 | PR #4 said every commit passes the check | corrected |
-| Prompts without originals | originals above |
 
 ## 2026-12-01 — перевірка стейджу і «Намір» у spec із моїх слів
-> Ты деплой проверил — что у нас есть стейджинг и что всё работает?
-
 > Ты деплой проверил — что у нас есть стейджинг и что всё работает?
 
 AI: деплой `edfe60d` через 40 с після зелених перевірок, 221 опитування `/api/ready` під час перемикання без жодного
 не-200, сценарій користувача на стейджі 20/20 — `docs/evidence/task4-staging-deploy.md`, `make staging-smoke`.
 
-AI звів у «Намір» `tasks/task4/spec.md` мої повідомлення вище і мій підсумок для DEFENSE: «Научился практикам CI/CD, которые помогают требовать соблюдения правил на уровне CI в команде разработчиков; понял, что такое blue-green deploy; знаю разницу между stage и prod». Нових вимог не додано.
+AI звів у «Намір» `tasks/task4/spec.md` мої повідомлення вище і мій підсумок для DEFENSE: «Научился
+практикам CI/CD, которые помогают требовать соблюдения правил на уровне CI в команде разработчиков; понял, что такое
+blue-green deploy; знаю разницу между stage и prod». Нових вимог не додано.

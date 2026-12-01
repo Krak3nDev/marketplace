@@ -33,8 +33,10 @@ AI: an independent critic (Claude Fable) read the assignment, the DoD (з AI) an
 Asked by the AI when `spec.md` was first written (who uses it, key scenarios, out of scope, what matters most):
 > Придумай замысел на основе проекта, который мы уже делали: скопируй маркетплейс из той репы.
 
-- Who uses the marketplace? > Много продавцов (как в коде)
-- Key scenarios? > Продавец: магазин и товары; покупатель: заказ и оплата; плюс всё, что уже есть в коде, — в том числе то, что я здесь, может, не отметил: не помню, что уже делает код, делали давно.
+- Who uses the marketplace? > Много продавцов (как в коде).
+- Key scenarios? > Продавец: магазин и товары; покупатель: заказ и оплата; плюс всё, что уже есть в коде, — в том
+  числе то, что я здесь, может, не отметил: не помню, что уже делает код, делали давно.
 - Out of scope? > Подумай сам.
-- What matters most? > Invalid states unrepresentable, ошибки как типы + CQRS, строгие проверки в конвейере; CQRS + чистая архитектура, type safety через mypy, линтер ruff.
+- What matters most? > Invalid states unrepresentable, ошибки как типы + CQRS, строгие проверки в конвейере;
+  CQRS + чистая архитектура, type safety через mypy, линтер ruff.
 
