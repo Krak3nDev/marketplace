@@ -11,7 +11,7 @@ import sys
 
 import httpx
 
-BASE = os.environ.get("STAGING_URL", "https://marketplace-staging-sn2r.onrender.com").rstrip("/") + "/api"
+BASE = os.environ.get("STAGING_URL", "https://marketplace-staging-xnvu.onrender.com").rstrip("/") + "/api"
 PASSWORD = secrets.token_urlsafe(12)  # a throwaway test password, never printed
 results: list[tuple[str, bool, str]] = []
 

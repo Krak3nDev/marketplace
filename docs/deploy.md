@@ -31,7 +31,7 @@ CI [`.github/workflows/code-quality.yaml`](../.github/workflows/code-quality.yam
 4. **Apply**. Render створить `marketplace-staging-db` і `marketplace-staging`, перший деплой піде одразу.
 5. Перевірити у вебсервісі: Settings → Build & Deploy → *Auto-Deploy*: **After CI Checks Pass**; Health Check Path:
    `/api/ready`.
-6. Перевірити сервіс (URL — угорі сторінки сервісу, напр. `https://marketplace-staging.onrender.com`):
+6. Перевірити сервіс (URL — угорі сторінки сервісу; наш стейдж — `https://marketplace-staging-xnvu.onrender.com`):
    ```bash
    curl -s https://<service>.onrender.com/api/version   # {"commit":"<SHA останнього коміту main>","version":"0.1.0"}
    curl -s https://<service>.onrender.com/api/ready     # {"status":"ready","schema":"<head>"}
