@@ -97,3 +97,8 @@ The assertion was corrected to match the API; the API was not changed.
 | First run on `d7808b7` | 1286 killed / 34 survived — off by one: an equivalent mutant (`CancelOrderCommand` 14) was counted as killed; the third review's two runs gave 35 |
 | Final (`2e1b0ff`, same code) | 1320 mutants, 1285 killed, 35 survived (25 equivalent, 10 accepted, 0 gaps): 97.3 %, 99.2 % without the equivalent ones |
 
+## 2026-12-01 — «Намір» у spec із моїх слів
+
+AI звів у «Намір» `tasks/task3/spec.md` мої повідомлення вище (весь код, пріоритети) і мій підсумок для DEFENSE
+(оригінал): «понял важность мутационного тестирования, которое показывает какой функционал я не покрыл тестами во 2
+работе». Нових вимог не додано.
