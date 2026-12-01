@@ -1,10 +1,7 @@
 # 11 — Task 5: performance and the extracted library
 
-## My prompts (lightly edited)
-Prompts are quoted with spelling and punctuation corrected, filler removed, meaning unchanged.
 ## Spec
-`tasks/task5/spec.md` — from the text of Task 5, as the second prompt says; the intent paragraph in my own words is
-still to be written by me (the spec says so). The scenarios, rates and targets were proposed by the AI from the
+`tasks/task5/spec.md` — from the text of Task 5; its intent is gathered from my words (2026-12-01, below). The scenarios, rates and targets were proposed by the AI from the
 existing endpoints; I have not answered questions about them yet.
 
 ## How the AI worked
@@ -43,5 +40,4 @@ existing endpoints; I have not answered questions about them yet.
   my review of all ADRs); the spec's intent is gathered from my messages (below).
 
 ## 2026-12-01 — «Намір» у spec із моїх слів
-
-AI звів у «Намір» `tasks/task5/spec.md` мої повідомлення вище. Нових вимог не додано.
+AI звів у «Намір» `tasks/task5/spec.md` текст Завдання 5 і мій підсумок для DEFENSE: «Научился искать боттлнеки и исправлять их.» Нових вимог не додано.
