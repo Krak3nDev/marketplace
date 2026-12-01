@@ -42,8 +42,6 @@ existing endpoints; I have not answered questions about them yet.
 - Answers on the scenario mix and the targets; `DEFENSE.md` (mine). ADRs 0018–0020 are accepted (2026-12-01, after
   my review of all ADRs); the spec's intent is gathered from my messages (below).
 
-## 2026-12-01 — перевірка виносу хешування і «Намір» у spec із моїх слів
-
-AI: вимір лагу циклу подій до/після і перевірка GIL — `perf/loop_lag.py`, `docs/evidence/task5/loop-lag.md`.
+## 2026-12-01 — «Намір» у spec із моїх слів
 
 AI звів у «Намір» `tasks/task5/spec.md` мої повідомлення вище. Нових вимог не додано.
