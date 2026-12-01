@@ -41,4 +41,5 @@ them yet.
   my review of all ADRs); the spec's intent is gathered from my messages (below).
 
 ## 2026-12-01 — «Намір» у spec із моїх слів
-AI звів у «Намір» `tasks/task5/spec.md` текст Завдання 5 і мій підсумок для DEFENSE: «Научился искать боттлнеки и исправлять их.» Нових вимог не додано.
+AI звів у «Намір» `tasks/task5/spec.md` текст Завдання 5 і мій підсумок для DEFENSE: «Научился искать
+боттлнеки и исправлять их.» Нових вимог не додано.
