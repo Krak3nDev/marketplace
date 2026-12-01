@@ -33,11 +33,13 @@ ADR 0001) and asgi-correlation-id («Давай asgi-correlation-id», `ai/08`).
   logger, including SQLAlchemy events and uvicorn. Cons: implicit, and outside a request the value is `-`.
 
 ## Decision
-dishka provides the resources and the current user. `IdProvider` is REQUEST-scoped and reads the session cookie
-through `SessionIdSource`. The business-process id is not injected: `CorrelationIdMiddleware` sets a ContextVar, and
-`CorrelationIdFilter` in `logging.json` adds it to every record. The id is for logs, not for business logic.
+Chosen: dishka for the resources and the current user, and a ContextVar (ADR 0008) for the business-process id,
+because use cases then list only their ports and the id never appears in a signature.
 
 ## Consequences
+- `IdProvider` is REQUEST-scoped and reads the session cookie through `SessionIdSource`. The business-process id is
+  not injected: `CorrelationIdMiddleware` sets the ContextVar and `CorrelationIdFilter` in `logging.json` adds it to
+  every record. The id is for logs, not for business logic.
 - A use case's constructor lists its ports and nothing else. The id appears in no signature, so it cannot be
   forgotten or passed wrongly.
 - `main/di/storage.py` chooses the storage, and the commands do not change.

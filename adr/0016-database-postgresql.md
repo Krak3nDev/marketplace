@@ -1,6 +1,6 @@
 # 0016 — Database for Task 2: PostgreSQL, kept from the imported code
 
-- **Status:** proposed (the student accepts or changes it)
+- **Status:** accepted
 - **Date:** 2026-11-28
 
 ## Context
@@ -44,11 +44,11 @@ What the code relies on today. Each point can be checked in the repository:
   prototype (ADR 0010), never as a way to deploy.
 
 ## Decision
-Keep PostgreSQL 16, with SQLAlchemy 2 (async, psycopg 3) and Alembic migrations. Tests use the same server through
-testcontainers, and the in-memory adapters serve only as the prototype. The reason: locking, constraints and the
-single-statement read models are already built on PostgreSQL, and no requirement asks to replace it.
+Chosen: keep PostgreSQL 16 with SQLAlchemy 2 (async, psycopg 3) and Alembic, because the locking, the constraints and
+the single-statement read models are already built on it and no requirement asks to replace it.
 
 ## Consequences
+- Tests use the same server through testcontainers; the in-memory adapters serve only as the prototype (ADR 0010).
 - Docker is required for the integration tests and for `make logs-demo`. The local database listens on 55432,
   not on 5432–5434.
 - The read side is tied to PostgreSQL (`json_shape.py`). Moving to another database means rewriting it and its

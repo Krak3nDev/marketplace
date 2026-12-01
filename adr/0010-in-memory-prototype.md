@@ -26,18 +26,13 @@ not pretend otherwise.
   database.
 
 ## Decision
-In-memory adapters (`infrastructure/memory/`), stated openly in `tasks/task2/spec.md` as added after the database.
-The following implementation details were chosen by the AI and are reviewed in the PR:
-- an APP-scoped `MemoryStore` seeded with static data (`seed.py`: two users, a shop, a category tree, three products);
-- a REQUEST-scoped unit of work that hands out private copies and writes back only changed rows on `commit()`, so a
-  refused command changes nothing, as a rolled-back transaction would;
-- one `asyncio.Lock` held from `lock_by_ids` / `by_id(for_update=True)` until commit, standing in for
-  `SELECT … FOR UPDATE`;
-- the database's three unique keys (email, one shop per user, transaction id) checked on `commit()`: a lost
-  check-then-write race raises `UniqueViolation` and writes nothing, as the unique index does (`9c92b5a`);
-- the read side is subclasses of the SQL `*Query` classes, which dishka provides for the same types (`main/di/storage.py`).
+Chosen: in-memory adapters behind the existing ports (`infrastructure/memory/`, `MARKETPLACE_STORAGE=memory`), stated
+openly in `tasks/task2/spec.md` as added after the database, because the ports already exist and a second adapter
+shows that the application layer runs without a database.
 
 ## Consequences
+- How the adapters are built (store, unit of work, locking, unique keys, read side): `docs/architecture.md`,
+  section «Static-data prototype».
 - `tests/integration/test_memory_storage.py` runs every main scenario over HTTP with no database: register, log in
   and out, shop, categories, products (create, update, archive, list, filter), checkout, signed webhook, fulfil,
   cancel, my orders and statistics.
