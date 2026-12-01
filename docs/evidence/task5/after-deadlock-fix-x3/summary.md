@@ -1,6 +1,6 @@
 # after-deadlock-fix-x3: 1 run(s)
 
-- commit (`/version`): a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3
+- commit (`/version`): 3e24af5aef6c86b0b8d0ee2dd6c236d595ac6095
 - host: Apple M5 Pro, 18 logical CPUs, Darwin 25.5.0; Docker VM: 18 CPUs, 25230258176 bytes, server 29.8.2
 - limits: api 1 CPU / 512m, db 2 CPU / 1g, k6 2 CPU; other containers running: 9
 - API settings: -; scenarios: all, rate scale 3.0, 10 s warm-up + 60 s measured per run

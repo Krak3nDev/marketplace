@@ -1,6 +1,6 @@
 # baseline: 3 run(s)
 
-- commit (`/version`): a4dce2e321e57aa2d950c806feb2e9ad0fc61e83
+- commit (`/version`): 2888a0a675159d44a0d7ee26d4d0d69ed47afc5c
 - host: Apple M5 Pro, 18 logical CPUs, Darwin 25.5.0; Docker VM: 18 CPUs, 25230258176 bytes, server 29.8.2
 - limits: api 1 CPU / 512m, db 2 CPU / 1g, k6 2 CPU; other containers running: 0, 0, 0
 - API settings: -; scenarios: all, rate scale 1.0, 10 s warm-up + 60 s measured per run

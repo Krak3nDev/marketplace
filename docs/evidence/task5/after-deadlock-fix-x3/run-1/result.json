@@ -1,7 +1,7 @@
 {
  "label": "after-deadlock-fix-x3",
  "run": 1,
- "commit": "a26af26dc0ae5b0a2f30090e42b7ac7faa33bcd3",
+ "commit": "3e24af5aef6c86b0b8d0ee2dd6c236d595ac6095",
  "image_dirty": false,
  "started_at": "2026-11-28T21:39:48+00:00",
  "rate_scale": 3.0,

@@ -2,7 +2,7 @@
 
 Four logins at once; meanwhile a ticker asks the event loop to run it every 5 ms, as a cheap request would. Its lag
 is what every other request waits. Then the GIL: two hashes in two threads at once against one hash alone. Run on the
-laptop (Apple M5 Pro, 18 cores, no CPU limit), bcrypt cost 12, at `afa11d8` + this script.
+laptop (Apple M5 Pro, 18 cores, no CPU limit), bcrypt cost 12, at `ed82fc4` + this script.
 
 | 4 logins at once | took | loop lag p50 / max | ticks served |
 |---|---|---|---|
@@ -12,7 +12,7 @@ laptop (Apple M5 Pro, 18 cores, no CPU limit), bcrypt cost 12, at `afa11d8` + th
 
 GIL: one hash 0.20 s; two hashes in two threads at once 0.22 s (bcrypt 5.0.0)
 
-- **Before** (bcrypt called from an `async` handler, as up to `a4dce2e`): the loop ran nothing until all four hashes
+- **Before** (bcrypt called from an `async` handler, as up to `2888a0a`): the loop ran nothing until all four hashes
   were done — one tick in ~0.9 s.
 - **After** (`AsyncPasswordHasher` + `ExecutorRunner` over a thread pool): the loop keeps answering within
   milliseconds while the hashes run.

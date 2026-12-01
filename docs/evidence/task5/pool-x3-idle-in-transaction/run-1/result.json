@@ -1,7 +1,7 @@
 {
  "label": "pool-x3-idle-in-transaction",
  "run": 1,
- "commit": "47e4d4507c4d56c593cef0e9eeb04d823e65328b",
+ "commit": "bed239f647b9f7e7e58e8dfdcd035c5de04db49f",
  "image_dirty": false,
  "started_at": "2026-11-28T21:17:22+00:00",
  "rate_scale": 3.0,

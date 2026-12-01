@@ -1,6 +1,6 @@
 # pool-x3-idle-in-transaction: 1 run(s)
 
-- commit (`/version`): 47e4d4507c4d56c593cef0e9eeb04d823e65328b
+- commit (`/version`): bed239f647b9f7e7e58e8dfdcd035c5de04db49f
 - host: Apple M5 Pro, 18 logical CPUs, Darwin 25.5.0; Docker VM: 18 CPUs, 25230258176 bytes, server 29.8.2
 - limits: api 1 CPU / 512m, db 2 CPU / 1g, k6 2 CPU; other containers running: 9
 - API settings: -; scenarios: all, rate scale 3.0, 10 s warm-up + 60 s measured per run
