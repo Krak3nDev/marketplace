@@ -34,10 +34,11 @@ Commit-message check:
   line is checked (no footer/`BREAKING CHANGE` rules).
 
 ## Decision
-GitHub Actions with jobs `Format`, `Lint`, `Types`, `Architecture`, `Tests`, `Build`, `Docker`, `Commits`, all
-required on `main`; commit messages checked by our own script in the hook and in CI.
+Chosen: GitHub Actions with one independent job per gate and our own stdlib commit-message script, because each
+violation then gets its own red required check and the same rule runs in the hook and in CI without a second toolchain.
 
 ## Consequences
+- Jobs `Format`, `Lint`, `Types`, `Architecture`, `Tests`, `Build`, `Docker`, `Commits`, all required on `main`.
 - More runner minutes per push (8 jobs); free for a public repository.
 - `Commits` runs on pull requests only; on a push to `main` it is skipped, which GitHub and Render count as passed.
 - Old imported commits (`fix`, `Init users …`) are not conventional; they are already in `main`, so no PR range

@@ -30,10 +30,12 @@ is named.
   after 15 min idle (cold start up to ~1 min); one instance; no Shell, one-off jobs or `preDeployCommand` on free.
 
 ## Decision
-Render: `render.yaml` with a Docker web service on `main` (`autoDeployTrigger: checksPass`,
-`healthCheckPath: /api/ready`) and a free Postgres closed to the internet. Steps for the account — `docs/deploy.md`.
+Chosen: Render (a Docker web service and a free Postgres from `render.yaml`), because it builds our Dockerfile, deploys
+only after the GitHub checks pass without giving CI any credentials, and switches traffic on a health check.
 
 ## Consequences
+- `render.yaml`: `autoDeployTrigger: checksPass`, `healthCheckPath: /api/ready`, the database closed to the internet;
+  the account steps are in `docs/deploy.md`.
 - CD depends on CI: a red check on `main` means no deploy (the old version keeps running).
 - The database must be recreated every 30 days (Blueprint sync, migrations run on start, `seed` again); staging data
   is disposable.
