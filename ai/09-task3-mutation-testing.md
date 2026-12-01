@@ -24,7 +24,7 @@ the tests added for the real gaps.
 ## Result
 - **Before:** 896 of 1285 killed (69.7 %); 339 survived, 50 had no covering test.
 - **After the first pass:** 1232 of 1285 killed (95.9 %) — superseded: that report called 43 survivors
-  equivalent, 19 of them wrongly (see the second pass below). **Final:** 1285 of 1320 killed (97.3 %) on `19839a2`.
+  equivalent, 19 of them wrongly (see the second pass below). **Final:** 1285 of 1320 killed (97.3 %) on `22cf96d`.
 - **Real bug-shaped gap:** moving a category to another parent was never checked
   (`parent_category_id = None` survived).
 - **Common gaps:**
@@ -54,7 +54,7 @@ the tests added for the real gaps.
 - **Mutation report made true** (`docs/mutation-report.md`). 19 survivors had been labelled "equivalent" even
   though an input could tell them apart. Each was killed by a unit test or its dead code was removed; the
   remaining "equivalent" rows were re-checked one by one with `mutmut show`.
-- **Result (measured on `6402d4e`):** 1279 mutants, 1245 killed, 34 survived (24 equivalent, 10 accepted,
+- **Result (measured on `c2198f0`):** 1279 mutants, 1245 killed, 34 survived (24 equivalent, 10 accepted,
   0 real gaps): 97.3 %, 99.2 % without the equivalent ones. The first-pass numbers above (43 "equivalent")
   are superseded.
 - **Evidence for "before".** The first run's survivor list is committed as
@@ -83,11 +83,11 @@ The assertion was corrected to match the API; the API was not changed.
 ### Third pass: after merging Task 2 (coordinator)
 | Step | Result |
 |---|---|
-| Task 2 merged (`6555099`) | 1311 mutants, 45 survived: 11 new ones were the log lines of pay, fulfil and cancel, which no test read → `test_each_order_transition_logs_what_happened_to_which_order` (`b63c6e3`) |
-| Task 2 race fixes merged (`4848437`) | 39 survived + 2 with no test: the `UniqueViolation` branch of payment had no unit test; `by_transaction_id` was observable only on an order that can no longer be paid → two tests (`d16f4c9`) |
-| Second critic (Fable) on this branch | fixed: `by_id` 12 is equivalent (one table), not "accepted"; `datetime.now(None)` is not equivalent and its reason is honest now; `make mutation` writes only the survivors, the report is by hand; the first-run table's unitemised ~42 mutants are stated; spec cut to one page; `fulfill_order` now locks the order row (`95c03d4`) |
-| First run on `d16f4c9` | 1286 killed / 34 survived — off by one: an equivalent mutant (`CancelOrderCommand` 14) was counted as killed; the third review's two runs gave 35 |
-| Final (`19839a2`, same code) | 1320 mutants, 1285 killed, 35 survived (25 equivalent, 10 accepted, 0 gaps): 97.3 %, 99.2 % without the equivalent ones |
+| Task 2 merged (`6eeb23f`) | 1311 mutants, 45 survived: 11 new ones were the log lines of pay, fulfil and cancel, which no test read → `test_each_order_transition_logs_what_happened_to_which_order` (`6130d22`) |
+| Task 2 race fixes merged (`f149088`) | 39 survived + 2 with no test: the `UniqueViolation` branch of payment had no unit test; `by_transaction_id` was observable only on an order that can no longer be paid → two tests (`e306ad6`) |
+| Second critic (Fable) on this branch | fixed: `by_id` 12 is equivalent (one table), not "accepted"; `datetime.now(None)` is not equivalent and its reason is honest now; `make mutation` writes only the survivors, the report is by hand; the first-run table's unitemised ~42 mutants are stated; spec cut to one page; `fulfill_order` now locks the order row (`f834901`) |
+| First run on `e306ad6` | 1286 killed / 34 survived — off by one: an equivalent mutant (`CancelOrderCommand` 14) was counted as killed; the third review's two runs gave 35 |
+| Final (`22cf96d`, same code) | 1320 mutants, 1285 killed, 35 survived (25 equivalent, 10 accepted, 0 gaps): 97.3 %, 99.2 % without the equivalent ones |
 
 ## 2026-12-01 — «Намір» у spec із моїх слів
 AI звів у «Намір» `tasks/task3/spec.md` мої повідомлення вище (пріоритети) і мій підсумок для DEFENSE
