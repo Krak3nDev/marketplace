@@ -1,7 +1,7 @@
 # Mutation testing report
 
 Tool: mutmut 3.9 (`adr/0011-mutation-testing-mutmut.md`) · run with `make mutation` (about 2–4 min here).
-**Final numbers measured on commit `2e1b0ff`** (same code and tests as `d7808b7`), which contains Task 1, Task 2 (the logger, the static-data
+**Final numbers measured on commit `19839a2`** (same code and tests as `d16f4c9`), which contains Task 1, Task 2 (the logger, the static-data
 prototype, the race fixes) and Task 3. `make mutation` writes only the raw list of survivors,
 [`docs/evidence/mutation-survivors.txt`](evidence/mutation-survivors.txt); this report is written by hand from that
 list and `uv run mutmut show <mutant>`.
@@ -34,13 +34,13 @@ Not mutated: `application/common/json_shape.py`, a byte-identical copy of a modu
 | 1 — before the new tests | (none, see below) | 1285 | 896 | 339 | 50 | **69.7 %** | no: raw list kept as evidence |
 | 2 — tests for the gaps, in progress | (none) | 1285 | 1210 | 75 | 0 | 94.2 % | no: intermediate state, never committed |
 | 3 — first report | `c11173b` | 1285 | 1232 | 53 | 0 | 95.9 % | not re-run in this pass; run 4, on a descendant with the same tests, left the survivors file byte-identical |
-| 4 — after merging Task 1 | `224af52` | 1286 | 1233 | 53 | 0 | 95.9 % | yes |
-| 5 — before merging Task 2 | `7439e87` | 1279 | 1245 | 34 | 0 | 97.3 % | yes |
-| 6 — Task 2 merged | `42e5023` | 1311 | 1266 | 45 | 0 | 96.6 % | measured once: 11 new survivors, the log lines of pay, fulfil and cancel (no test read them) |
-| 7 — log lines tested | `3fcc00e` | 1311 | 1277 | 34 | 0 | 97.4 % | measured once (see the note on run 9) |
-| 8 — Task 2 race fixes merged | `9f1d3fc` | 1320 | 1279 | 39 | 2 | 96.9 % | measured once: the `UniqueViolation` branch untested; `by_transaction_id` observable only on an unpayable order |
-| 9 — first run on `d7808b7` | `d7808b7` | 1320 | 1286 | 34 | 0 | 97.4 % | **no**: an equivalent mutant (`CancelOrderCommand` 14) was counted as killed |
-| 10 — **final** | **`2e1b0ff`** | **1320** | **1285** | **35** | 0 | **97.3 %** | yes: two full runs by the reviewer and this one agree; mutant 14 alone survived 6 of 6 |
+| 4 — after merging Task 1 | `cd31fec` | 1286 | 1233 | 53 | 0 | 95.9 % | yes |
+| 5 — before merging Task 2 | `6402d4e` | 1279 | 1245 | 34 | 0 | 97.3 % | yes |
+| 6 — Task 2 merged | `865e4d5` | 1311 | 1266 | 45 | 0 | 96.6 % | measured once: 11 new survivors, the log lines of pay, fulfil and cancel (no test read them) |
+| 7 — log lines tested | `b63c6e3` | 1311 | 1277 | 34 | 0 | 97.4 % | measured once (see the note on run 9) |
+| 8 — Task 2 race fixes merged | `4848437` | 1320 | 1279 | 39 | 2 | 96.9 % | measured once: the `UniqueViolation` branch untested; `by_transaction_id` observable only on an unpayable order |
+| 9 — first run on `d16f4c9` | `d16f4c9` | 1320 | 1286 | 34 | 0 | 97.4 % | **no**: an equivalent mutant (`CancelOrderCommand` 14) was counted as killed |
+| 10 — **final** | **`19839a2`** | **1320** | **1285** | **35** | 0 | **97.3 %** | yes: two full runs by the reviewer and this one agree; mutant 14 alone survived 6 of 6 |
 
 Of the 35 survivors, 25 are equivalent and 10 are accepted; no real gap is left. Excluding the equivalent ones,
 the score is **1285 / 1295 = 99.2 %**.
@@ -60,7 +60,7 @@ config). Its full `mutmut results` output is committed unchanged as
 
 Run 4 has one mutant more and the same 53 survivors, which is consistent with the one-line session-expiry write
 that Task 1 added to `session_id_provider.py` (not checked mutant by mutant). Run 5 has 7 fewer
-mutants because the unused default messages of `DomainError` and `BaseNotFound` were removed (`92dee29`).
+mutants because the unused default messages of `DomainError` and `BaseNotFound` were removed (`c75b321`).
 
 ## What the first run found (real gaps, closed in `c11173b`)
 
@@ -96,10 +96,10 @@ In this pass the *input* was fixed: each mutant got a killing test, or its dead 
 
 | Count | Mutants | Why it was not equivalent | Now |
 |---|---|---|---|
-| 9 | `UpdateCategoryCommand` 14, 22; `DeleteCategoryCommand` 4, 6, 8; `ArchiveProductCommand` 10, 11; `UpdateProductCommand` 10, 26: an id inside an outcome set to `None` | the outcome is the command's result. The HTTP layer happens to answer with the path id, but a direct call sees `None` | killed: `tests/application/test_catalog_commands.py` (`0ee9342`) |
-| 6 | `DomainError.__init__` 6–8, `BaseNotFound.__init__` 1–3: default message changed | the defaults were dead code, and a caller without a message would have seen the change | defaults removed, message required; `tests/domain/test_exceptions.py` (`92dee29`) |
-| 3 | `CheckoutOrderCommand` 11 (`now = None`), 16 (`created_at=None`), 50 (`submit(now=None)`) | the database's `server_default` hid it over HTTP, but the order object had no time | killed: `tests/application/test_checkout_command.py` (`0ee9342`) |
-| 1 | `LogOutCommand` 3: `if session_id or True` | an empty id reached the repository (an extra lookup) | killed: the fake records lookups, `test_log_out_revokes_only_a_live_session` (`0ee9342`) |
+| 9 | `UpdateCategoryCommand` 14, 22; `DeleteCategoryCommand` 4, 6, 8; `ArchiveProductCommand` 10, 11; `UpdateProductCommand` 10, 26: an id inside an outcome set to `None` | the outcome is the command's result. The HTTP layer happens to answer with the path id, but a direct call sees `None` | killed: `tests/application/test_catalog_commands.py` (`ae5fdd1`) |
+| 6 | `DomainError.__init__` 6–8, `BaseNotFound.__init__` 1–3: default message changed | the defaults were dead code, and a caller without a message would have seen the change | defaults removed, message required; `tests/domain/test_exceptions.py` (`c75b321`) |
+| 3 | `CheckoutOrderCommand` 11 (`now = None`), 16 (`created_at=None`), 50 (`submit(now=None)`) | the database's `server_default` hid it over HTTP, but the order object had no time | killed: `tests/application/test_checkout_command.py` (`ae5fdd1`) |
+| 1 | `LogOutCommand` 3: `if session_id or True` | an empty id reached the repository (an extra lookup) | killed: the fake records lookups, `test_log_out_revokes_only_a_live_session` (`ae5fdd1`) |
 | 1 | `CheckoutOrderCommand` 17: draft `updated_at=None` | the old reason ("server default") was wrong | **still equivalent**, for the reason in the table below |
 
 ## Survivors left (35)
