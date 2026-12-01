@@ -1,8 +1,7 @@
 # 08 — Task 2: logger bound to a business-process id
 
-Each prompt is given twice: as I typed it (**original**, verbatim with its typos; the first three are from commit
-`355fa6b`, `git show 355fa6b:ai/08-task2-business-process-logging.md`) and **edited** (spelling and punctuation
-corrected, filler removed, meaning unchanged).
+Each prompt is given twice: as I typed it (**original**, verbatim with its typos) and **edited** (spelling and
+punctuation corrected, filler removed, meaning unchanged).
 
 ## My prompts
 **Original:**
