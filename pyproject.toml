@@ -10,7 +10,6 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.17.2",
-    "bcrypt>=5.0.0",
     "colorlog>=6.10.1",
     "dishka>=1.7.2",
     "fastapi>=0.124.4",
@@ -20,7 +19,15 @@ dependencies = [
     "uvicorn>=0.38.0",
     "greenlet>=3.0.0",
     "asgi-correlation-id>=5.0.1",
+    # Task 5: the password hashing extracted into a library of its own (packages/password-hashing, adr/0019)
+    "password-hashing[bcrypt]",
 ]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+password-hashing = { workspace = true }
 
 [project.scripts]
 marketplace = "marketplace.main.cli:main"
@@ -123,6 +130,9 @@ source_paths = [
     "src/marketplace/infrastructure/persistence/types.py",
     "src/marketplace/presentation/web/cookies.py",
 ]
+# packages/password-hashing (Task 5) is deliberately out: mutmut 3.9 maps a mutant to its module only for code
+# under ./, src/ or source/ (see its _check_test_to_mutant_associations), not a workspace member's own src/; the
+# library is covered by its own tests (packages/password-hashing/tests), the app's adapter hasher.py stays in
 # byte-identical copy of the module from my ad-product project, not this project's logic
 do_not_mutate = ["src/marketplace/application/common/json_shape.py"]
 also_copy = ["src/", "tests/", "alembic.ini"]
@@ -151,7 +161,7 @@ skip_empty = true
 precision = 1
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "packages/password-hashing/tests"]
 norecursedirs = ["mutants", ".venv"]
 markers = [
     "e2e: the service as a separate process on a migrated PostgreSQL, driven over real HTTP (make e2e)",

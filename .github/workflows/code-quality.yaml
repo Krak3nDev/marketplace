@@ -58,7 +58,7 @@ jobs:
           key: mypy-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'uv.lock') }}
           restore-keys: mypy-${{ runner.os }}-
       - name: mypy (strict)
-        run: uv run mypy src tests
+        run: uv run mypy src tests perf packages
 
   architecture:
     name: Architecture

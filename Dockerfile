@@ -13,12 +13,14 @@ WORKDIR /app
 # Install uv binary (pinned)
 COPY --from=ghcr.io/astral-sh/uv:0.9.17 /uv /uvx /bin/
 
-# Prime deps layer from lockfiles
+# Prime deps layer from lockfiles (the workspace member's pyproject.toml too: the lock names it)
 COPY pyproject.toml uv.lock ./
+COPY packages/password-hashing/pyproject.toml packages/password-hashing/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-install-project --no-editable
+    uv sync --locked --no-install-workspace --no-editable
 
-# Add source and install project (non-editable, byte-compiled; migrations and logging.json are package data)
+# Add source and install the project and packages/password-hashing (non-editable, byte-compiled; migrations and
+# logging.json are package data)
 COPY . .
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable

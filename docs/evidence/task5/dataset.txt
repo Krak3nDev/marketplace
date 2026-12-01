@@ -1,0 +1,41 @@
+ setseed 
+---------
+ 
+(1 row)
+
+ setval 
+--------
+     40
+(1 row)
+
+ setval 
+--------
+   5200
+(1 row)
+
+ setval 
+--------
+    200
+(1 row)
+
+ setval 
+--------
+  10000
+(1 row)
+
+ setval 
+--------
+  60000
+(1 row)
+
+      table      |  rows  
+-----------------+--------
+ sessions        |      0
+ categories      |     40
+ seller_profiles |    200
+ users           |   5200
+ products        |  10000
+ orders          |  60000
+ order_items     | 119905
+(7 rows)
+

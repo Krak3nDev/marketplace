@@ -111,8 +111,8 @@ class PostgresStorageProvider(Provider):
 
 class MemoryStorageProvider(Provider):
     @provide(scope=Scope.APP)
-    def store(self, hasher: PasswordHasher) -> MemoryStore:
-        return seeded_store(hasher)
+    async def store(self, hasher: PasswordHasher) -> MemoryStore:
+        return await seeded_store(hasher)
 
     @provide(scope=Scope.REQUEST)
     async def unit_of_work(self, store: MemoryStore) -> AsyncIterable[MemoryUnitOfWork]:

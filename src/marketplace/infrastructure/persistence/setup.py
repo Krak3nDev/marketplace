@@ -23,6 +23,14 @@ __all__ = ["check_database", "create_engine", "create_session_pool", "describe_s
 db_logger = logging.getLogger("marketplace.db")
 STARTED_AT = "marketplace_started_at"
 CONNECT_TIMEOUT_SECONDS: Final = 5
+# At most 20 connections per process (Task 5, adr/0020). The old 20 + 200 overflow let one overloaded process ask
+# for 220 while PostgreSQL allows 100 (max_connections): the baseline load got "too many clients" refusals (503s),
+# and a second instance during a blue-green deploy, or a migration, would have none left. Little's law: ~100
+# req/s holding a connection ~5 ms on average needs ~0.5; the rest is headroom. Beyond 20, a request waits up to
+# POOL_TIMEOUT_SECONDS for a free one and then gets 503 (is_database_unavailable: pool timeout).
+POOL_SIZE: Final = 10
+MAX_OVERFLOW: Final = 10
+POOL_TIMEOUT_SECONDS: Final = 5
 
 # a table after FROM / JOIN; not a subquery `(SELECT ...` and not a function call `extract(epoch FROM max(...))`
 _READ_TABLE: Final = re.compile(r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)\b(?!\s*\()", re.IGNORECASE)
@@ -37,8 +45,9 @@ def create_engine(db: DbConfig) -> AsyncEngine:
     engine = create_async_engine(
         db.url,
         query_cache_size=1200,
-        pool_size=20,
-        max_overflow=200,
+        pool_size=POOL_SIZE,
+        max_overflow=MAX_OVERFLOW,
+        pool_timeout=POOL_TIMEOUT_SECONDS,
         echo=False,
         # SQLAlchemy leaves the bound values out of its error text; the driver's own message can still repeat one
         # (a unique violation's DETAIL), which is why no log line prints exception messages (main/web_errors.py)

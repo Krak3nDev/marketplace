@@ -1,0 +1,1 @@
+time="2026-11-28T21:51:27Z" level=error msg="thresholds on metrics 'dropped_iterations{scenario:login}, http_req_duration{scenario:login}, http_req_duration{scenario:register}' have been crossed"

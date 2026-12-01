@@ -10,7 +10,7 @@ name is the required status check on `main`.
 |---|---|---|---|
 | Format | `Format` | `uv run ruff format --check` | unformatted code (line length 120) |
 | Lint | `Lint` | `uv run ruff check` | lint errors, unused imports, import order |
-| Types | `Types` | `uv run mypy src tests` | anything strict mypy rejects, explicit `Any`, untyped imports (`disallow_any_explicit/decorated/unimported`), `# type: ignore` without a code |
+| Types | `Types` | `uv run mypy src tests perf packages` | anything strict mypy rejects, explicit `Any`, untyped imports (`disallow_any_explicit/decorated/unimported`), `# type: ignore` without a code |
 | Architecture | `Architecture` | `uv run pytest tests/architecture` (`make arch`) | the AST rules below |
 | Smoke | (in `Tests`) | `uv run pytest tests/test_smoke.py` | the app not assembling or an endpoint not routed |
 | Build | `Build` | `uv build` | a package that does not build |
@@ -29,5 +29,7 @@ name is the required status check on `main`.
 8. An order transition's result reaches `save()` / `add()`.
 9. Dependencies point inwards (domain → common; infrastructure / presentation never import each other or `main`).
 10. No SQLAlchemy or psycopg in `presentation/`, `domain/`, `common/` (ADR 0017).
+11. A library in `packages/` imports nothing from `marketplace`; its base modules import only the standard library
+    and the library itself, a third-party implementation (bcrypt) only its adapter modules (ADR 0019).
 
 Each rule has a test with a good example and mutated bad ones, so a rule that silently stops working fails too.

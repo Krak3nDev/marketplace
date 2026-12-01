@@ -1,0 +1,9 @@
+relname,n_live_tup,seq_scan,seq_tup_read,idx_scan,idx_tup_fetch,n_tup_ins,n_tup_upd
+orders,239,834,50138857,2690,2453,239,237
+sessions,201,2145,300069,0,0,122,1072
+seller_profiles,0,669,102127,0,0,0,0
+categories,0,298,11920,0,0,0,0
+products,0,1,10000,5194,2111266,0,311
+alembic_version,0,0,0,0,0,0,0
+order_items,311,0,0,7976,825953,311,0
+users,30,0,0,513,483,30,0

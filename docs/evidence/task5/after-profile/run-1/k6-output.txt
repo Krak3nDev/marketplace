@@ -1,0 +1,1 @@
+time="2026-11-28T21:13:49Z" level=error msg="thresholds on metrics 'dropped_iterations{scenario:checkout_pay}, dropped_iterations{scenario:login}, dropped_iterations{scenario:seller_stats}, http_req_duration{scenario:login}, http_req_duration{scenario:my_orders}, http_req_duration{scenario:register}, http_req_duration{scenario:seller_stats}' have been crossed"

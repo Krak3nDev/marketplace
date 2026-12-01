@@ -34,7 +34,7 @@ CI, CD на Render, міграції / дані / індекси / seed — [`ta
 
 ## Перевірки
 ```bash
-make check   # ruff format + ruff check + mypy src tests + AST-правила + pytest (інтеграційні — у Docker)
+make check   # ruff format + ruff check + mypy src tests perf packages + AST-правила + pytest (інтеграційні — у Docker)
 make arch    # лише архітектурні правила (tests/architecture)
 make test     # усі тести: unit, інтеграційні, e2e (Docker: PostgreSQL, міграції, сервіс окремим процесом)
 make e2e      # лише e2e: uvicorn на мігрованій БД, справжній HTTP
@@ -43,6 +43,33 @@ make mutation # мутаційне тестування (mutmut) → docs/eviden
 ```
 Завдання 3 (тестування): [`tasks/task3/spec.md`](tasks/task3/spec.md), аудит — [`tasks/task3/audit.md`](tasks/task3/audit.md).
 
+## Завдання 5: навантаження, профіль, бібліотека
+```bash
+make load-up             # образ на HEAD (/version = SHA) + PostgreSQL у Docker (t5-*), migrate, create-indexes, дані
+make load                # k6, 3 прогони (RUNS=3) -> docs/evidence/task5/<LABEL>/summary.md: p50/p95/p99, req/s, помилки
+make profile             # один прогін під py-spy -> profile.md (CPU проти очікування), flamegraph.svg
+make explain             # EXPLAIN (ANALYZE, BUFFERS) гарячих запитів, рядки, індекси -> explain.txt
+make load-data           # заново: порожня БД -> міграції -> perf/dataset.sql (генератор даних)
+make load-down           # прибрати контейнери t5-*
+```
+`LABEL=…` — назва папки результатів, `SCENARIOS=a,b` — частина сценаріїв, `RATE_SCALE=2` — удвічі більше запитів.
+Відтворити етапи аудиту (`docs/evidence/task5/<мітка>`; кожен — на своєму коміті: `git switch --detach <SHA>`,
+потім `make load-up` і команда; повернутися — `git switch task5/performance`):
+
+| Мітка | SHA | Команда після `make load-up` |
+|---|---|---|
+| `baseline`, `baseline-profile`, `baseline` explain | `c32e457` | `make load LABEL=baseline` · `make profile LABEL=baseline-profile` · `make explain LABEL=baseline` |
+| `baseline-without-login-register` | `c32e457` | `make load LABEL=… SCENARIOS=browse_catalog,categories,product_page,my_orders,seller_stats,checkout_pay` |
+| `after-hashing`, `after-hashing-x3` | `150e155` | `make load LABEL=after-hashing` · `make load LABEL=after-hashing-x3 RUNS=1 RATE_SCALE=3` |
+| `after`, `after-threads-1`, `after-x3` | `93c77e7` | `make load LABEL=after` · `API_ENV=PASSWORD_HASHING_THREADS=1 make load LABEL=after-threads-1` · `make load LABEL=after-x3 RUNS=1 RATE_SCALE=3` |
+| `after-deadlock-fix`, `…-x3`, `…-profile` | `84ac4f0` | `make load` · `make load RUNS=1 RATE_SCALE=3` · `make profile` (з відповідними `LABEL=`) |
+
+Код (`src`, `packages`, `perf`, `Dockerfile`, залежності) після `84ac4f0` не змінювався: на HEAD `/version` покаже
+інший SHA, але той самий код, що й кінцеві виміри.
+
+Сценарії й цілі — [`tasks/task5/spec.md`](tasks/task5/spec.md), висновки — [`tasks/task5/audit.md`](tasks/task5/audit.md);
+винесена бібліотека — [`packages/password-hashing`](packages/password-hashing) (`adr/0019`).
+
 ## Де що
 - `src/marketplace/{domain,application,infrastructure,presentation,main}` — шари; модулі users, sellers, catalog, orders
 - `tests/architecture` — AST-правила архітектури (CQRS-запити, форма use case, збереження переходів стану)
@@ -50,4 +77,6 @@ make mutation # мутаційне тестування (mutmut) → docs/eviden
 - `standards/` — формат spec, шаблон ADR, Definition of Done, quality gates; `adr/` — ключові рішення
 - `docs/architecture.md`, `docs/data-model.md` — діаграми модулів, потоків і моделі даних
 - `ai/` — дослівні промпти й рішення (робота виконана з AI)
+- `packages/password-hashing` — бібліотека хешування паролів поза циклом подій (Завдання 5), uv workspace member
+- `perf/` — сценарії k6, генератор даних, harness навантаження й профілю (Завдання 5)
 - `tasks/task2/` — Завдання 2: spec (прототип → БД, логер із business-process id) і аудит (зрізані кути, N+1, збої)
