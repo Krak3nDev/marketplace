@@ -1,4 +1,4 @@
-.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check db-up run run-memory logs-demo commits image
+.PHONY: help hooks arch e2e coverage mutation ruff ruff-fix format format-check mypy test check db-up run run-memory logs-demo commits image staging-smoke
 
 UV := uv run
 LOG_CONFIG := src/marketplace/main/logging.json
@@ -99,3 +99,6 @@ run-memory:
 
 logs-demo:
 	$(UV) python scripts/logs_demo.py
+
+staging-smoke:
+	$(UV) python scripts/staging_smoke.py
