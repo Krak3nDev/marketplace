@@ -40,8 +40,6 @@ the tests added for the real gaps.
 
 ## Second pass: the missing E2E level and an honest report
 
-### My prompts (spelling corrected)
-
 ### What the AI did (second pass; superseded numbers are kept as history)
 - **Split the work.** One agent per task in its own git worktree. This branch is stacked on Task 1
   (`origin/task1/artifacts` merged in); the Task 2 logger is merged later by the coordinator, and
@@ -83,7 +81,6 @@ The AI's own mistake: the e2e test first expected `204` from `POST /auth/logout`
 The assertion was corrected to match the API; the API was not changed.
 
 ### Third pass: after merging Task 2 (coordinator)
-
 | Step | Result |
 |---|---|
 | Task 2 merged (`60a97b0`) | 1311 mutants, 45 survived: 11 new ones were the log lines of pay, fulfil and cancel, which no test read → `test_each_order_transition_logs_what_happened_to_which_order` (`3fcc00e`) |
@@ -93,6 +90,5 @@ The assertion was corrected to match the API; the API was not changed.
 | Final (`2e1b0ff`, same code) | 1320 mutants, 1285 killed, 35 survived (25 equivalent, 10 accepted, 0 gaps): 97.3 %, 99.2 % without the equivalent ones |
 
 ## 2026-12-01 — «Намір» у spec із моїх слів
-
-AI звів у «Намір» `tasks/task3/spec.md` мої повідомлення вище (весь код, пріоритети) і мій підсумок для DEFENSE
+AI звів у «Намір» `tasks/task3/spec.md` мої повідомлення вище (пріоритети) і мій підсумок для DEFENSE
 : «Понял важность мутационного тестирования: оно показывает, какой функционал я не покрыл тестами во второй работе». Нових вимог не додано.
