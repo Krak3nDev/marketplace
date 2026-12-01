@@ -19,9 +19,11 @@ outcomes handled with `match` in the business logic; sum types where needed.
   endpoint.
 
 ## Decision
-Commands return `Outcome1 | Outcome2 | …`; presentation matches them (mypy's `assert_never` catches a new outcome
-without a branch). `AppException` subclasses map by MRO to 401/403/404/409/422/502, anything else is a logged 500 (503 when the database cannot be reached, ADR 0008);
-every error is `application/problem+json` with an `ErrorCode`.
+Chosen: unions of frozen dataclasses for expected outcomes and `AppException(code)` only for the global handler,
+because every expected outcome is then in the signature and mypy checks that each one is handled.
 
 ## Consequences
-Checkout still raises the legacy `DomainError` for expected failures; converting it removes the legacy classes.
+- Commands return `Outcome1 | Outcome2 | …`; presentation matches them, and `assert_never` makes a new outcome without
+  a branch a type error. `AppException` subclasses map by MRO to 401/403/404/409/422/502, anything else is a logged
+  500 (503 when the database cannot be reached, ADR 0008); every error is `application/problem+json` with an `ErrorCode`.
+- Checkout still raises the legacy `DomainError` for expected failures; converting it removes the legacy classes.
