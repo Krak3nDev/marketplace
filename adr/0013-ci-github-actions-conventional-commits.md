@@ -42,8 +42,8 @@ violation then gets its own red required check and the same rule runs in the hoo
 - More runner minutes per push (8 jobs); free for a public repository.
 - `Commits` runs on pull requests only; on a push to `main` it is skipped, which GitHub and Render count as passed.
 - Old imported commits (`fix`, `Init users …`) are not conventional; they are already in `main`, so no PR range
-  contains them. Two later, already published commits on the task branches break the rule (`de3d788`: a 103-character
-  subject; `4848437`: a regular commit titled "Merge …"). History is not rewritten; they are listed in
+  contains them. Two later, already published commits on the task branches break the rule (`6cf417d`: a 103-character
+  subject; `f149088`: a regular commit titled "Merge …"). History is not rewritten; they are listed in
   `scripts/commit-exemptions.txt` with the reason, and the check reports them as exempted instead of failing. In CI the list is read from the PR's base, so a PR
   cannot exempt its own commit; only where the base has no list yet (the first merge into `main`) is the PR's own
   list used, with a warning annotation for the reviewer.

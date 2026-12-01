@@ -1,7 +1,7 @@
-# Task 4: the image starts the API, migrating first (local run, 2026-11-28, image built at 9c1dabc, postgres:16)
+# Task 4: the image starts the API, migrating first (local run, 2026-11-28, image built at cbcdf65, postgres:16)
 # replay: make image; then the docker run / curl commands below (docs/deploy.md)
 
-$ docker build --build-arg GIT_SHA=9c1dabc083a50d7acc05b9a1ff655adc533216ce -t marketplace:task4 .
+$ docker build --build-arg GIT_SHA=cbcdf65fdead848a05c11107d28ace64257dfb86 -t marketplace:task4 .
 $ docker run -d --name mkt-t4-api --network mkt-t4 -p 18000:10000 -e PORT=10000 \
     -e DATABASE_URL=postgresql://shop:***@mkt-t4-db/shop -e PAYMENT_WEBHOOK_SECRET=*** marketplace:task4
 INFO     alembic.runtime.migration:211 - Context impl PostgresqlImpl.
@@ -27,7 +27,7 @@ $ curl -s localhost:18000/api/health
 $ curl -s localhost:18000/api/ready
 {"status":"ready","schema":"b4e8a1c9d2f3"} [200]
 $ curl -s localhost:18000/api/version
-{"commit":"9c1dabc083a50d7acc05b9a1ff655adc533216ce","version":"0.1.0"} [200]
+{"commit":"cbcdf65fdead848a05c11107d28ace64257dfb86","version":"0.1.0"} [200]
 
 $ docker restart mkt-t4-api   # a second start: migrations already at head
 INFO     uvicorn.error:264 - Shutting down
