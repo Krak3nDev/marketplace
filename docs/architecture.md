@@ -158,3 +158,14 @@ sequenceDiagram
 
 What each step writes to the database is traced by `test_data_changes_per_scenario`
 (`docs/evidence/task1-data-changes.md`).
+
+## Static-data prototype (`MARKETPLACE_STORAGE=memory`, ADR 0010)
+The in-memory adapters behind the same ports; these details were chosen by the AI and reviewed in the Task 2 PR:
+- an APP-scoped `MemoryStore` seeded with static data (`seed.py`: two users, a shop, a category tree, three products);
+- a REQUEST-scoped unit of work that hands out private copies and writes back only changed rows on `commit()`, so a
+  refused command changes nothing, as a rolled-back transaction would;
+- one `asyncio.Lock` held from `lock_by_ids` / `by_id(for_update=True)` until commit, standing in for
+  `SELECT … FOR UPDATE`;
+- the database's three unique keys (email, one shop per user, transaction id) checked on `commit()`: a lost
+  check-then-write race raises `UniqueViolation` and writes nothing, as the unique index does (`9c92b5a`);
+- the read side is subclasses of the SQL `*Query` classes, which dishka provides for the same types (`main/di/storage.py`).

@@ -1,6 +1,6 @@
-# NNNN — <decision in a few words>  (MADR)
+# NNNN — <decision in a few words>
 
-- **Status:** proposed | accepted | superseded by NNNN
+- **Status:** proposed | accepted | superseded by NNNN (one word: the reason goes in Context)
 - **Date:** YYYY-MM-DD
 
 ## Context
@@ -15,7 +15,8 @@ Only options that were actually considered (see `ai/` for the trail). For each:
 - **Option** — pros / cons.
 
 ## Decision
-The chosen option and the one-sentence reason.
+One sentence: "Chosen: <option>, because <reason>." How it is built goes to Consequences or the docs it links.
 
 ## Consequences
 Good, bad, and what has to be watched or revisited. An ADR without consequences is not an ADR.
+Tests, measurements and other evidence are linked (`tasks/taskN/audit.md`, `docs/evidence/`), not listed here.
